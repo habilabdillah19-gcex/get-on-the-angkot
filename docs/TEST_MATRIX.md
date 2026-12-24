@@ -32,7 +32,7 @@ Dijalankan 24 Desember 2026 di Linux tanpa Unity Editor.
 | T15 | Simpan dan muat menjaga semua keadaan | Lulus | Menunggu Unity: file di perangkat |
 | T16 | 360×640 dan 1080×1920, kontrol minimal 48 dp | Lulus untuk ukuran dan jarak | Menunggu Unity: gambar layar |
 | T17 | APK terpasang dan satu perjalanan di HP | 20 perjalanan otomatis A, B, C sampai akhir lulus, tanpa Unity | **Belum diuji** di Unity dan HP |
-| T18 | CI, log, dan APK berversi | Workflow ditulis | **Belum pernah berjalan** |
+| T18 | CI, log, dan APK berversi | Tes aturan lulus di GitHub Actions | Tes Unity dan APK **dilewati**, menunggu secret lisensi |
 
 ## Cara mengulang
 
