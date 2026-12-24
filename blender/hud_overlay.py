@@ -46,11 +46,11 @@ def icon(im, name, x, y, w, color, turn=0):
     im.paste(rgb(color), (round(x * K), round(y * K)), a)
 
 
-def control(im, d, name, x, y, w, caption, on=None):
+def control(im, d, name, x, y, w, caption, on=None, turn=0):
     disc(im, x, y, w, on or CHARCOAL, .26 if on else .22)
     disc(im, x, y, w, on or IVORY, 1 if on else .62, ring=5)
     s = w * (.34 if w > 90 else .5)
-    icon(im, name, x + (w - s) / 2, y + (w - s) / 2, s, on or IVORY)
+    icon(im, name, x + (w - s) / 2, y + (w - s) / 2, s, on or IVORY, turn)
     text(d, x - 20, y + w + 1, caption, 10, middle=w + 40)
 
 

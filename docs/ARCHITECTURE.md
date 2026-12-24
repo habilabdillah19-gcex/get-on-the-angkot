@@ -49,3 +49,11 @@ Jalan, tembok tabrakan, halte, lampu, jalur kendaraan, dan peta kecil semuanya d
 - [UU 22/2009](https://jdih.kemenkeu.go.id/fulltext/2009/22TAHUN2009UU.htm) Pasal 106 ayat (2) dan (4), Pasal 112 ayat (1) dan (2).
 
 Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ada nominal denda.
+
+## Showcase film
+
+`tools/Showcase` makes the 45 second film without Unity. It is a render, not a recording of the app, and says so in every picture.
+
+1. `dotnet run --project tools/Showcase -- runs/trip.json 3` and `... runs/rain.json 3 rain` play two trips with the real rules and log them.
+2. `python3 blender/showcase.py runs pictures <shot>` renders one shot of `plan.py` with Cycles from the exported models.
+3. `python3 tools/Showcase/film.py runs pictures film.mp4` draws the display, pages and captions from the logged numbers.

@@ -1,0 +1,205 @@
+"""Renders the pictures of one showcase shot with Cycles, from a trip recorded by tools/Showcase.
+
+  python3 blender/showcase.py runs_dir out_dir shot [width height samples threads first step]
+Finished pictures are kept, so a stopped render goes on where it was."""
+import sys, os
+HERE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE_DIR, os.path.join(HERE_DIR, '../tools/Showcase')]
+from preview import *
+import plan
+
+STRIDE = 1.35
+KIND = {'Sedan': 'Car_Taxi', 'Mpv': 'Car_Mpv', 'Suv': 'Car_Suv', 'Angkot': 'Car_Angkot'}
+ROADS = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+
+
+def ground(x, z):
+    return 0 if any(r['minX'] <= x <= r['maxX'] and r['minZ'] <= z <= r['maxZ'] for k in ('roads', 'forecourts') for r in ROADS[k]) else .16
+
+
+def lerp(a, b, f):
+    return a + (b - a) * f
+
+
+def between(log, t):
+    """The two log entries around t and the share of the second."""
+    i = min(range(len(log)), key=lambda k: abs(log[k]['t'] - t))
+    i = i - 1 if log[i]['t'] > t and i else i
+    j = min(i + 1, len(log) - 1)
+    return log[i], log[j], min(1, max(0, (t - log[i]['t']) / max(1e-6, log[j]['t'] - log[i]['t'])))
+
+
+class Player:
+    def __init__(self, st, view):
+        self.st = st
+        self.r, self.parts, V = angkot(st, {'x': 0, 'z': 0, 'kmh': 50, 'fuel': .5}, [], view)   # needles and wheel at rest
+        self.rest = {k: V(k) for k in self.parts}
+        self.base = {k: o.matrix_basis.copy() for k, o in self.parts.items()}
+        self.distance = 0
+
+    def turn(self, name, R, about=None, shift=None):
+        M = self.rest[name]
+        c = M.translation if about is None else about
+        T = Matrix.Translation(c + (shift or Vector())) @ R @ Matrix.Translation(-c)
+        self.parts[name].matrix_basis = self.base[name] @ M.inverted() @ T @ M
+
+    def pose(self, f, x, z, h, wheel, fuel, v, door):
+        self.r.location, self.r.rotation_euler.z = (x, z, 0), -h
+        P = self.parts
+        left, right = (f['lit'] and f['signal'] == s for s in ('Left', 'Right'))
+        for k, on in {'Lamp_Brake': f['braking'], 'Lamp_Reverse': f['reverse'], 'Lamp_Signal_Left': left, 'Lamp_Signal_Right': right, 'Tell_Signal_Left': left, 'Tell_Signal_Right': right}.items():
+            P[k].hide_render = not on
+        dents = dict(zip(('Front', 'Left', 'Right', 'Rear'), f['dents']))
+        for k, o in P.items():
+            if k.startswith('Damage'):
+                o.hide_render = not dents[{'DamageSide_Left': 'Left', 'DamageSide_Right': 'Right', 'DamageRear_Scratch': 'Rear', 'DamageFront_Scratch': 'Front'}[k]]
+            if o.type == 'MESH' and o.data.shape_keys:
+                for side, much in dents.items():
+                    q = o.data.shape_keys.key_blocks.get('Collision damage ' + side)
+                    if q:
+                        q.value = much
+        rad = math.radians
+        deg = max(-60, min(60, math.degrees(wheel) / 28 * 60))
+        hub, ax = self.rest['ANGKOT_SteeringWheel'].translation, self.rest['SteeringAxis'].translation
+        self.turn('ANGKOT_SteeringWheel', Matrix.Rotation(rad(-deg), 4, (ax - hub).normalized()))
+        arm = P['ANGKOT_DriverArms'].data.shape_keys.key_blocks
+        for side, s in (('SteerRight', 1), ('SteerLeft', -1)):
+            a = max(0, deg * s)
+            arm[side + '30'].value, arm[side + '60'].value = max(0, 1 - abs(a - 30) / 30), max(0, (a - 30) / 30)
+        dial = Vector((0, -math.sin(rad(66)), math.cos(rad(66))))
+        self.turn('Analog speed needle', Matrix.Rotation(rad(120 - 240 * min(1, abs(v) * 3.6 / 100)), 4, dial))
+        self.turn('Analog fuel needle', Matrix.Rotation(rad(50 - 100 * fuel), 4, dial))
+        roll = Matrix.Rotation(-(x + z) / .29, 4, 'X')
+        for w in ('FL', 'FR', 'RL', 'RR'):
+            if 'ANGKOT_Wheel_' + w in P:
+                self.turn('ANGKOT_Wheel_' + w, (Matrix.Rotation(-wheel, 4, 'Z') if w[0] == 'F' else Matrix()) @ roll)
+        self.turn('ANGKOT_SlidingDoor', Matrix(), shift=Vector((-.07 * min(1, door * 5), -.74 * door, 0)))
+
+    def seat(self, i):
+        yaw = 0 if i == 0 else math.radians(-90 if i <= 5 else 90)
+        return Matrix.LocRotScale(Vector(self.r.location), self.r.rotation_euler, None) @ Matrix.Translation(self.rest['PassengerSeat_%02d' % (i + 1)].translation) @ Matrix.Rotation(math.pi - yaw, 4, 'Z')
+
+
+class Crowd:
+    """Cars and people of the log. Each one keeps its model for as long as the shot lasts."""
+    def __init__(self, st):
+        self.st, self.all = st, {}
+
+    def get(self, key, model):
+        if key not in self.all:
+            o, _ = self.st.put(model, 0, 0)
+            o.rotation_mode = 'XYZ'
+            keys = []
+            for c in self.st.deep(o):
+                if c.type == 'MESH' and c.data.shape_keys:
+                    c.data = c.data.copy()
+                    keys.append(c.data.shape_keys.key_blocks)
+            glow = []
+            if key[0] == 'car':
+                n, bike = .3 + .7 * self.st.night, model.startswith('Rider')
+                frame = empty('frame')
+                o.parent, o.rotation_euler.z = frame, math.pi
+                for s in ((0,) if bike else (-.6, .6)):
+                    L = 1.0 if bike else 2.35
+                    self.st.light('SPOT', (s, L, .72), 170 * n, (1, .93, .82), .06, (0, 1, -.10), 60, .8, frame)
+                    glow.append(self.st.light('POINT', (s, -L - .15, .85), 2.4 * n, (1, .04, .02), .05, parent=frame))
+                o = frame
+            self.all[key] = o, keys, glow
+        return self.all[key]
+
+    def show(self, a, b, f, player):
+        seen = set()
+        later = {k: {q[0]: q for q in b[k]} for k in ('cars', 'walkers', 'riders')}
+        for c in a['cars']:
+            d = later['cars'].get(c[0], c)
+            number = int(c[0][1:])
+            key = 'car', c[0]
+            o, _, glow = self.get(key, KIND.get(c[1]) or 'Rider_' + 'ABC'[number % 3])
+            turn = (d[4] - c[4] + math.pi) % (2 * math.pi) - math.pi
+            o.location, o.rotation_euler = (lerp(c[2], d[2], f), lerp(c[3], d[3], f), 0), (0, 0, -(c[4] + turn * f))
+            for g in glow:
+                g.data.energy = (7 if c[6] else 2.4) * (.3 + .7 * self.st.night)
+            seen.add(key)
+        for kind in ('walkers', 'riders'):
+            for p in a[kind]:
+                q = later[kind].get(p[0], p)
+                key = kind, p[0]
+                o, keys, _ = self.get(key, 'Person_%d' % (p[1] % 8 + 1))
+                x, z = lerp(p[2], q[2], f), lerp(p[3], q[3], f)
+                inside = kind == 'riders' and p[5] >= 0
+                moving = math.hypot(q[2] - p[2], q[3] - p[3]) > .01 and not inside
+                if inside:
+                    o.matrix_basis = player.seat(p[5])
+                else:
+                    o.location, o.rotation_euler = (x, z, ground(x, z)), (0, 0, math.pi - p[4])
+                phase = (abs(x) + abs(z)) / STRIDE % 1 * 4
+                for k in keys:
+                    for i, n in enumerate(('WalkA', 'WalkB', 'WalkC', 'WalkD')):
+                        w = 1 - abs((phase - i + 2) % 4 - 2)
+                        k[n].value = max(0, w) if moving else 0
+                    k['Sit'].value = inside
+                    k['Hail'].value = .85 if kind == 'riders' and p[6] == 'Hailing' and not moving else 0
+                seen.add(key)
+        for key, (o, _, _) in self.all.items():
+            for c in self.st.deep(o):
+                c.hide_render = key not in seen
+
+
+def film(runs, out, name, W, H, spp, threads, first, step):
+    shot = next(s for s in plan.SHOTS if s['id'] == name)
+    out.mkdir(parents=True, exist_ok=True)
+    todo = [i for i in range(first, plan.frames(shot), step) if not (out / ('%s_%04d.png' % (name, i))).exists()]
+    if not todo:
+        return
+    log = json.loads((runs / (shot['run'] + '.json')).read_text())['frames']
+    middle = between(log, sum(shot['t']) / 2)[0]
+    Stage.main = middle['main']
+    st = Stage(middle['night'])
+    view = shot['view']
+    me, crowd = Player(st, view), Crowd(st)
+    ambient(st)
+    if shot.get('rain'):
+        for m in bpy.data.materials:
+            if m.name.startswith(('Asphalt', 'Zebra', 'Pavers')) and m.use_nodes:
+                for q in m.node_tree.nodes:
+                    if q.type == 'MATH' and q.operation == 'MULTIPLY_ADD':
+                        q.inputs[2].default_value, q.use_clamp = .52, True
+    cam = bpy.data.cameras.new('c')
+    c = link(bpy.data.objects.new('c', cam))
+    c.parent = None if view == 'free' else me.r
+    cam.sensor_fit, cam.clip_start, cam.clip_end = 'VERTICAL', .03, 400
+    cam.angle = math.radians({'pov': 72, 'rear': 56}.get(view) or shot['fov'])
+    sc = st.sc
+    sc.camera = c
+    settings(sc, view, W, H, spp)
+    sc.view_settings.exposure += shot.get('light', .4)     # small phone pictures need a little more
+    sc.cycles.max_bounces, sc.cycles.glossy_bounces = 4, 2
+    sc.render.use_persistent_data = True
+    sc.render.threads_mode, sc.render.threads = 'FIXED', threads
+    eye = me.rest['EyePoint'].translation
+    for i in todo:
+        t = plan.moment(shot, i)
+        a, b, f = between(log, t)
+        mid = lambda k: lerp(a[k], b[k], f)
+        me.pose(a, mid('x'), mid('z'), mid('h'), mid('wheel'), mid('fuel') / a['tank'], mid('v'), mid('door'))
+        crowd.show(a, b, f, me)
+        if view == 'pov':
+            c.location, d = eye, Vector((-.10 + .25 * math.tan(mid('wheel')), 1, -.115 - .004 * mid('acc')))
+        elif view == 'rear':
+            c.location, d = (0, -6.3 - min(1.2, mid('v') * 3.6 * .02), 2.75), Vector((0, 1, -.165))
+        else:
+            s = i / max(1, plan.frames(shot) - 1)
+            s = s * s * (3 - 2 * s)
+            e, q = (Vector(shot[k][0]).lerp(Vector(shot[k][1]), s) for k in ('eye', 'at'))
+            c.location, d = e, q - e
+        c.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+        part = out / ('%s_%04d.part.png' % (name, i))
+        sc.render.filepath = str(part)
+        bpy.ops.render.render(write_still=True)
+        part.rename(part.with_name('%s_%04d.png' % (name, i)))
+
+
+if __name__ == '__main__':
+    a = sys.argv
+    n = [int(v) for v in a[4:]] + [540, 960, 6, 2, 0, 1][len(a) - 4:]
+    film(Path(a[1]).resolve(), Path(a[2]).resolve(), a[3], *n)

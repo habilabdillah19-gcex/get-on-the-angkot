@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Angkot3D;
+using Angkot3D.Tests;
+
+/// <summary>
+/// Plays one trip with the real game rules and writes what happened, 25 times per second. The showcase
+/// video is rendered from this log, so its cars, passengers and numbers come from the simulation.
+/// usage: Recorder out.json [seed] [rain]
+/// </summary>
+static class Recorder
+{
+    static Shift s;
+    static readonly List<object> frames = new List<object>();
+    static ShiftEvent news;
+    static float time, newsAt = -99f;
+    static int steps;
+    static DriverInput input;
+
+    static void Main(string[] args)
+    {
+        uint seed = args.Length > 1 ? uint.Parse(args[1]) : 7;
+        bool rain = args.Length > 2;
+        s = Fixture.Shift(seed, null, rain ? Weather.Rain : Weather.Clear);
+        var bot = new BotDriver(s) { WantsFuel = !rain };
+        bool cutIn = false, repaired = rain, horn = false;
+        TrafficCar victim = null;
+        while (time < 420f && s.Phase != ShiftPhase.RitDone && s.Phase != ShiftPhase.Towed && s.Phase != ShiftPhase.Incident)
+        {
+            input = bot.Decide();
+            float z = s.Car.Z, shop = s.Map.Stop("BENGKEL").z;
+            if (!rain && !horn && z > -70f) horn = s.Horn();
+            if (!rain && !cutIn && z > -17f && s.Car.Speed > 4f)
+            {
+                // the mistake of the story: changing lane without signal or mirror while a car comes alongside
+                if (victim == null)
+                {
+                    foreach (TrafficCar near in s.Traffic.Cars.Where(c => c.Path.id == "north_right" && Math.Abs(c.Z - z) < 16f).ToArray()) ((List<TrafficCar>)s.Traffic.Cars).Remove(near);
+                    victim = s.Traffic.Add("north_right", CarKind.Mpv, z + 114.5f, 7.5f);
+                }
+                input = new DriverInput(0.55f, 0.6f, 0f);
+                if (s.Damage.Collisions > 0 || z > 0f) cutIn = true;
+            }
+            if (cutIn && !repaired && s.Phase == ShiftPhase.Driving)
+            {
+                float left = shop - z;
+                if (s.Damage.RepairEstimate == 0) repaired = true;
+                else if (s.Car.Stopped && s.Zone != null && s.Zone.Kind == StopKind.Workshop)
+                {
+                    stand += Shift.FixedStep;
+                    input = new DriverInput(0f, 0f, 1f);
+                    if (stand > 1.6f) repaired = s.RepairAtWorkshop();
+                }
+                else if (left < 0.5f) input = new DriverInput(0f, 0f, 1f);
+                else if (left < 14f && s.Car.Speed > Math.Sqrt(2f * 1.6f * Math.Max(0.01f, left))) input = new DriverInput(input.Steer, 0f, 0.4f);
+            }
+            HeadlessPhysics.Step(s, input);
+            Log();
+        }
+        float end = time;
+        object result = Result();
+        bool more = s.EndDay();
+        object day = Result();
+        File.WriteAllText(args[0], JsonSerializer.Serialize(new { seed, frames, result, day }));
+        Console.WriteLine("phase " + s.Phase + " after " + end + " s, day " + more + ", " + frames.Count + " frames, collisions " + s.Damage.Collisions + ", served " + s.PassengersServed + ", cash " + s.Ledger.Cash);
+    }
+
+    static float stand;
+
+    static object Result()
+    {
+        Ledger l = s.Ledger;
+        return new
+        {
+            phase = s.Phase.ToString(), rit = s.Rit, clock = s.Clock.Text, day = s.Day, title = s.Career.Title, revenue = l.Revenue, fuel = l.Total(EntryType.Fuel), repair = l.Total(EntryType.Repair),
+            setoran = l.Total(EntryType.Setoran), net = l.NetProfit, cash = l.Cash, served = s.PassengersServed, condition = s.Damage.Condition, reputation = s.Reputation,
+            prices = Enum.GetValues(typeof(Upgrade)).Cast<Upgrade>().Select(u => Career.Price(u, s.Rules)).ToArray()
+        };
+    }
+
+    static void Log()
+    {
+        time += Shift.FixedStep;
+        ShiftEvent e;
+        while (s.TryNextEvent(out e))
+        {
+            news = e;
+            newsAt = time;
+            Console.WriteLine(time.ToString("0.0") + " " + s.Clock.Text + " x=" + s.Car.X.ToString("0.0") + " z=" + s.Car.Z.ToString("0") + "  " + e.Text + " | " + e.Detail);
+        }
+        if (steps++ % 2 != 0) return;
+        Tone tone;
+        string goal = HudState.Goal(s, out tone);
+        bool fresh = time - newsAt < 3.4f;
+        frames.Add(new
+        {
+            t = Math.Round(time, 3), clock = s.Clock.Text, night = s.Clock.Night, x = s.Car.X, z = s.Car.Z, h = s.Car.Heading, v = s.Car.Speed, wheel = s.Car.WheelAngle, yaw = s.Car.YawRate, acc = s.Car.LastAcceleration,
+            braking = s.Car.Braking, reverse = s.Car.Reverse, fuel = s.Fuel.Liters, tank = s.Rules.tankCapacityL, low = s.Fuel.Low, door = s.DoorPosition, signal = s.Signals.State.ToString(), lit = s.Signals.Lit,
+            dents = s.Damage.Zones, phase = s.Phase.ToString(), main = s.Lights.Main.ToString(), cross = s.Lights.Of("cross").ToString(), redLeft = s.Lights.MainRedLeft, mirror = s.MirrorChecked, horn = s.LastHornAgo, impact = s.LastImpactAgo,
+            gas = input.Gas, brake = input.Brake, steer = input.Steer, progress = s.RouteProgress,
+            cars = s.Traffic.Cars.Select(c => new object[] { c.Id, c.Kind.ToString(), c.X, c.Z, c.Heading, c.Speed, c.BrakeLight }).ToArray(),
+            walkers = s.People.People.Select(p => new object[] { p.Id, p.Look, p.X, p.Z, p.Heading }).ToArray(),
+            riders = s.Passengers.All.Where(p => p.state != PassengerState.Completed && p.state != PassengerState.Abandoned).Select(p => new object[] { p.id, p.look, p.x, p.z, p.heading, p.Inside ? p.seatIndex : -1, p.state.ToString() }).ToArray(),
+            hud = new
+            {
+                revenue = Shift.Money(s.Ledger.Revenue), people = HudState.Capacity(s), full = s.Passengers.OnBoard >= s.Rules.capacity, fuel = HudState.Fuel(s), range = HudState.Range(s), rit = s.Rit, setoran = HudState.Setoran(s),
+                title = fresh ? news.Text : goal, tone = (fresh ? news.Tone : tone).ToString(), news = fresh, detail = fresh ? news.Detail : "Setoran " + HudState.Setoran(s), patience = s.Passengers.AveragePatience, pressure = s.RoadPressure,
+                condition = s.Damage.Condition, repair = s.Damage.RepairEstimate > 0 ? Shift.Money(s.Damage.RepairEstimate) : "", kmh = HudState.Speed(s), engine = s.EngineOn,
+                actions = HudState.Actions(s).Select(a => new[] { a.ToString(), HudState.Label(a, s) }).ToArray(), waitA = s.Passengers.WaitingAt("A"), waitB = s.Passengers.WaitingAt("B"),
+                stations = s.FuelOptions().Select(o => new object[] { o.Km < 0f ? o.Station.name + ", sudah terlewat" : o.Station.name + ", " + o.Km.ToString("0.0").Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di luar segmen" : o.Reachable ? "bisa dituju" : "cadangan tipis"), o.Station.Modeled, o.Reachable }).ToArray()
+            }
+        });
+    }
+}

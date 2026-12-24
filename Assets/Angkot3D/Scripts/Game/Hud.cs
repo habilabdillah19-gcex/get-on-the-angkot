@@ -179,6 +179,7 @@ namespace Angkot3D
 
         public static string Station(StationOption o)
         {
+            if (o.Km < 0f) return o.Station.name + ", sudah terlewat";
             return o.Station.name + ", " + o.Km.ToString("0.0").Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di luar segmen" : o.Reachable ? "bisa dituju" : "cadangan tipis");
         }
 

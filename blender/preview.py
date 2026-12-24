@@ -192,6 +192,35 @@ def person(st, who, pose, M=None, parent=None, walk=None):
     return h
 
 
+def ambient(st):
+    # shop fronts and the station spill light at night
+    n = st.night
+    for y in range(-100, 150, 18):
+        st.light('POINT', (-7.6, y, 2.7), 25 + 80 * n, (1, .78, .52), .5) if not 90 < y < 118 else None
+        st.light('POINT', (7.6, y, 2.7), 25 + 80 * n, (1, .80, .56), .5) if y < 34 else None
+    for y in (-5, 0, 5):
+        st.light('POINT', (-9.4, 104 + y, 4.7), 40 + 170 * n, (.88, .95, 1), .5)
+        st.light('POINT', (-14.4, 104 + y, 4.7), 40 + 170 * n, (.88, .95, 1), .5)
+    for x in (-10, -7, -4.6, -2, 1):
+        st.light('POINT', (x, 167.6, 3.5), 20 + 110 * n, (1, .82, .58), .4)
+    sun = bpy.data.lights.new('sun', 'SUN')
+    sun.energy, sun.color, sun.angle = 1.5 * (1 - n) ** 2 + .04, (1, .62, .42) if n < .6 else (.5, .6, 1), .06
+    o = link(bpy.data.objects.new('sun', sun))
+    a = math.radians(-41)
+    o.rotation_euler = Vector((-math.sin(a), -math.cos(a), -.22)).to_track_quat('-Z', 'Y').to_euler()
+
+
+def settings(sc, view, W, H, spp):
+    sc.render.engine = 'CYCLES'
+    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.adaptive_threshold = spp, True, .03
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transparent_max_bounces = 6, 2, 3, 24
+    sc.cycles.sample_clamp_indirect, sc.cycles.caustics_reflective, sc.cycles.caustics_refractive = 4, False, False
+    sc.view_settings.view_transform = 'AgX'
+    sc.view_settings.look = 'AgX - Medium High Contrast'
+    sc.view_settings.exposure = .85 + (.35 if view == 'pov' else 0)
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
+
+
 def shoot(shot, out, W, H, spp):
     Stage.main = shot.get('light', 'Green')
     st = Stage(shot['night'])
@@ -214,21 +243,7 @@ def shoot(shot, out, W, H, spp):
         h.location = (c['x'], c['z'], c.get('y', .16))
         h.rotation_euler.z = math.pi - math.radians(c['yaw'])
     bpy.context.view_layer.update()
-    # shop fronts and the station spill light at night
-    n = st.night
-    for y in range(-100, 150, 18):
-        st.light('POINT', (-7.6, y, 2.7), 25 + 80 * n, (1, .78, .52), .5) if not 90 < y < 118 else None
-        st.light('POINT', (7.6, y, 2.7), 25 + 80 * n, (1, .80, .56), .5) if y < 34 else None
-    for y in (-5, 0, 5):
-        st.light('POINT', (-9.4, 104 + y, 4.7), 40 + 170 * n, (.88, .95, 1), .5)
-        st.light('POINT', (-14.4, 104 + y, 4.7), 40 + 170 * n, (.88, .95, 1), .5)
-    for x in (-10, -7, -4.6, -2, 1):
-        st.light('POINT', (x, 167.6, 3.5), 20 + 110 * n, (1, .82, .58), .4)
-    sun = bpy.data.lights.new('sun', 'SUN')
-    sun.energy, sun.color, sun.angle = 1.5 * (1 - n) ** 2 + .04, (1, .62, .42) if n < .6 else (.5, .6, 1), .06
-    o = link(bpy.data.objects.new('sun', sun))
-    a = math.radians(-41)
-    o.rotation_euler = Vector((-math.sin(a), -math.cos(a), -.22)).to_track_quat('-Z', 'Y').to_euler()
+    ambient(st)
     cam = bpy.data.cameras.new('c')
     c = link(bpy.data.objects.new('c', cam))
     c.parent = r if view in ('pov', 'rear') else None
@@ -242,14 +257,7 @@ def shoot(shot, out, W, H, spp):
     cam.sensor_fit, cam.angle, cam.clip_start, cam.clip_end = 'VERTICAL', math.radians(fov), .03, 400
     sc = st.sc
     sc.camera = c
-    sc.render.engine = 'CYCLES'
-    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.adaptive_threshold = spp, True, .03
-    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transparent_max_bounces = 6, 2, 3, 24
-    sc.cycles.sample_clamp_indirect, sc.cycles.caustics_reflective, sc.cycles.caustics_refractive = 4, False, False
-    sc.view_settings.view_transform = 'AgX'
-    sc.view_settings.look = 'AgX - Medium High Contrast'
-    sc.view_settings.exposure = .85 + (.35 if view == 'pov' else 0)
-    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
+    settings(sc, view, W, H, spp)
     sc.render.filepath = str(out)
     bpy.ops.render.render(write_still=True)
 
