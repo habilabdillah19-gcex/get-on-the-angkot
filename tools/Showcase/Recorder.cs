@@ -92,6 +92,8 @@ static class Recorder
             Console.WriteLine(time.ToString("0.0") + " " + s.Clock.Text + " x=" + s.Car.X.ToString("0.0") + " z=" + s.Car.Z.ToString("0") + "  " + e.Text + " | " + e.Detail);
         }
         if (steps++ % 2 != 0) return;
+        var bars = new HudBar[HudState.BarCount];
+        HudState.Bars(s, bars);
         Tone tone;
         string goal = HudState.Goal(s, out tone);
         bool fresh = time - newsAt < 3.4f;
@@ -108,7 +110,7 @@ static class Recorder
             {
                 revenue = Shift.Money(s.Ledger.Revenue), people = HudState.Capacity(s), full = s.Passengers.OnBoard >= s.Rules.capacity, fuel = HudState.Fuel(s), range = HudState.Range(s), rit = s.Rit, setoran = HudState.Setoran(s),
                 title = fresh ? news.Text : goal, tone = (fresh ? news.Tone : tone).ToString(), news = fresh, detail = fresh ? news.Detail : "Setoran " + HudState.Setoran(s), patience = s.Passengers.AveragePatience, pressure = s.RoadPressure,
-                condition = s.Damage.Condition, repair = s.Damage.RepairEstimate > 0 ? Shift.Money(s.Damage.RepairEstimate) : "", kmh = HudState.Speed(s), engine = s.EngineOn,
+                condition = s.Damage.Condition, bars = bars.Select(b => new object[] { b.Name, b.Value, b.Share, b.Tone.ToString() }).ToArray(), repair = s.Damage.RepairEstimate > 0 ? Shift.Money(s.Damage.RepairEstimate) : "", kmh = HudState.Speed(s), engine = s.EngineOn,
                 actions = HudState.Actions(s).Select(a => new[] { a.ToString(), HudState.Label(a, s) }).ToArray(), waitA = s.Passengers.WaitingAt("A"), waitB = s.Passengers.WaitingAt("B"),
                 stations = s.FuelOptions().Select(o => new object[] { o.Km < 0f ? o.Station.name + ", sudah terlewat" : o.Station.name + ", " + o.Km.ToString("0.0").Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di luar segmen" : o.Reachable ? "bisa dituju" : "cadangan tipis"), o.Station.Modeled, o.Reachable }).ToArray()
             }

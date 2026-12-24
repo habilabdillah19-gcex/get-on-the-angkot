@@ -54,6 +54,6 @@ Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ad
 
 `tools/Showcase` makes the 45 second film without Unity. It is a render, not a recording of the app, and says so in every picture.
 
-1. `dotnet run --project tools/Showcase -- runs/trip.json 3` and `... runs/rain.json 3 rain` play two trips with the real rules and log them.
+1. `dotnet run --project tools/Showcase -- runs/trip.json 6` and `... runs/rain.json 2 rain` play two trips with the real rules and log them.
 2. `python3 blender/showcase.py runs pictures <shot>` renders one shot of `plan.py` with Cycles from the exported models.
 3. `python3 tools/Showcase/film.py runs pictures film.mp4` draws the display, pages and captions from the logged numbers.

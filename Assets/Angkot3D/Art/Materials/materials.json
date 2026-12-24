@@ -645,9 +645,9 @@
   {
    "name": "Angkot green",
    "color": [
-    0.018,
-    0.235,
-    0.085
+    0.15,
+    0.62,
+    0.045
    ],
    "smoothness": 0.9,
    "metallic": 0.05
@@ -655,9 +655,9 @@
   {
    "name": "Angkot green inside",
    "color": [
-    0.03,
-    0.24,
-    0.1
+    0.12,
+    0.46,
+    0.05
    ],
    "smoothness": 0.62,
    "metallic": 0.0
@@ -665,9 +665,19 @@
   {
    "name": "Angkot blue",
    "color": [
-    0.018,
-    0.1,
-    0.36
+    0.02,
+    0.3,
+    0.78
+   ],
+   "smoothness": 0.9,
+   "metallic": 0.05
+  },
+  {
+   "name": "Angkot orange",
+   "color": [
+    0.86,
+    0.17,
+    0.012
    ],
    "smoothness": 0.9,
    "metallic": 0.05
@@ -1074,6 +1084,16 @@
     0.02
    ],
    "smoothness": 0.93,
+   "metallic": 0.05
+  },
+  {
+   "name": "Paint Yellow",
+   "color": [
+    0.78,
+    0.36,
+    0.02
+   ],
+   "smoothness": 0.9,
    "metallic": 0.05
   },
   {

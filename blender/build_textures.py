@@ -79,8 +79,10 @@ SIGNS = [  # id, text, small text, background, foreground, aspect
     ('bengkel', 'BENGKEL', 'CAT  KETOK  MESIN', '#1d2226', '#C2EB5D', 5), ('stasiun', 'STASIUN BOGOR', '', '#143a5c', '#ffffff', 7),
     ('jalan', 'JL. KAPTEN MUSLIHAT', '', '#0d5d38', '#ffffff', 6), ('halteA', 'HALTE LATIHAN A', 'TRAYEK 03', '#12507a', '#ffffff', 5), ('halteB', 'HALTE LATIHAN B', 'TRAYEK 03', '#12507a', '#ffffff', 5),
     ('ngetem', 'DILARANG NGETEM', 'NAIK TURUN DI HALTE', '#c3261b', '#ffffff', 4), ('spbu', 'SPBU VETERAN', '', '#b3231c', '#ffffff', 6), ('alunalun', 'ALUN-ALUN', '', '#0d5d38', '#ffffff', 6),
-    ('baranangsiang', 'BARANANGSIANG', 'BELOK KANAN  →', '#0d5d38', '#ffffff', 4), ('trayek', '03', '', '#fbf7e5', '#111315', 2), ('plat', 'DEMO 01', '', '#fbf7e5', '#111315', 3),
+    ('baranangsiang', 'BARANANGSIANG', 'BELOK KANAN  →', '#0d5d38', '#ffffff', 4), ('trayek', '03', '', '#fbf7e5', '#111315', 2), ('plat', 'DEMO 01', '', '#f0b70e', '#111315', 3),
     ('rute', 'BUBULAK - BARANANGSIANG', '', '#111315', '#C2EB5D', 9), ('pump', 'BBM', 'ISI PENUH ATAU ECERAN', '#f3f3ef', '#b3231c', 2), ('masuk', 'MASUK', '', '#143a5c', '#ffffff', 4),
+    ('spanduk', 'BUBULAK - BR. SIANG', '', '#f3f3ef', '#1b2a6b', 10), ('atap', '03', '', '#b81f1c', '#ffffff', 2), ('stiker', '03', '', '#f3f3ef', '#c3261b', 2),
+    ('atap02', '02', '', '#b81f1c', '#ffffff', 2), ('stiker02', '02', '', '#f3f3ef', '#c3261b', 2), ('spanduk02', 'SUKASARI - BUBULAK', '', '#f3f3ef', '#1b2a6b', 10),
 ]
 
 
@@ -90,7 +92,9 @@ def signs():
     d = ImageDraw.Draw(im)
     rects, x, y, h = {}, 8, 8, 152
     for id, text, small, bg, fg, ar in SIGNS:
-        hh = h if ar <= 5 else 118
+        hh = 70 if id.startswith(('spanduk', 'atap', 'stiker')) else h if ar <= 5 else 118
+        if id == 'spanduk':
+            x = W                   # the small angkot signs share the last row
         w = int(hh * ar)
         if x + w > W - 8:
             x, y = 8, y + h + 8
@@ -294,9 +298,10 @@ def table():
     add('Wood', (.30, .15, .07), .3)
     add('Clock face', (.85, .82, .72), .5, emission=.3, night=1.2)
     # angkot
-    add('Angkot green', (.018, .235, .085), .90, .05)
-    add('Angkot green inside', (.03, .24, .10), .62)
-    add('Angkot blue', (.018, .10, .36), .90, .05)
+    add('Angkot green', (.15, .62, .045), .90, .05)
+    add('Angkot green inside', (.12, .46, .05), .62)
+    add('Angkot blue', (.02, .30, .78), .90, .05)      # skirt of route 03
+    add('Angkot orange', (.86, .17, .012), .90, .05)    # skirt of route 02
     add('Angkot cream', (.74, .70, .56), .85)
     add('Headliner', (.40, .38, .33), .1, normal='Fabric_N.jpg')
     add('Dash', (.052, .058, .062), .38, normal='Leather_N.jpg')
@@ -329,7 +334,7 @@ def table():
     add('Rain', (.75, .82, .90), 0, alpha=.32, unlit=True)
     add('Marker', (.542, .830, .109), 0, alpha=.55, unlit=True)
     # vehicles and people taken from the earlier, self-made models
-    old = [('Black plastic', (.02, .02, .022), .4, 0), ('Paint Silver', (.52, .54, .56), .93, .35), ('Paint White', (.8, .8, .79), .93, .05), ('Paint Taxi', (.1, .42, .66), .93, .05), ('Paint Red', (.38, .02, .02), .93, .05),
+    old = [('Black plastic', (.02, .02, .022), .4, 0), ('Paint Silver', (.52, .54, .56), .93, .35), ('Paint White', (.8, .8, .79), .93, .05), ('Paint Taxi', (.1, .42, .66), .93, .05), ('Paint Red', (.38, .02, .02), .93, .05), ('Paint Yellow', (.78, .36, .02), .9, .05),
            ('Paint Black', (.012, .013, .016), .93, .05), ('Paint Navy', (.02, .05, .14), .93, .35), ('Paint Grey', (.13, .14, .15), .93, .35), ('Paint Beige', (.52, .45, .34), .93, .05), ('Paint Maroon', (.16, .012, .02), .93, .2),
            ('Car glass', (.015, .02, .022), .97, .1), ('Trim', (.018, .018, .02), .45, 0), ('Rubber', (.018, .018, .018), .18, 0), ('Alloy', (.62, .63, .65), .8, 1), ('Chrome', (.75, .75, .76), .95, 1), ('Lamp glass', (.9, .9, .85), .8, 0),
            ('Plate', (.85, .85, .83), .4, 0), ('Plate black', (.02, .02, .02), .4, 0), ('Seat', (.025, .024, .024), .4, 0), ('Interior', (.06, .055, .05), .3, 0), ('Sign white', (.9, .9, .9), .4, 0), ('Skin 0', (.40, .25, .165), .42, 0), ('Skin 1', (.52, .345, .24), .42, 0),

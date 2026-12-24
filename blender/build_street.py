@@ -680,6 +680,51 @@ def furniture():
     m.object('Cables')
 
 
+def footbridge(y=133.5):
+    """Roofed footbridge in front of the station. The real street has one there, next to the station gate."""
+    m = Mesh()
+    deck, end, half = 5.05, 6.95, .95
+    m.box((0, y, deck - .06), (2 * end, 2 * half, .12), 'Concrete')
+    for s in (-1, 1):
+        yy = y + s * half
+        m.box((0, yy, deck - .30), (2 * end, .10, .50), 'Pole green')               # girder
+        for z, r in ((deck + .06, .03), (deck + 1.12, .035)):
+            m.tube([(-end, yy, z), (end, yy, z)], r, 'Pole green', 8)
+        n = 40
+        for i in range(n + 1):
+            x = -end + 2 * end * i / n
+            m.box((x, yy, deck + .58), (.022, .022, 1.08), 'Pole green')
+        for i in range(8):
+            x = -end + 2 * end * i / 7
+            m.box((x, yy, deck + 1.25), (.07, .07, 2.5), 'Pole green')
+    roof = [[(-end - .2 + (2 * end + .4) * i / 14, y + 1.25 * math.sin(a), deck + 2.45 + .42 * math.cos(a)) for i in range(15)] for a in (math.radians(-90 + 180 * k / 8) for k in range(9))]
+    m.grid(roof, 'Corrugated')
+    m.grid([[(a, b, c - .02) for a, b, c in r] for r in roof], 'Corrugated', flip=True)
+    for i in range(5):
+        m.box((-5.4 + 2.7 * i, y, deck + 2.55), (1.1, .09, .05), 'Lamp lens')
+    # name board towards the traffic
+    m.box((0, y - half - .07, deck - .28), (4.5, .06, .66), 'Dark steel')
+    m.sign([(-2.15, y - half - .105, deck - .56), (2.15, y - half - .105, deck - .56), (2.15, y - half - .105, deck), (-2.15, y - half - .105, deck)], 'stasiun')
+    for s in (-1, 1):
+        x = s * 6.62
+        for yy in (y - .75, y + .75):
+            m.lathe((x, yy, KERB), (0, 0, 1), [(0, .24), (.30, .24), (.32, .15), (deck - KERB - .3, .15)], 'Concrete', 14)
+        # stairs along the pavement
+        n, run, w = 28, 9.2, 1.1
+        for i in range(n):
+            z = deck - (deck - KERB) * (i + 1) / n
+            m.box((x, y + half + run * (i + .5) / n, z + .03), (w, run / n + .03, .07), 'Concrete')
+        a, b = Vector((0, y + half, deck)), Vector((0, y + half + run, KERB))
+        for e in (-1, 1):
+            X = Vector((x + e * w / 2, 0, 0))
+            m.tube([X + a - Vector((0, 0, .12)), X + b + Vector((0, 0, .02))], .09, 'Pole green', 6)
+            m.tube([X + a + Vector((0, 0, 1.05)), X + b + Vector((0, 0, 1.0))], .03, 'Pole green', 8)
+            for i in range(15):
+                p = X + a.lerp(b, i / 14)
+                m.box(p + Vector((0, 0, .5)), (.025, .025, 1.0), 'Pole green')
+    m.object('Footbridge')
+
+
 def park():
     p = MAP['parks'][0]
     x0, y0, x1, y1 = p['minX'], p['minZ'], p['maxX'], p['maxZ']
@@ -834,9 +879,10 @@ if __name__ == '__main__':
     spbu()
     furniture()
     park()
+    footbridge()
     roots = list(bpy.context.scene.objects)
     for o in roots:
-        if o.name.startswith(('Shops', 'Station', 'Fuel', 'Furn', 'Park', 'Cables')):
+        if o.name.startswith(('Shops', 'Station', 'Fuel', 'Furn', 'Park', 'Cables', 'Foot')):
             soft(o, 30)
     export('Street', roots)
     bpy.ops.wm.save_as_mainfile(filepath='/tmp/street.blend')

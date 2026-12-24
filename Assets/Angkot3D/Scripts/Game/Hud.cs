@@ -22,7 +22,10 @@ namespace Angkot3D
         MapView map;
         readonly Dictionary<Control, RoundControl> controls = new Dictionary<Control, RoundControl>();
         readonly List<Image> stopDots = new List<Image>();
-        Text clock, revenue, passengers, fuel, here, title, detail, patience, pressure, condition, speed, gear, redLight;
+        Text clock, revenue, here, title, detail, speed, gear, redLight;
+        readonly Text[] barNames = new Text[HudState.BarCount], barValues = new Text[HudState.BarCount];
+        readonly Image[] barFills = new Image[HudState.BarCount];
+        readonly HudBar[] bars = new HudBar[HudState.BarCount];
         Text[] stations;
         Image progress, traveller;
         float slow, eventLeft;
@@ -44,15 +47,14 @@ namespace Angkot3D
             stopDots.Clear();
             map = null;
             root = UiKit.Fill("Hud", parent);
-            UiKit.EdgeShade("Top shade", root, 270f, true, 0.54f);
+            UiKit.EdgeShade("Top shade", root, 460f, true, 0.7f);
             UiKit.EdgeShade("Bottom shade", root, 330f, false, 0.32f);
 
             Label(new DpRect(17, 8, 50, 26), 25, UiKit.Citrus, true).text = "03";
             Label(new DpRect(56, 13, 240, 20), 14, UiKit.Ivory, true).text = "BUBULAK → BARANANGSIANG";
             clock = Label(new DpRect(17, 40, 70, 24), 21, UiKit.Amber, true);
             revenue = Label(new DpRect(92, 42, 110, 22), 17, UiKit.Ivory, true);
-            passengers = Label(new DpRect(200, 40, 100, 14), 11, UiKit.Ivory);
-            fuel = Label(new DpRect(200, 54, 100, 14), 11, UiKit.Ivory);
+            redLight = Label(new DpRect(196, 47, 110, 14), 11, UiKit.Red);
 
             // line of the route with the real stops of this segment
             Image line = UiKit.Picture("Route", root, null, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.45f));
@@ -64,12 +66,16 @@ namespace Angkot3D
 
             title = Label(new DpRect(17, 114, 280, 20), 16, UiKit.Citrus, true);
             detail = Label(new DpRect(17, 134, 280, 15), 11.5f, UiKit.Ivory);
-            patience = Label(new DpRect(17, 154, 130, 14), 11, UiKit.Ivory);
-            pressure = Label(new DpRect(136, 154, 150, 14), 11, UiKit.Ivory);
-            condition = Label(new DpRect(17, 170, 280, 14), 11, UiKit.Ivory);
-            redLight = Label(new DpRect(136, 170, 150, 14), 11, UiKit.Red);
+            for (int i = 0; i < HudState.BarCount; i++)
+            {
+                DpRect r = BarRect(i);
+                barNames[i] = Label(new DpRect(r.X, r.Y - 15f, r.W, 13), 10, UiKit.Ivory, true);
+                barValues[i] = Label(new DpRect(r.X, r.Y - 15f, r.W, 13), 10, UiKit.Ivory, true, TextAnchor.UpperRight);
+                UiKit.Bar("Bar", root, r, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.28f));
+                barFills[i] = UiKit.Bar("Level", root, r, UiKit.Citrus);
+            }
             stations = new Text[4];
-            for (int i = 0; i < stations.Length; i++) stations[i] = Label(new DpRect(17, 190 + 15 * i, 290, 14), i == 0 ? 10 : 11.5f, UiKit.Ivory);
+            for (int i = 0; i < stations.Length; i++) stations[i] = Label(new DpRect(17, 230 + 15 * i, 290, 14), i == 0 ? 10 : 11.5f, UiKit.Ivory);
 
             Round(Control.Pause, Icon.Pause, "");
             Round(Control.Camera, Icon.Camera, "POV");
@@ -105,6 +111,9 @@ namespace Angkot3D
             }
             slow = eventLeft = 0f;
         }
+
+        /// <summary>Two columns of three under the goal.</summary>
+        static DpRect BarRect(int i) { return new DpRect(17f + i % 2 * 142f, 169f + i / 2 * 24f, 126f, 5f); }
 
         static float RouteX(float share) { return 20f + 270f * Mathf.Clamp01(share); }
 
@@ -144,10 +153,6 @@ namespace Angkot3D
         {
             clock.text = shift.Clock.Text;
             revenue.text = Shift.Money(shift.Ledger.Revenue);
-            passengers.text = HudState.Capacity(shift) + " penumpang";
-            passengers.color = shift.Passengers.OnBoard >= shift.Rules.capacity ? UiKit.Amber : UiKit.Ivory;
-            fuel.text = HudState.Fuel(shift) + " BBM, " + HudState.Range(shift);
-            fuel.color = shift.Fuel.Low ? UiKit.Amber : UiKit.Ivory;
             here.text = "KAPTEN MUSLIHAT / STASIUN, RIT " + shift.Rit;
             Tone tone;
             string goal = HudState.Goal(shift, out tone);
@@ -155,13 +160,17 @@ namespace Angkot3D
             title.text = news ? shown.Text : goal;
             title.color = news ? UiKit.ToneColor(shown.Tone) : tone == Tone.Info ? UiKit.Citrus : UiKit.ToneColor(tone);
             detail.text = news ? shown.Detail : "Setoran " + HudState.Setoran(shift);
-            float calm = shift.Passengers.AveragePatience;
-            patience.text = "Kesabaran " + calm.ToString("0") + "%";
-            patience.color = calm < 50f ? UiKit.Red : calm < 70f ? UiKit.Amber : UiKit.Ivory;
-            pressure.text = "Tekanan jalan " + shift.RoadPressure.ToString("0") + "%";
-            pressure.color = shift.RoadPressure > 75f ? UiKit.Red : shift.RoadPressure > 45f ? UiKit.Amber : UiKit.Ivory;
-            condition.text = "Kondisi angkot " + shift.Damage.Condition + "%" + (shift.Damage.RepairEstimate > 0 ? ", bengkel " + Shift.Money(shift.Damage.RepairEstimate) : "");
-            condition.color = shift.Damage.Condition < 60 ? UiKit.Red : shift.Damage.Condition < 90 ? UiKit.Amber : UiKit.Ivory;
+            HudState.Bars(shift, bars);
+            for (int i = 0; i < bars.Length; i++)
+            {
+                DpRect r = BarRect(i);
+                barNames[i].text = bars[i].Name;
+                barValues[i].text = bars[i].Value;
+                barFills[i].enabled = bars[i].Share > 0f;
+                barFills[i].color = UiKit.ToneColor(bars[i].Tone);
+                // never shorter than its own rounded ends
+                UiKit.Place(barFills[i].rectTransform, new DpRect(r.X, r.Y, Mathf.Max(r.H, r.W * bars[i].Share), r.H));
+            }
             redLight.text = shift.Lights.Main == Light.Red && shift.Car.Z > 90f && shift.Car.Z < 150f ? "Hijau dalam " + shift.Lights.MainRedLeft.ToString("0") + " dtk" : "";
             speed.text = HudState.Speed(shift);
             gear.text = shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "km/jam" : "MESIN MATI";

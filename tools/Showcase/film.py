@@ -8,12 +8,12 @@ import json, math, subprocess, sys
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'blender')]
 import plan
-from hud_overlay import AMBER, CHARCOAL, CITRUS, IVORY, K, MAP, RED, control, disc, icon, minimap, rgb, text
+from hud_overlay import AMBER, CHARCOAL, CITRUS, IVORY, K, MAP, RED, RES, control, disc, icon, minimap, rgb, text
 
 W, H = 1080, 1920
 GRAPHITE = '#111315'
@@ -24,7 +24,7 @@ LABEL, SHORT = 'Render dari model dan simulasi game, bukan rekaman APK', 'Render
 CAPTION = {
     'halte': ('Jemput dan antar di halte', None), 'lane': ('Pindah lajur tanpa sein', 'Kesalahan kecil di jalan ramai'), 'crash': ('Tabrakan punya akibat', None),
     'shop': ('Ketok penyok di bengkel', None), 'board': ('Penumpang baru, ongkos masuk', None), 'fuel': ('Mesin mati, isi bensin', '3 liter, Rp30.000'),
-    'rain': ('Hujan: jalan licin, penumpang ramai', ''), 'cross': ('Lampu merah dan penyeberang', ''), 'end': ('Sampai ujung segmen', 'Semua penumpang turun'),
+    'jam': ('Macet, motor selap-selip', 'Antrean lampu merah di depan Stasiun'), 'rain': ('Hujan: jalan licin, penumpang ramai', ''), 'cross': ('Lampu merah dan penyeberang', ''), 'end': ('Sampai ujung segmen', 'Semua penumpang turun'),
 }
 
 
@@ -45,19 +45,24 @@ def darken(im, top, bottom, flat=0.0, color=(10, 11, 17)):
     im.paste(color, (0, 0), shade(top, bottom, flat))
 
 
-def level(v, low, mid): return RED if v < low else AMBER if v < mid else IVORY
+def width(s, size):
+    return ImageFont.truetype(str(RES / 'Fonts/Manrope-ExtraBold.ttf'), size * K).getlength(s) / K
+
+
+def bar(im, x, y, w, color, alpha, h=5):
+    m = Image.new('L', (round(w * K) * 2, h * K * 2))
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), m.height // 2, fill=round(255 * alpha))
+    im.paste(rgb(color), (round(x * K), round(y * K)), m.resize((m.width // 2, m.height // 2), Image.LANCZOS))
 
 
 def display(im, f, view):
     h = f['hud']
-    darken(im, (.54, 270), (.32, 330))
+    darken(im, (.7, 460), (.32, 330))
     d = ImageDraw.Draw(im)
     text(d, 17, 8, '03', 25, CITRUS, True)
     text(d, 56, 13, 'BUBULAK → BARANANGSIANG', 14, bold=True)
     text(d, 17, 40, f['clock'], 21, AMBER, True)
     text(d, 92, 42, h['revenue'], 17, bold=True)
-    text(d, 200, 40, h['people'] + ' penumpang', 11, AMBER if h['full'] else IVORY)
-    text(d, 200, 54, h['fuel'] + ' BBM, ' + h['range'], 11, AMBER if f['low'] else IVORY)
     x = 20 + 270 * min(1, max(0, f['progress']))
     d.rectangle((60, 252, 870, 256), fill='#7d7b74')
     d.rectangle((60, 250, x * K, 258), fill=CITRUS)
@@ -66,14 +71,17 @@ def display(im, f, view):
     text(d, 17, 92, 'KAPTEN MUSLIHAT / STASIUN, RIT %d' % h['rit'], 10, CITRUS)
     text(d, 17, 114, h['title'], 16, CITRUS if h['tone'] == 'Info' and not h['news'] else TONE[h['tone']], True)
     text(d, 17, 134, h['detail'], 11.5)
-    text(d, 17, 154, 'Kesabaran %.0f%%' % h['patience'], 11, level(h['patience'], 50, 70))
-    text(d, 136, 154, 'Tekanan jalan %.0f%%' % h['pressure'], 11, RED if h['pressure'] > 75 else AMBER if h['pressure'] > 45 else IVORY)
-    text(d, 17, 170, 'Kondisi angkot %d%%' % h['condition'] + (', bengkel ' + h['repair'] if h['repair'] else ''), 11, level(h['condition'], 60, 90))
-    if f['main'] == 'Red' and 90 < f['z'] < 150: text(d, 136, 170, 'Hijau dalam %.0f dtk' % f['redLeft'], 11, RED)
+    for i, (name, value, share, tone) in enumerate(h['bars']):
+        x, y, w = 17 + i % 2 * 142, 169 + i // 2 * 24, 126
+        text(d, x, y - 15, name, 10, bold=True)
+        text(d, x + w - width(value, 10), y - 15, value, 10, bold=True)
+        bar(im, x, y, w, IVORY, .28)
+        if share > 0: bar(im, x, y, max(5, w * share), TONE[tone], 1)
+    if f['main'] == 'Red' and 90 < f['z'] < 150: text(d, 196, 47, 'Hijau dalam %.0f dtk' % f['redLeft'], 11, RED)
     if f['low'] and f['phase'] == 'Driving':
-        text(d, 17, 190, 'PILIH SPBU, JARAK SIMULASI', 10)
+        text(d, 17, 230, 'PILIH SPBU, JARAK SIMULASI', 10)
         for i, (name, modeled, near) in enumerate(h['stations'][:3]):
-            text(d, 17, 205 + 15 * i, name, 11.5, CITRUS if modeled else IVORY if near else AMBER)
+            text(d, 17, 245 + 15 * i, name, 11.5, CITRUS if modeled else IVORY if near else AMBER)
     lit = f['signal'] if f['lit'] else ''
     b = H / K
     control(im, d, 'Pause', 304, 6, 48, '')
@@ -105,8 +113,6 @@ def begin(im, title, sub, dark):
 
 
 def row(d, y, name, value, color=IVORY):
-    from PIL import ImageFont
-    from hud_overlay import RES
     text(d, 28, y, name, 14)
     f = ImageFont.truetype(str(RES / 'Fonts/Manrope-ExtraBold.ttf'), 14 * K)
     text(d, 332 - d.textlength(value, f) / K, y, value, 14, color, True)
@@ -213,10 +219,10 @@ def caption(im, shot, f, s):
     free = shot['view'] == 'free'
     if shot['id'] == 'dusk':
         def name(d):
-            text(d, 0, 206, 'Get On The', 30, bold=True, middle=360)
-            text(d, 0, 238, 'Angkot', 46, CITRUS, True, 360)
-        fade_text(im, smooth(s / .4) * smooth((2.5 - s) / .4), name)
-        fade_text(im, smooth((s - 2.7) / .3), lambda d: text(d, 0, 206, 'Narik senja di Kapten Muslihat', 17, bold=True, middle=360))
+            text(d, 0, 240, 'Get On The', 30, bold=True, middle=360)
+            text(d, 0, 272, 'Angkot', 46, CITRUS, True, 360)
+        fade_text(im, smooth(s / .4) * smooth((2.3 - s) / .4), name)
+        fade_text(im, smooth((s - 2.4) / .3), lambda d: text(d, 0, 246, 'Narik senja di Kapten Muslihat', 17, bold=True, middle=360))
         return
     if shot['id'] not in CAPTION: return
     head, sub = CAPTION[shot['id']]
@@ -224,7 +230,7 @@ def caption(im, shot, f, s):
     if sub is None:
         h = f['hud']
         sub, color = (h['title'] + ', ' + h['detail'][:1].lower() + h['detail'][1:], TONE[h['tone']]) if h['news'] else ('', IVORY)
-    y = 520 if free else 268 if f['low'] else 206
+    y = 520 if free else 312 if f['low'] else 242
     fade_text(im, smooth(s / .25), lambda d: (text(d, 0, y, head, 20 if free else 17, bold=True, middle=360), text(d, 0, y + (30 if free else 25), sub, 13, color, middle=360)))
 
 
@@ -263,7 +269,7 @@ class Film:
         if shot.get('rain'): drops(im, n)
         if shot['view'] == 'free': darken(im, (.0, 100), (.62, 260))
         else:
-            y = 240 if shot['id'] == 'dusk' else 285 if f['low'] else 224
+            y = 280 if shot['id'] == 'dusk' else 324 if f['low'] else 258
             im.paste((10, 11, 17), (0, 0), band(y, 80 if shot['id'] == 'dusk' else 62))
             display(im, f, shot['view'])
         caption(im, shot, f, s)

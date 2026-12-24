@@ -5,6 +5,15 @@ namespace Angkot3D
 {
     public enum DriverAction { Door, Engine, Reverse, Inspect, Refuel, Repair, Rescue, FinishRit }
 
+    /// <summary>One status bar: how full it is, how good that is, and a short value beside the name.</summary>
+    public readonly struct HudBar
+    {
+        public readonly string Name, Value;
+        public readonly float Share;
+        public readonly Tone Tone;
+        public HudBar(string name, string value, float share, Tone tone) { Name = name; Value = value; Share = Mathx.Clamp01(share); Tone = tone; }
+    }
+
     /// <summary>All HUD texts, read from the shift. The view only puts them on screen.</summary>
     public static class HudState
     {
@@ -12,6 +21,21 @@ namespace Angkot3D
         public static string Fuel(Shift s) { return Shift.Liters(s.Fuel.Liters); }
         public static string Range(Shift s) { return "±" + s.RangeKm.ToString("0", CultureInfo.InvariantCulture) + " km"; }
         public static string Setoran(Shift s) { return Shift.Money(s.Ledger.Revenue) + " / " + Shift.Money(s.Rules.setoranTargetRp); }
+        public const int BarCount = 6;
+
+        /// <summary>The status bars, row by row in two columns.</summary>
+        public static void Bars(Shift s, HudBar[] bars)
+        {
+            float calm = s.Passengers.AveragePatience, push = s.RoadPressure, target = s.Rules.setoranTargetRp;
+            int whole = s.Damage.Condition, cost = s.Damage.RepairEstimate;
+            bars[0] = new HudBar("Penumpang", Capacity(s), s.Passengers.OnBoard / (float)s.Rules.capacity, s.Passengers.OnBoard >= s.Rules.capacity ? Tone.Warn : Tone.Good);
+            bars[1] = new HudBar("Kesabaran", "", calm / 100f, calm < 50f ? Tone.Bad : calm < 70f ? Tone.Warn : Tone.Good);
+            bars[2] = new HudBar("Bensin", Range(s), s.Fuel.Liters / s.Rules.tankCapacityL, s.Fuel.Liters <= s.Rules.reserveLiters ? Tone.Bad : s.Fuel.Low || s.Fuel.Liters < 0.1f * s.Rules.tankCapacityL ? Tone.Warn : Tone.Good);
+            bars[3] = new HudBar("Kondisi angkot", cost > 0 ? Shift.Money(cost) : "", whole / 100f, whole < 60 ? Tone.Bad : whole < 90 ? Tone.Warn : Tone.Good);
+            bars[4] = new HudBar("Tekanan jalan", "", push / 100f, push > 75f ? Tone.Bad : push > 45f ? Tone.Warn : Tone.Good);
+            bars[5] = new HudBar("Setoran", "", target > 0f ? s.Ledger.Revenue / target : 1f, Tone.Good);
+        }
+
         public static string Speed(Shift s) { return s.Car.Kmh.ToString("0", CultureInfo.InvariantCulture); }
 
         /// <summary>Up to three buttons that make sense right now, the most useful first.</summary>

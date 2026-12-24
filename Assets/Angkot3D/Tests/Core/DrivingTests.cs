@@ -246,6 +246,32 @@ namespace Angkot3D.Tests
         }
 
         [Test]
+        public void MotorcyclesFilterPastAQueueWithoutTouchingAnyone()
+        {
+            Shift s = Fixture.Empty();
+            s.Car.Place(-4.25f, 0f, 0f);
+            for (int i = 1; i < 8; i++) // the player stands in place 0
+            {
+                TrafficCar car = s.Traffic.Add(i < 4 ? "north_left" : "north_right", CarKind.Sedan, 120f + i % 4 * 7f, 0f);
+                car.HeldFor = 60f;
+                car.Lateral = car.LateralTarget = car.Keep = i < 4 ? -0.16f : 0.16f;
+                car.Locate();
+            }
+            TrafficCar motor = s.Traffic.Add("north_left", CarKind.Motor, 85f, 8f);
+            bool between = false;
+            for (int i = 0; i < 900; i++)
+            {
+                Fixture.Run(s, Shift.FixedStep, new DriverInput(0f, 0f, 1f));
+                between |= motor.Filtering && motor.X > -3.2f && motor.X < -2.2f;
+                Pt push;
+                foreach (TrafficCar c in s.Traffic.Cars) Assert.That(c == motor || !c.Box.Overlaps(motor.Box, out push), Is.True, "touches " + c.Id + " at z " + motor.Z);
+            }
+            Assert.That(between, Is.True);
+            Assert.That(motor.Z, Is.GreaterThan(23f), "past the queue");
+            Assert.That(s.Damage.Condition, Is.EqualTo(100));
+        }
+
+        [Test]
         public void T08_OneEpisodeCountsOnceAndStaysVisible()
         {
             var damage = new VehicleDamage(Fixture.Rules());

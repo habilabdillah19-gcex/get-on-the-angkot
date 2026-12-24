@@ -139,6 +139,16 @@ namespace Angkot3D
             return text;
         }
 
+        /// <summary>A thin capsule. The status bars are two of these on top of each other.</summary>
+        public static Image Bar(string name, Transform parent, DpRect r, Color color)
+        {
+            Image image = Picture(name, parent, Disc, color);
+            Place(image.rectTransform, r);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = DiscSize / r.H;
+            return image;
+        }
+
         /// <summary>A capsule to press on the full-screen pages. No border.</summary>
         public static Button Pill(string label, Transform parent, DpRect r, Action click, bool primary = false)
         {

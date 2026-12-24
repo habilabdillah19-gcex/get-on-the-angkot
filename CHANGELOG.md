@@ -6,7 +6,10 @@
 - Angkot dengan kabin, jarum analog, setir, pintu geser, spion, lampu, dan penyok di empat sisi.
 - Lalu lintas, penyeberang, penumpang, lampu lalu lintas, bensin, SPBU Veteran, buku kas, teguran, kalender, cuaca, dan simpanan.
 - Kamera sopir dan belakang, HUD tanpa kartu, peta dari data yang sama dengan jalan.
-- 90 tes aturan, tes EditMode dan PlayMode, dan workflow APK.
+- Angkot berwarna hijau dan biru seperti trayek 03 di Bogor, dengan plat kuning, nomor trayek di atap, dan spanduk.
+- Status sopir berupa bar: penumpang, kesabaran, bensin, kondisi angkot, tekanan jalan, dan setoran.
+- Jalan padat sejak awal rit, truk, angkot lain, dan motor yang menyelip di sela lajur. JPO di depan stasiun.
+- 92 tes aturan, tes EditMode dan PlayMode, dan workflow APK.
 - Nama produk menjadi Get On The Angkot.
 
 ## 0.2.1

@@ -150,9 +150,14 @@ namespace Angkot3D
         public bool SideClear(TurnSignal side)
         {
             float reach = side == TurnSignal.Right ? 2.6f : -2.6f;
-            var target = new Box(Car.Position + Pt.Right(Car.Heading) * reach - Pt.Forward(Car.Heading) * 2f, Car.Heading, VehicleModel.Length + 6f, 1.9f);
-            Pt push;
-            foreach (TrafficCar c in Traffic.Cars) if (target.Overlaps(c.Box, out push)) return false;
+            Pt push, beside = Car.Position + Pt.Right(Car.Heading) * reach, forward = Pt.Forward(Car.Heading);
+            foreach (TrafficCar c in Traffic.Cars)
+            {
+                // one metre in front, and more room behind for a faster car; a queue that lets the angkot in is enough
+                float behind = 1f + Math.Min(4f, c.Speed * 1.2f);
+                var target = new Box(beside + forward * ((1f - behind) / 2f), Car.Heading, VehicleModel.Length + 1f + behind, 1.9f);
+                if (target.Overlaps(c.Box, out push)) return false;
+            }
             return true;
         }
 

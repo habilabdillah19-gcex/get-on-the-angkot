@@ -9,7 +9,7 @@ from preview import *
 import plan
 
 STRIDE = 1.35
-KIND = {'Sedan': 'Car_Taxi', 'Mpv': 'Car_Mpv', 'Suv': 'Car_Suv', 'Angkot': 'Car_Angkot'}
+KIND = {'Sedan': 'Car_Taxi', 'Mpv': 'Car_Mpv', 'Suv': 'Car_Suv', 'Truck': 'Car_Truck'}
 ROADS = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
 
 
@@ -114,7 +114,7 @@ class Crowd:
             d = later['cars'].get(c[0], c)
             number = int(c[0][1:])
             key = 'car', c[0]
-            o, _, glow = self.get(key, KIND.get(c[1]) or 'Rider_' + 'ABC'[number % 3])
+            o, _, glow = self.get(key, KIND.get(c[1]) or ('Car_Angkot' + ('_02' if number % 3 == 0 else '') if c[1] == 'Angkot' else 'Rider_' + 'ABC'[number % 3]))
             turn = (d[4] - c[4] + math.pi) % (2 * math.pi) - math.pi
             o.location, o.rotation_euler = (lerp(c[2], d[2], f), lerp(c[3], d[3], f), 0), (0, 0, -(c[4] + turn * f))
             for g in glow:
@@ -172,8 +172,11 @@ def film(runs, out, name, W, H, spp, threads, first, step):
     sc = st.sc
     sc.camera = c
     settings(sc, view, W, H, spp)
-    sc.view_settings.exposure += shot.get('light', .4)     # small phone pictures need a little more
+    sc.view_settings.exposure += shot.get('light', .5 if view == 'pov' else .65)     # small phone pictures need a little more
     sc.cycles.max_bounces, sc.cycles.glossy_bounces = 4, 2
+    # half the time for a picture that looks the same: no light tree, and ambient light instead of the last bounces
+    sc.cycles.use_light_tree, sc.cycles.transparent_max_bounces = False, 12
+    sc.cycles.use_fast_gi, sc.cycles.fast_gi_method, sc.cycles.ao_bounces_render = True, 'REPLACE', 1
     sc.render.use_persistent_data = True
     sc.render.threads_mode, sc.render.threads = 'FIXED', threads
     eye = me.rest['EyePoint'].translation

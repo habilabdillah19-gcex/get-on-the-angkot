@@ -177,6 +177,20 @@ namespace Angkot3D.Tests
         }
 
         [Test]
+        public void StatusBarsFollowTheShift()
+        {
+            Shift s = Fixture.Empty();
+            var bars = new HudBar[HudState.BarCount];
+            HudState.Bars(s, bars);
+            Assert.That(bars[0].Share, Is.EqualTo(0.9f).Within(0.001f));
+            Assert.That(bars[2].Share, Is.EqualTo(s.Fuel.Liters / s.Rules.tankCapacityL).Within(0.001f));
+            Assert.That(bars[3].Share, Is.EqualTo(1f));
+            Assert.That(bars[3].Tone, Is.EqualTo(Tone.Good));
+            Assert.That(bars[5].Share, Is.Zero);
+            Assert.That(bars, Has.All.Matches<HudBar>(b => b.Name.Length > 0 && b.Share >= 0f && b.Share <= 1f));
+        }
+
+        [Test]
         public void DoorButtonAppearsOnlyWhereItWorks()
         {
             Shift s = Fixture.Empty();

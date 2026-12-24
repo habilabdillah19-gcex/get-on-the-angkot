@@ -13,3 +13,7 @@ Angkot, mobil lain, motor, gedung, papan nama toko, rambu, ikon, dan perlengkapa
 Game ini belum memakai suara, karena tidak ada rekaman berlisensi yang diberikan. Klakson dan benturan ditandai secara visual, dan benturan juga dengan getar.
 
 Bangunan stasiun, jalan, dan taman hanya terinspirasi kawasan Stasiun Bogor. Semuanya bukan hasil pengukuran.
+
+## Acuan tata letak
+
+Letak JPO Stasiun Bogor memakai data OpenStreetMap dan Overture Maps sebagai acuan (© kontributor OpenStreetMap, ODbL). Data mentahnya tidak ikut di repo, dan tidak ada gambar Google Street View yang dipakai.

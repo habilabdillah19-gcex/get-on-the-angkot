@@ -49,6 +49,16 @@ namespace Angkot3D.Tests
             if (fuelStop && car.Z > 80f) target = Math.Min(target, 4f);
             float ahead = GapAhead();
             target = Math.Min(target, Allowed(ahead - 3f));
+            // still in the left lane: change before the stop line, not in the junction
+            if (car.Z > 119f && car.X < -2.7f && car.Z < 146f && !s.SideClear(TurnSignal.Right)) target = Math.Min(target, Allowed(141f - car.Z));
+            // out of the station: signal, wait at the edge of the lane until somebody leaves room
+            if (car.Z > 107f && car.X < -5.8f)
+            {
+                if (s.Signals.State != TurnSignal.Right) s.PressSignal(TurnSignal.Right);
+                if (car.Z > 108f && !LaneOpen()) target = Math.Min(target, Allowed(-7.6f - car.X));
+            }
+            // in the lane again: the next lane change gets its own signal
+            else if (car.Z > 107f && car.Z < 119f && s.Signals.State == TurnSignal.Right) s.PressSignal(TurnSignal.Right);
 
             Pt aim = Aim(fuelStop);
             float turn = Mathx.Angle((float)Math.Atan2(aim.x - car.X, aim.z - car.Z) - car.Heading);
@@ -135,6 +145,13 @@ namespace Angkot3D.Tests
             return new Pt(car.X < -5.4f ? left : -4.1f, z);
         }
 
+        bool LaneOpen()
+        {
+            foreach (TrafficCar c in s.Traffic.Cars)
+                if (Math.Abs(c.X + s.Map.laneCentres[0]) < 1.2f && c.Z > s.Car.Z - 3.5f - c.Speed * 1.5f && c.Z < s.Car.Z + 7f) return false;
+            return true;
+        }
+
         float GapAhead()
         {
             float best = 999f;
@@ -143,7 +160,7 @@ namespace Angkot3D.Tests
             {
                 Pt d = c.Position - s.Car.Position;
                 float along = d.Dot(f), side = Math.Abs(d.Dot(r));
-                if (along > 0f && along < 40f && side < (c.Width + VehicleModel.Width) / 2f + 0.3f) best = Math.Min(best, along - (c.Length + VehicleModel.Length) / 2f);
+                if (along > 0f && along < 40f && side < (c.Width + VehicleModel.Width) / 2f + (c.Kind == CarKind.Motor ? 0.08f : 0.3f)) best = Math.Min(best, along - (c.Length + VehicleModel.Length) / 2f);
             }
             return best;
         }

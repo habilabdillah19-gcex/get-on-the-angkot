@@ -4,7 +4,7 @@ Dijalankan 24 Desember 2026 di Linux tanpa Unity Editor.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `dotnet test tools/CoreTests` | **90 lulus, 0 gagal** |
+| `dotnet test tools/CoreTests` | **92 lulus, 0 gagal** |
 | Kompilasi C# game, Editor, dan tes terhadap DLL Unity 6000.3.28f1, dengan URP 17.3 dan uGUI 2.0 dikompilasi dari sumbernya | Lolos. Atribut Test Framework dan dua fungsi material URP Editor diganti stub, dan `Handheld` diganti stub di profil pemain |
 | Shader langit | Belum dikompilasi |
 | Tes EditMode (7) dan PlayMode (7) | **Belum dijalankan**, perlu Unity Editor berlisensi |

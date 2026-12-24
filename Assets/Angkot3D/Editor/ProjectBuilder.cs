@@ -27,8 +27,8 @@ namespace Angkot3D.Editor
         /// <summary>Which models stand for which kind of traffic.</summary>
         public static readonly Dictionary<CarKind, string[]> Traffic = new Dictionary<CarKind, string[]>
         {
-            { CarKind.Sedan, new[] { "Car_Taxi" } }, { CarKind.Mpv, new[] { "Car_Mpv" } }, { CarKind.Suv, new[] { "Car_Suv" } },
-            { CarKind.Angkot, new[] { "Car_Angkot" } }, { CarKind.Motor, new[] { "Rider_A", "Rider_B", "Rider_C" } }
+            { CarKind.Sedan, new[] { "Car_Taxi" } }, { CarKind.Mpv, new[] { "Car_Mpv" } }, { CarKind.Suv, new[] { "Car_Suv" } }, { CarKind.Truck, new[] { "Car_Truck" } },
+            { CarKind.Angkot, new[] { "Car_Angkot", "Car_Angkot_02" } }, { CarKind.Motor, new[] { "Rider_A", "Rider_B", "Rider_C" } }
         };
 
         static readonly Dictionary<string, GameObject> made = new Dictionary<string, GameObject>();

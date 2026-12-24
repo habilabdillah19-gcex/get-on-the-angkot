@@ -83,7 +83,7 @@ Z = [.24, .28, .34, .39, .44, .49, .54, .60, .66, .72, .78, .84, .90, .96, 1.02,
 zi = lambda z: min(range(len(Z)), key=lambda i: abs(Z[i] - z))
 # windows as (first station, last station, bottom, top, corner radius, sides)
 WIN = {'Windscreen': (0, I_ARC + 3, 1.07, 1.70, .06), 'FrontDoor': (I_SIDE + 1, I_Y, 1.07, 1.66, .05), 'Mid': (iy(.34), iy(-.26), 1.07, 1.62, .06), 'RearA': (iy(-.42), iy(-1.10), 1.07, 1.62, .06),
-       'RearB': (iy(-1.18), iy(-1.84), 1.07, 1.62, .06), 'Tail': (I_RC + 4 + 2, NH - 1, 1.12, 1.62, .06)}
+       'RearB': (iy(-1.18), iy(-1.84), 1.07, 1.62, .06), 'Tail': (I_RC + 4 + 1, NH - 1, 1.02, 1.66, .07)}
 DOOR_I = (iy(DOOR[0]), iy(DOOR[1]))
 DOOR_Z = (zi(.34), zi(1.70))
 
@@ -118,12 +118,8 @@ def arch_cell(pts):
 
 
 def paint(side, st, k):
-    z = Z[k]
-    if z < .33:
-        return 'Trim'
-    if .53 < z < .71:
-        return 'Angkot blue'
-    return 'Angkot green'
+    # the Bogor livery: light green over a skirt in the colour of the route
+    return 'Angkot blue' if Z[k] < .65 else 'Angkot green'
 
 
 def shell(keep):
@@ -235,6 +231,24 @@ def window(m, glass, name, side):
     return P
 
 
+def letters(m, word, side, y, z, height):
+    """Black lettering laid on the side panel, centred on y."""
+    c = bpy.data.curves.new('letters', 'FONT')
+    c.font = bpy.data.fonts.load(str(ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Fonts/Manrope-ExtraBold.ttf'), check_existing=True)
+    c.body, c.size, c.align_x, c.resolution_u = word, height, 'CENTER', 2
+    o = link(bpy.data.objects.new('letters', c))
+    bpy.context.view_layer.update()
+    e = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = e.to_mesh()
+    assert len(me.polygons), 'no lettering'
+    P = [Vector((side * (W(z + v.co.y) + .0035), y + side * v.co.x, z + v.co.y)) for v in me.vertices]
+    for f in me.polygons:
+        q = [P[i] for i in f.vertices]
+        m.face(q if (q[1] - q[0]).cross(q[2] - q[0]).x * side > 0 else q[::-1], 'Black plastic')
+    e.to_mesh_clear()
+    bpy.data.objects.remove(o)
+
+
 def dent(zone):
     c, axis, rad = {'Left': (Vector((-.86, -.80, .72)), Vector((1, 0, 0)), (.62, .34)), 'Right': (Vector((.86, -.70, .74)), Vector((-1, 0, 0)), (.62, .34)),
                     'Rear': (Vector((.18, -2.09, .74)), Vector((0, 1, 0)), (.52, .32)), 'Front': (Vector((-.30, 2.07, .66)), Vector((0, -1, 0)), (.55, .32))}[zone]
@@ -303,29 +317,35 @@ def exterior(root):
         ribbon(m, [(s * (I_SIDE + .6), 1.07), (s * (I_SIDE + .55), .80)], G, 'Black plastic')
         ribbon(m, [(s * B, 1.68), (s * B, .36), (s * (I_Y - 3.2), .36)], G, 'Black plastic')
         ribbon(m, [(s * (I_SIDE + .4), 1.68), (s * B, 1.68)], G, 'Black plastic')
-        for z in (.532, .728):
-            ribbon(m, [(s * (I_ARC + 2), z), (s * (I_RC + 3), z)], .010, 'Angkot cream', .002)
         ribbon(m, [(s * (I_SIDE + 1), 1.035), (s * (I_RC + 1), 1.035)], .016, 'Black plastic', .006)
         patch(m, *sorted((s * (I_Y - 1.7), s * (I_Y - .5))), .895, .945, 'Black plastic', .003, .5)
         h = [S(s * (I_Y - t), .925) + out(s * (I_Y - t), .925) * e for t, e in ((1.65, .006), (1.45, .030), (.75, .030), (.55, .006))]
         m.tube(h, .010, 'Chrome', 8)
     ribbon(m, [(D1 + 0, .36), (D1 + 0, 1.68), (D0, 1.68)], G, 'Black plastic')
     ribbon(m, [(-D1 - .1, .985), (-I_RC, .985)], .022, 'Steel', .005)                       # door rail
-    e = I_RC + 4 + 1.1
+    e = I_RC + 4 + .45
     ribbon(m, [(e, .56), (e, 1.70), (NH - 1, 1.70)], G, 'Black plastic')
     ribbon(m, [(-e, .56), (-e, 1.70), (-NH + 1, 1.70)], G, 'Black plastic')
     ribbon(m, [(e, .56), (NH - 1, .56)], G, 'Black plastic')
     ribbon(m, [(-e, .56), (-NH + 1, .56)], G, 'Black plastic')
-    # route sign on the sides and tailgate
+    # lettering on the sides, route sticker, plate and banner on the tailgate
     for s in (1, -1):
-        a, b = iy(-.95), iy(-1.45)
-        pts = [S(s * st, z) + out(s * st, z) * .005 for st, z in ((b, .80), (a, .80), (a, .98), (b, .98))]
-        m.sign(pts if s > 0 else [pts[1], pts[0], pts[3], pts[2]], 'trayek')
-    r = NH - 1
+        letters(m, 'ANGKUTAN KOTA', s, -1.20, .885, .135)
+        a, b = (iy(.27), iy(.06)) if s > 0 else (iy(-.42), iy(-.62))
+        pts = [S(s * st, z) + out(s * st, z) * .005 for st, z in ((b, .865), (a, .865), (a, .975), (b, .975))]
+        m.sign(pts if s > 0 else [pts[1], pts[0], pts[3], pts[2]], 'stiker')
     q = lambda x, z, d=.012: Vector((x, -R(z) - .012 - d, z))
-    m.sign([q(-.17, .90), q(.17, .90), q(.17, 1.07), q(-.17, 1.07)], 'trayek')
-    m.sign([q(-.20, .60), q(.20, .60), q(.20, .735), q(-.20, .735)], 'plat')
-    m.tube([q(-.28, .82, .0), q(-.27, .82, .03), q(.27, .82, .03), q(.28, .82, .0)], .012, 'Chrome', 8)
+    m.box((0, -R(.80) - .020, .80), (.56, .030, .205), 'Chrome')
+    m.box((0, -R(.80) - .030, .80), (.50, .024, .160), 'Black plastic')
+    y = -R(.80) - .046
+    m.sign([Vector((x, y, z)) for x, z in ((-.215, .735), (.215, .735), (.215, .865), (-.215, .865))], 'plat')
+    m.sign([q(-.40, 1.555, .004), q(.40, 1.555, .004), q(.40, 1.635, .004), q(-.40, 1.635, .004)], 'spanduk')
+    m.sign([q(.30, 1.10, .004), q(.46, 1.10, .004), q(.46, 1.18, .004), q(.30, 1.18, .004)], 'stiker')
+    # spoiler over the tailgate
+    rows = [[Vector((x, y - .05 * (x / .70) ** 2 * -1, z - .035 * (x / .70) ** 2)) for x in (-.70 + 1.40 * i / 16 for i in range(17))] for y, z in ((-1.80, 1.880), (-1.92, 1.905), (-2.06, 1.900), (-2.085, 1.885), (-2.06, 1.870), (-1.90, 1.862))]
+    m.grid(rows, 'Angkot green', flip=True)
+    for i in (0, -1):
+        m.face([w[i] for w in rows][::1 if i else -1], 'Angkot green')
     # wheel arch lips
     for s in (1, -1):
         for y in (WB, -WB):
@@ -344,14 +364,14 @@ def exterior(root):
         for z, d in ((.265, .0), (.275, .045), (.30, .062), (.40, .066), (.47, .060), (.50, .040), (.508, .0)):
             rows.append([S(t, z) + out(t, .45) * d for t in sts])
         e1, e2 = rows[3][1] - rows[3][0], rows[4][0] - rows[3][0]
-        m.grid(rows, 'Dash light', flip=e1.cross(e2).dot(out(sts[1], .45)) < 0)
+        m.grid(rows, 'Angkot blue', flip=e1.cross(e2).dot(out(sts[1], .45)) < 0)
         for i in (0, -1):
-            m.face([r[i] for r in rows][::1 if i else -1], 'Dash light')
+            m.face([r[i] for r in rows][::1 if i else -1], 'Angkot blue')
     # nose: grille, lamps, plate, badge line, wipers
-    patch(m, -2.9, 2.9, .66, .80, 'Black plastic', .006, .3)
+    patch(m, -3.3, 3.3, .655, .825, 'Alloy', .008, .16)
     for i in range(5):
-        z = .682 + i * .024
-        m.tube([S(t, z) + out(t, z) * .012 for t in (-2.7, -1.5, 0, 1.5, 2.7)], .005, 'Chrome' if i in (0, 4) else 'Trim', 6)
+        z = .680 + i * .030
+        m.tube([S(t, z) + out(t, z) * .009 for t in (-3.1, -1.5, 0, 1.5, 3.1)], .0055, 'Trim', 6)
     for s in (1, -1):
         lo, hi = sorted((s * (I_ARC - .75), s * (I_ARC + 2.6)))
         patch(m, lo, hi, .625, .835, 'Black plastic', .004, .35)
@@ -392,10 +412,22 @@ def exterior(root):
                [(.5 - .5 * math.copysign(abs(math.cos(a)) ** .6, math.cos(a)), .5 + .5 * math.copysign(abs(math.sin(a)) ** .6, math.sin(a))) for a in (2 * math.pi * i / 20 for i in range(20))])
         o = g.object('ANGKOT_Mirror_' + ('R' if s > 0 else 'L'), root, loc=c + Vector((0, -.0295, 0)))
         o.rotation_euler.z = s * -.20 if s > 0 else .34
-    # roof lamp bar with the route board
-    m.box((0, 1.30, 1.93), (.80, .10, .15), 'Black plastic')
-    for s, yy in ((1, 1.352), (-1, 1.248)):
-        m.sign([Vector((s * .385, yy, 1.868)), Vector((-s * .385, yy, 1.868)), Vector((-s * .385, yy, 1.992)), Vector((s * .385, yy, 1.992))], 'rute')
+    # banner in the windscreen, red number box on the roof
+    n = 8
+    top = lambda t, z, d: S(t, z) + out(t, z) * d
+    for i in range(n):
+        a, b = 2.6 - 5.2 * i / n, 2.6 - 5.2 * (i + 1) / n
+        u0, v0, u1, v1, _ = SIGNS['spanduk']
+        x, y = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+        m.face([top(a, 1.642, .004), top(b, 1.642, .004), top(b, 1.694, .004), top(a, 1.694, .004)], 'Signs', [(x, v0), (y, v0), (y, v1), (x, v1)])
+        a, b = 6.6 - 13.2 * i / n, 6.6 - 13.2 * (i + 1) / n             # dark sun strip on the inside
+        m.face([top(b, 1.642, -.024), top(a, 1.642, -.024), top(a, 1.694, -.024), top(b, 1.694, -.024)], 'Black plastic')
+    box = [[Vector((sx * w, 1.02 + sy * d, z)) for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))] for w, d, z in ((.20, .085, 1.888), (.20, .085, 1.915), (.150, .050, 2.035), (.140, .042, 2.042))]
+    m.grid(box, 'Paint Red', close=True, smooth=False)
+    m.face(box[-1], 'Paint Red')
+    for sy in (1, -1):
+        P = lambda x, t: Vector((x * sy * -1, 1.02 + sy * (.085 + (.050 - .085) * t + .003), 1.915 + .12 * t))
+        m.sign([P(-.10, .08), P(.10, .08), P(.10, .92), P(-.10, .92)], 'atap')
     o = m.object('ANGKOT_Body', root)
     soft(o, 42)
     damage_keys(o)
@@ -433,8 +465,6 @@ def sliding_door(root):
     m = shell(lambda s, st, k: in_door(s, st, k))
     glass = Mesh()
     window(m, glass, 'Mid', -1)
-    for z in (.532, .728):
-        ribbon(m, [(-DOOR_I[0] - .05, z), (-DOOR_I[1] + .05, z)], .010, 'Angkot cream', .002)
     ribbon(m, [(-DOOR_I[0], 1.035), (-DOOR_I[1], 1.035)], .016, 'Black plastic', .006)
     a = -DOOR_I[0] - .5
     patch(m, a - 2.0, a - .4, .895, .945, 'Black plastic', .003, .5)
@@ -718,3 +748,17 @@ if __name__ == '__main__':
     npc = empty('Car_Angkot')
     one.parent = npc
     export('Car_Angkot', [npc])
+    # route 02 has an orange skirt and its own number
+    for slot in one.material_slots:
+        if slot.material.name == 'Angkot blue':
+            slot.material = material('Angkot orange')
+    uv = one.data.uv_layers[0].data
+    signs = [i for i, slot in enumerate(one.material_slots) if slot.material.name == 'Signs']
+    for a, b in (('spanduk', 'spanduk02'), ('atap', 'atap02'), ('stiker', 'stiker02')):
+        p, q = SIGNS[a], SIGNS[b]
+        for f in one.data.polygons:
+            if f.material_index in signs and all(p[0] - .001 < uv[i].uv.x < p[2] + .001 and p[1] - .001 < uv[i].uv.y < p[3] + .001 for i in f.loop_indices):
+                for i in f.loop_indices:
+                    uv[i].uv = uv[i].uv.x - p[0] + q[0], uv[i].uv.y - p[1] + q[1]
+    npc.name = 'Car_Angkot_02'
+    export('Car_Angkot_02', [npc])
