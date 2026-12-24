@@ -110,6 +110,8 @@ namespace Angkot3D
             return image;
         }
 
+        const float Overscan = 60f;
+
         public static Image EdgeShade(string name, Transform parent, float height, bool top, float alpha)
         {
             Image image = Picture(name, parent, Shade, new Color(Graphite.r * 0.6f, Graphite.g * 0.6f, Graphite.b * 0.8f, alpha));
@@ -117,8 +119,9 @@ namespace Angkot3D
             r.anchorMin = new Vector2(0f, top ? 1f : 0f);
             r.anchorMax = new Vector2(1f, top ? 1f : 0f);
             r.pivot = new Vector2(0.5f, top ? 1f : 0f);
-            r.sizeDelta = new Vector2(0f, height);
-            r.anchoredPosition = Vector2.zero;
+            // reaches past the safe area, under the status bar and the gesture bar
+            r.sizeDelta = new Vector2(400f, height + Overscan);
+            r.anchoredPosition = new Vector2(0f, top ? Overscan : -Overscan);
             if (!top) r.localScale = new Vector3(1f, -1f, 1f);
             if (!top) r.pivot = new Vector2(0.5f, 1f);
             return image;

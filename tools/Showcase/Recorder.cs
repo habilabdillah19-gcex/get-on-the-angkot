@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -7,9 +8,10 @@ using Angkot3D;
 using Angkot3D.Tests;
 
 /// <summary>
-/// Plays one trip with the real game rules and writes what happened, 25 times per second. The showcase
-/// video is rendered from this log, so its cars, passengers and numbers come from the simulation.
-/// usage: Recorder out.json [seed] [rain]
+/// Plays one trip with the real game rules and writes what happened, 25 times per second. Two thumbs drive it
+/// through the game's own touch code. The showcase video is rendered from this log, so its cars, passengers,
+/// numbers and fingers come from the simulation.
+/// usage: Recorder out.json [seed] [rain] [cam=seconds,seconds]   cam: when the view button is pressed
 /// </summary>
 static class Recorder
 {
@@ -19,17 +21,24 @@ static class Recorder
     static float time, newsAt = -99f;
     static int steps;
     static DriverInput input;
+    /// <summary>Free height of a 9:19.5 phone below the status bar, in dp.</summary>
+    static readonly Thumbs thumbs = new Thumbs(750f);
+    static readonly Rig rig = new Rig();
 
     static void Main(string[] args)
     {
         uint seed = args.Length > 1 ? uint.Parse(args[1]) : 7;
-        bool rain = args.Length > 2;
+        bool rain = args.Contains("rain");
+        var looks = new Queue<float>(args.Where(a => a.StartsWith("cam=")).SelectMany(a => a.Substring(4).Split(',')).Select(a => float.Parse(a, CultureInfo.InvariantCulture)));
         s = Fixture.Shift(seed, null, rain ? Weather.Rain : Weather.Clear);
         var bot = new BotDriver(s) { WantsFuel = !rain };
         bool cutIn = false, repaired = rain, horn = false;
         TrafficCar victim = null;
+        rig.Start(s);
+        float impact = s.LastImpactAgo;
         while (time < 420f && s.Phase != ShiftPhase.RitDone && s.Phase != ShiftPhase.Towed && s.Phase != ShiftPhase.Incident)
         {
+            Buttons before = Buttons.Of(s);
             input = bot.Decide();
             float z = s.Car.Z, shop = s.Map.Stop("BENGKEL").z;
             if (!rain && !horn && z > -70f) horn = s.Horn();
@@ -57,7 +66,20 @@ static class Recorder
                 else if (left < 0.5f) input = new DriverInput(0f, 0f, 1f);
                 else if (left < 14f && s.Car.Speed > Math.Sqrt(2f * 1.6f * Math.Max(0.01f, left))) input = new DriverInput(input.Steer, 0f, 0.4f);
             }
+            Control pressed;
+            if (before.Changed(s, out pressed)) thumbs.Press(pressed);
+            else if (looks.Count > 0 && time >= looks.Peek())
+            {
+                looks.Dequeue();
+                thumbs.Press(Control.Camera);
+                rig.Rear = !rig.Rear;
+            }
+            thumbs.Move(input, s.Car.Speed > 0.3f || input.Gas > 0f, Shift.FixedStep);
+            input = thumbs.Input;
             HeadlessPhysics.Step(s, input);
+            if (s.LastImpactAgo < impact) rig.Bump(Mathx.Clamp01(s.LastImpactSpeed / 6f));
+            impact = s.LastImpactAgo;
+            rig.Step(s, Shift.FixedStep);
             Log();
         }
         float end = time;
@@ -102,18 +124,56 @@ static class Recorder
             t = Math.Round(time, 3), clock = s.Clock.Text, night = s.Clock.Night, x = s.Car.X, z = s.Car.Z, h = s.Car.Heading, v = s.Car.Speed, wheel = s.Car.WheelAngle, yaw = s.Car.YawRate, acc = s.Car.LastAcceleration,
             braking = s.Car.Braking, reverse = s.Car.Reverse, fuel = s.Fuel.Liters, tank = s.Rules.tankCapacityL, low = s.Fuel.Low, door = s.DoorPosition, signal = s.Signals.State.ToString(), lit = s.Signals.Lit,
             dents = s.Damage.Zones, phase = s.Phase.ToString(), main = s.Lights.Main.ToString(), cross = s.Lights.Of("cross").ToString(), redLeft = s.Lights.MainRedLeft, mirror = s.MirrorChecked, horn = s.LastHornAgo, impact = s.LastImpactAgo,
-            gas = input.Gas, brake = input.Brake, steer = input.Steer, progress = s.RouteProgress,
+            touch = thumbs.Touching(), rig = rig.Log(), gas = input.Gas, brake = input.Brake, steer = input.Steer, progress = s.RouteProgress,
             cars = s.Traffic.Cars.Select(c => new object[] { c.Id, c.Kind.ToString(), c.X, c.Z, c.Heading, c.Speed, c.BrakeLight }).ToArray(),
             walkers = s.People.People.Select(p => new object[] { p.Id, p.Look, p.X, p.Z, p.Heading }).ToArray(),
             riders = s.Passengers.All.Where(p => p.state != PassengerState.Completed && p.state != PassengerState.Abandoned).Select(p => new object[] { p.id, p.look, p.x, p.z, p.heading, p.Inside ? p.seatIndex : -1, p.state.ToString() }).ToArray(),
             hud = new
             {
-                revenue = Shift.Money(s.Ledger.Revenue), people = HudState.Capacity(s), full = s.Passengers.OnBoard >= s.Rules.capacity, fuel = HudState.Fuel(s), range = HudState.Range(s), rit = s.Rit, setoran = HudState.Setoran(s),
+                revenue = Shift.Money(s.Ledger.Revenue), cash = s.Ledger.Cash, liters = s.Fuel.Liters, room = s.Fuel.Room, price = s.Rules.fuelPriceRpPerLiter, people = HudState.Capacity(s), full = s.Passengers.OnBoard >= s.Rules.capacity, fuel = HudState.Fuel(s), range = HudState.Range(s), rit = s.Rit, setoran = HudState.Setoran(s),
                 title = fresh ? news.Text : goal, tone = (fresh ? news.Tone : tone).ToString(), news = fresh, detail = fresh ? news.Detail : "Setoran " + HudState.Setoran(s), patience = s.Passengers.AveragePatience, pressure = s.RoadPressure,
                 condition = s.Damage.Condition, bars = bars.Select(b => new object[] { b.Name, b.Value, b.Share, b.Tone.ToString() }).ToArray(), repair = s.Damage.RepairEstimate > 0 ? Shift.Money(s.Damage.RepairEstimate) : "", kmh = HudState.Speed(s), engine = s.EngineOn,
                 actions = HudState.Actions(s).Select(a => new[] { a.ToString(), HudState.Label(a, s) }).ToArray(), waitA = s.Passengers.WaitingAt("A"), waitB = s.Passengers.WaitingAt("B"),
                 stations = s.FuelOptions().Select(o => new object[] { o.Km < 0f ? o.Station.name + ", sudah terlewat" : o.Station.name + ", " + o.Km.ToString("0.0").Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di luar segmen" : o.Reachable ? "bisa dituju" : "cadangan tipis"), o.Station.Modeled, o.Reachable }).ToArray()
             }
         });
+    }
+}
+
+/// <summary>What the buttons can change, to see which one was just pressed.</summary>
+sealed class Buttons
+{
+    bool door, engine, mirror;
+    TurnSignal signal;
+    float horn;
+    ShiftPhase phase;
+    int repairs;
+    List<DriverAction> actions;
+
+    public static Buttons Of(Shift s)
+    {
+        return new Buttons { door = s.DoorOpen && !s.DoorClosing, engine = s.EngineOn, mirror = s.MirrorChecked, signal = s.Signals.State, horn = s.LastHornAgo, phase = s.Phase, repairs = s.Damage.RepairEstimate, actions = HudState.Actions(s) };
+    }
+
+    public bool Changed(Shift s, out Control c)
+    {
+        c = Control.Horn;
+        if (s.LastHornAgo < horn) return true;
+        c = Control.Mirror;
+        if (s.MirrorChecked && !mirror) return true;
+        c = signal == TurnSignal.Left || s.Signals.State == TurnSignal.Left ? Control.SignalLeft : Control.SignalRight;
+        if (s.Signals.State != signal) return true;
+        if ((s.DoorOpen && !s.DoorClosing) != door) return Action(DriverAction.Door, out c);
+        if (s.EngineOn != engine) return Action(DriverAction.Engine, out c);
+        if (s.Damage.RepairEstimate < repairs) return Action(DriverAction.Repair, out c);
+        if (s.Phase == phase) return false;
+        return Action(s.Phase == ShiftPhase.Inspecting ? DriverAction.Inspect : s.Phase == ShiftPhase.Refuelling ? DriverAction.Refuel : DriverAction.FinishRit, out c);
+    }
+
+    bool Action(DriverAction a, out Control c)
+    {
+        int i = actions.IndexOf(a);
+        c = Control.Action1 + Math.Max(0, i);
+        return i >= 0;
     }
 }

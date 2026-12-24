@@ -52,8 +52,8 @@ Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ad
 
 ## Showcase film
 
-`tools/Showcase` makes the 45 second film without Unity. It is a render, not a recording of the app, and says so in every picture.
+`tools/Showcase` makes the 45 second reel without Unity: the game on a phone inside an editor window. It is a render, not a recording of the app, and says so in every picture.
 
-1. `dotnet run --project tools/Showcase -- runs/trip.json 6` and `... runs/rain.json 2 rain` play two trips with the real rules and log them.
-2. `python3 blender/showcase.py runs pictures <shot>` renders one shot of `plan.py` with Cycles from the exported models.
-3. `python3 tools/Showcase/film.py runs pictures film.mp4` draws the display, pages and captions from the logged numbers.
+1. `dotnet run --project tools/Showcase -- runs/trip.json 7 cam=5.35,85.6,124` and `... runs/rain.json 3 rain` play two trips with the real rules and log them. Two thumbs drive through the game's own `TouchRouter`.
+2. `python3 blender/showcase.py runs pictures <shot>` renders one cut of `plan.py` with Cycles from the exported models.
+3. `python3 tools/Showcase/reel.py runs pictures fonts reel.mp4` draws the display, the pages, the phone and the window. `fonts` holds Inter and JetBrains Mono for the window only.

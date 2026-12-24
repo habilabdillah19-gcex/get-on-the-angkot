@@ -1,4 +1,4 @@
-"""Renders the pictures of one showcase shot with Cycles, from a trip recorded by tools/Showcase.
+"""Renders the pictures of one cut of the reel with Cycles, from a trip recorded by tools/Showcase.
 
   python3 blender/showcase.py runs_dir out_dir shot [width height samples threads first step]
 Finished pictures are kept, so a stopped render goes on where it was."""
@@ -6,6 +6,7 @@ import sys, os
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE_DIR, os.path.join(HERE_DIR, '../tools/Showcase')]
 from preview import *
+from mathutils import Quaternion
 import plan
 
 STRIDE = 1.35
@@ -145,6 +146,53 @@ class Crowd:
                 c.hide_render = key not in seen
 
 
+class Rig:
+    """CameraRig.cs: the driver's eye, the camera behind the angkot and the glide between them."""
+    def __init__(self, st, me):
+        self.sc, self.eye = st.sc, me.rest['EyePoint'].translation
+        cam = bpy.data.cameras.new('c')
+        self.o = link(bpy.data.objects.new('c', cam))
+        self.o.rotation_mode = 'QUATERNION'
+        cam.sensor_fit, cam.clip_start, cam.clip_end = 'VERTICAL', .04, 400
+        st.sc.camera = self.o
+        self.base = st.sc.view_settings.exposure
+        self.cabin = [c for c in me.r.children if c.type == 'LIGHT' and abs(c.location.z - 1.68) < .001]
+        first = {c for c in st.deep(me.r)}
+        self.driver = [c for c in first if c.type == 'MESH' and self.root(c, me.r).name.startswith('load Driver')]
+        assert self.cabin and self.driver
+
+    @staticmethod
+    def root(o, r):
+        while o.parent != r:
+            o = o.parent
+        return o
+
+    @staticmethod
+    def look(yaw, down, roll):
+        d = Vector((math.sin(yaw) * math.cos(down), math.cos(yaw) * math.cos(down), -math.sin(down)))
+        return d.to_track_quat('-Z', 'Y') @ Quaternion((0, 0, 1), roll)
+
+    def pose(self, g, t, x, z, h, wheel, v):
+        rad = math.radians
+        b = g['blend'] * g['blend'] * (3 - 2 * g['blend'])
+        q = lambda k: math.sin(t * 24 * 1.7 + k) * .6 + math.sin(t * 24 * 2.9 + 2 * k) * .4
+        jolt = min(1, v * 3.6 / 45) * .0035 + g['shake'] * .045
+        rattle = Vector((q(0) * jolt, 0, q(7) * jolt))
+        car, behind = (Matrix.Rotation(-a, 3, 'Z') for a in (h, g['yaw']))
+        here = Vector((x, z, 0))
+        eye = here + car @ (self.eye + rattle)
+        back = here + behind @ (Vector((0, -6.3 - min(1.2, v * 3.6 * .02), 2.75)) + 2 * rattle)
+        inside = self.look(h + rad(-5.5 + g['glance']) + wheel * .25, rad(6.5 + g['pitch']), rad(-g['roll']))
+        self.o.location = eye.lerp(back, b)
+        self.o.rotation_quaternion = inside.slerp(self.look(g['yaw'], rad(9.4), 0), b)
+        self.o.data.angle = rad(lerp(72, 56, b))
+        for c in self.driver:
+            c.hide_render = b <= .25
+        for c in self.cabin:
+            c.hide_render = b > .5
+        self.sc.view_settings.exposure = self.base + lerp(.85, .65, b)     # small phone pictures need a little more
+
+
 def film(runs, out, name, W, H, spp, threads, first, step):
     shot = next(s for s in plan.SHOTS if s['id'] == name)
     out.mkdir(parents=True, exist_ok=True)
@@ -152,11 +200,10 @@ def film(runs, out, name, W, H, spp, threads, first, step):
     if not todo:
         return
     log = json.loads((runs / (shot['run'] + '.json')).read_text())['frames']
-    middle = between(log, sum(shot['t']) / 2)[0]
+    middle = between(log, plan.moment(shot, plan.frames(shot) // 2))[0]
     Stage.main = middle['main']
     st = Stage(middle['night'])
-    view = shot['view']
-    me, crowd = Player(st, view), Crowd(st)
+    me, crowd = Player(st, 'play'), Crowd(st)
     ambient(st)
     if shot.get('rain'):
         for m in bpy.data.materials:
@@ -164,38 +211,23 @@ def film(runs, out, name, W, H, spp, threads, first, step):
                 for q in m.node_tree.nodes:
                     if q.type == 'MATH' and q.operation == 'MULTIPLY_ADD':
                         q.inputs[2].default_value, q.use_clamp = .52, True
-    cam = bpy.data.cameras.new('c')
-    c = link(bpy.data.objects.new('c', cam))
-    c.parent = None if view == 'free' else me.r
-    cam.sensor_fit, cam.clip_start, cam.clip_end = 'VERTICAL', .03, 400
-    cam.angle = math.radians({'pov': 72, 'rear': 56}.get(view) or shot['fov'])
     sc = st.sc
-    sc.camera = c
-    settings(sc, view, W, H, spp)
-    sc.view_settings.exposure += shot.get('light', .5 if view == 'pov' else .65)     # small phone pictures need a little more
+    settings(sc, 'play', W, H, spp)
+    rig = Rig(st, me)
     sc.cycles.max_bounces, sc.cycles.glossy_bounces = 4, 2
     # half the time for a picture that looks the same: no light tree, and ambient light instead of the last bounces
     sc.cycles.use_light_tree, sc.cycles.transparent_max_bounces = False, 12
     sc.cycles.use_fast_gi, sc.cycles.fast_gi_method, sc.cycles.ao_bounces_render = True, 'REPLACE', 1
     sc.render.use_persistent_data = True
     sc.render.threads_mode, sc.render.threads = 'FIXED', threads
-    eye = me.rest['EyePoint'].translation
     for i in todo:
         t = plan.moment(shot, i)
         a, b, f = between(log, t)
         mid = lambda k: lerp(a[k], b[k], f)
-        me.pose(a, mid('x'), mid('z'), mid('h'), mid('wheel'), mid('fuel') / a['tank'], mid('v'), mid('door'))
+        x, z, h, wheel, v = (mid(k) for k in ('x', 'z', 'h', 'wheel', 'v'))
+        me.pose(a, x, z, h, wheel, mid('fuel') / a['tank'], v, mid('door'))
         crowd.show(a, b, f, me)
-        if view == 'pov':
-            c.location, d = eye, Vector((-.10 + .25 * math.tan(mid('wheel')), 1, -.115 - .004 * mid('acc')))
-        elif view == 'rear':
-            c.location, d = (0, -6.3 - min(1.2, mid('v') * 3.6 * .02), 2.75), Vector((0, 1, -.165))
-        else:
-            s = i / max(1, plan.frames(shot) - 1)
-            s = s * s * (3 - 2 * s)
-            e, q = (Vector(shot[k][0]).lerp(Vector(shot[k][1]), s) for k in ('eye', 'at'))
-            c.location, d = e, q - e
-        c.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+        rig.pose({k: lerp(a['rig'][k], b['rig'][k], f) for k in a['rig'] if k != 'rear'}, t, x, z, h, wheel, v)
         part = out / ('%s_%04d.part.png' % (name, i))
         sc.render.filepath = str(part)
         bpy.ops.render.render(write_still=True)
@@ -204,5 +236,5 @@ def film(runs, out, name, W, H, spp, threads, first, step):
 
 if __name__ == '__main__':
     a = sys.argv
-    n = [int(v) for v in a[4:]] + [540, 960, 6, 2, 0, 1][len(a) - 4:]
+    n = [int(v) for v in a[4:]] + [480, 1040, 6, 2, 0, 1][len(a) - 4:]
     film(Path(a[1]).resolve(), Path(a[2]).resolve(), a[3], *n)

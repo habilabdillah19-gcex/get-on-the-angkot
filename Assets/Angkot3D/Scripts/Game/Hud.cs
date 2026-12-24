@@ -136,6 +136,13 @@ namespace Angkot3D
             controls[Control.SignalRight].Set(shift.Signals.Lit && shift.Signals.State == TurnSignal.Right);
             controls[Control.Horn].Set(shift.LastHornAgo < 0.35f, UiKit.Amber);
             controls[Control.Mirror].Set(shift.MirrorChecked);
+            controls[Control.Pause].Set(router.Held(Control.Pause));
+            controls[Control.Camera].Set(router.Held(Control.Camera));
+            for (int i = 0; i < 3; i++)
+            {
+                bool reverseIn = i < Actions.Count && Actions[i] == DriverAction.Reverse && shift.Car.Reverse;
+                controls[Control.Action1 + i].Set(reverseIn || router.Held(Control.Action1 + i));
+            }
             map.Refresh(shift);
             float x = RouteX(shift.RouteProgress);
             UiKit.Place(progress.rectTransform, new DpRect(20, 83.5f, x - 20f, 2.5f));
@@ -203,7 +210,6 @@ namespace Angkot3D
                 router.Show(c, on);
                 if (!on) continue;
                 controls[c].Change(ActionIcons[Actions[i]], HudState.Label(Actions[i], shift).ToUpperInvariant());
-                controls[c].Set(Actions[i] == DriverAction.Reverse && shift.Car.Reverse);
             }
             controls[Control.Camera].Change(Icon.Camera, rig.View == CameraView.Driver ? "POV" : "BELAKANG");
         }

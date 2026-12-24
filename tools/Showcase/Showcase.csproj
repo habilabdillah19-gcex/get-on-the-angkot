@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Recorder.cs" />
+    <Compile Include="Thumbs.cs" />
     <Compile Include="../../Assets/Angkot3D/Scripts/Simulation/**/*.cs" />
     <Compile Include="../../Assets/Angkot3D/Tests/Driver/**/*.cs" />
     <Compile Include="../../Assets/Angkot3D/Tests/Core/Fixture.cs" />

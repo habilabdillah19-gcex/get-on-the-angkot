@@ -164,7 +164,7 @@ def angkot(st, p, seated, view):
     n = .25 + .75 * st.night
     for s in (-1, 1):
         st.light('SPOT', (s * .60, 2.22, .74), 260 * n, (1, .90, .74), .06, (0, 1, -.10), 62, .8, r)
-    if view == 'pov':
+    if view in ('pov', 'play'):
         st.light('POINT', (.05, .55, 1.68), 2.2, (1, .74, .62), .25, parent=r)
     st.light('POINT', (0, -.75, 1.74), 1.5 + 5 * st.night, (1, .84, .62), .06, parent=r)
     return r, parts, V
