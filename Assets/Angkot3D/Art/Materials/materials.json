@@ -919,8 +919,8 @@
    "name": "Tail glow",
    "color": [
     1,
-    0.03,
-    0.02
+    0.012,
+    0.006
    ],
    "smoothness": 0.8,
    "metallic": 0.0,
@@ -930,8 +930,8 @@
    "name": "Brake lamp on",
    "color": [
     1,
-    0.035,
-    0.02
+    0.012,
+    0.006
    ],
    "smoothness": 0.8,
    "metallic": 0.0,

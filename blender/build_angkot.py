@@ -597,7 +597,7 @@ def cockpit(root):
     m.box((-.05, 1.66, 1.079), (.13, .07, .008), 'Cloth White', Matrix.Rotation(.3, 3, 'Z'))
     # column stalks, gear lever, handbrake, pedals
     col = Vector((SX, 1.40, .90))
-    hub = Vector((SX, 1.165, 1.005))
+    hub = Vector((SX, 1.165, 1.05))
     m.tube([col, hub + Vector((0, .05, -.02))], [.045, .038], 'Black plastic', 16)
     for s in (-1, 1):
         a = hub + Vector((s * .03, .055, -.01))

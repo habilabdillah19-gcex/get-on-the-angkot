@@ -248,7 +248,7 @@ def shoot(shot, out, W, H, spp):
     sc.cycles.sample_clamp_indirect, sc.cycles.caustics_reflective, sc.cycles.caustics_refractive = 4, False, False
     sc.view_settings.view_transform = 'AgX'
     sc.view_settings.look = 'AgX - Medium High Contrast'
-    sc.view_settings.exposure = .55 + .30 * n + (.35 if view == 'pov' else 0)
+    sc.view_settings.exposure = .85 + (.35 if view == 'pov' else 0)
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
     sc.render.filepath = str(out)
     bpy.ops.render.render(write_still=True)

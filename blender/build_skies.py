@@ -24,9 +24,9 @@ grey = a.mean(2, keepdims=True)
 cloud = np.clip(grey / np.maximum(grey.mean(1, keepdims=True), 1e-4), .35, 2.4)
 u = (np.arange(w) + .5) / w
 side = np.exp(-((np.minimum(abs(u - .135), 1 - abs(u - .135))) / .17) ** 2)[None, :, None]
-glow = np.exp(-up * (7.5 - 4.0 * side))
-dusk = cloud * (glow * (np.array([1.25, .42, .17]) * (.40 + .95 * side)) + (1 - glow) * np.array([.150, .115, .270]) * (1 - .45 * up) + np.exp(-up * 2.6) * np.array([.22, .085, .13]))
-dusk *= .42
+glow = np.exp(-up * (9.5 - 4.5 * side))
+dusk = cloud * (glow * (np.array([1.45, .47, .15]) * (.36 + .95 * side)) + (1 - glow) * np.array([.050, .072, .230]) * (1 - .45 * up) + np.exp(-up * 3.6) * np.array([.30, .075, .10]))
+dusk *= .9
 night = grey * np.array([.050, .070, .150]) * (1 - .55 * up) + np.array([.0030, .0046, .0120]) + low * np.array([.060, .030, .018]) * .55
 r = np.random.default_rng(4)
 for _ in range(900):
@@ -35,7 +35,7 @@ for _ in range(900):
 for name, q in (('SkyDusk', dusk), ('SkyNight', night)):
     q = q.copy()
     q[:h // 2] = q[h // 2:h // 2 + 3].mean((0, 1)) * .35            # ground half
-    o = bpy.data.images.new(name, w, h, float_buffer=True)
+    o = bpy.data.images.new(name, w, h, float_buffer=True, is_data=True)     # otherwise the values are saved with a gamma curve
     o.pixels.foreach_set(np.concatenate([q, np.ones((h, w, 1))], 2).astype('f').ravel())
     o.file_format, o.filepath_raw = 'HDR', str(TEX / (name + '.hdr'))
     o.save()

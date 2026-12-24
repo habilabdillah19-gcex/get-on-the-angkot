@@ -44,8 +44,8 @@ namespace Angkot3D
             stopDots.Clear();
             map = null;
             root = UiKit.Fill("Hud", parent);
-            UiKit.EdgeShade("Top shade", root, 270f, true, 0.62f);
-            UiKit.EdgeShade("Bottom shade", root, 330f, false, 0.55f);
+            UiKit.EdgeShade("Top shade", root, 270f, true, 0.54f);
+            UiKit.EdgeShade("Bottom shade", root, 330f, false, 0.32f);
 
             Label(new DpRect(17, 8, 50, 26), 25, UiKit.Citrus, true).text = "03";
             Label(new DpRect(56, 13, 240, 20), 14, UiKit.Ivory, true).text = "BUBULAK → BARANANGSIANG";

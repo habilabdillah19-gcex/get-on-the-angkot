@@ -1,0 +1,51 @@
+# Arsitektur
+
+## Satu sumber data
+
+`Simulation` memegang semua keadaan: posisi, bensin, penumpang, uang, kerusakan, lampu, dan pelanggaran. Folder ini tidak memakai Unity, jadi aturan yang sama diuji dengan `dotnet test` dan dijalankan di HP.
+
+Urutan satu langkah fisika (`ShiftController.FixedUpdate`, 50 kali per detik):
+
+1. `PlayerAngkot.Measure` membaca posisi dan kecepatan dari Rigidbody.
+2. `Shift.Step` memproses setir, pedal, lalu lintas, penumpang, bensin, dan aturan.
+3. `PlayerAngkot.Command` memberi kecepatan baru ke Rigidbody.
+4. Benturan dari PhysX masuk lewat `Shift.Touch`. Satu kontak hanya dihitung sekali.
+
+HUD, peta kecil, dan model hanya membaca `Shift`. Tidak ada angka hiasan.
+
+## Dari peta handover ke Unity
+
+`tools/map/make_route_map.py` mengubah `scene_map.json` (Blender XY) menjadi `route_map.json` (Unity XZ, meter).
+
+| Hal | Aturan |
+|---|---|
+| Sumbu | X handover menjadi X Unity (kanan), Y handover menjadi Z Unity (arah jalan) |
+| Titik nol | Sama dengan titik nol handover |
+| Skala | Lebar jalan tetap. Panjang jalan direntangkan per bagian supaya ada ruang untuk mengemudi. Tabelnya ada di `stretch` |
+| Arah tangan | Blender tangan kanan dan Unity tangan kiri. `blender/common.py` memutar setiap node setengah putaran sebelum ekspor FBX, sehingga depan model menjadi +Z |
+| Jarak simulasi | 1 meter dihitung 12 meter untuk bensin (`distanceCompression`) |
+
+Jalan, tembok tabrakan, halte, lampu, jalur kendaraan, dan peta kecil semuanya dibaca dari `route_map.json`. Semua bukan koordinat GPS.
+
+## Scene dan prefab
+
+`ProjectBuilder` membuat scene, prefab, material URP, pengaturan Forward+, dan efek gambar dari FBX dan JSON. Scene yang sudah ada tidak pernah ditimpa, kecuali lewat menu **Rebuild**.
+
+## Audit AngkotState.cs dari v0.2.1
+
+| Temuan | Penyelesaian di v0.3.0 |
+|---|---|
+| Tidak terhubung ke fisika, tampilan, simpanan, NPC, dan UI | Diganti `Shift` dengan bagian terpisah, terhubung lewat `ShiftController` |
+| Angka tidak wajar (NaN, tak hingga) bisa masuk | `DriverInput`, `Contact`, dan `FuelTank` menolaknya |
+| `stopId` dipercaya dari pemanggil | Halte ditentukan dari posisi angkot di peta |
+| Pembayaran bisa terulang | `Ledger` menolak id transaksi yang sama |
+| Pelanggaran dihitung setiap panggilan | `RuleEngine` menghitung per kejadian |
+| Bensin bisa berkurang saat mesin mati | Konsumsi hanya saat mesin hidup |
+| Ambang dan harga tertulis di kode | Semua di `game_rules.json`, divalidasi saat dibaca |
+
+## Dasar aturan
+
+- [Perda Kota Bogor 8/2023](https://peraturan.bpk.go.id/Download/351853/PERDA%20NO%208%20TAHUN%202023%20TENTANG%20TRANSPORTASI.pdf) Pasal 77 dan 79.
+- [UU 22/2009](https://jdih.kemenkeu.go.id/fulltext/2009/22TAHUN2009UU.htm) Pasal 106 ayat (2) dan (4), Pasal 112 ayat (1) dan (2).
+
+Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ada nominal denda.
