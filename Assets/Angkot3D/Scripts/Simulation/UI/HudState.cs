@@ -67,7 +67,7 @@ namespace Angkot3D
             {
                 case DriverAction.Door: return s.DoorOpen ? "Tutup pintu" : "Buka pintu";
                 case DriverAction.Engine: return s.EngineOn ? "Matikan" : "Nyalakan";
-                case DriverAction.Reverse: return s.Car.Reverse ? "Maju" : "Mundur";
+                case DriverAction.Reverse: return ""; // the button shows an R, lit while reverse is in
                 case DriverAction.Inspect: return "Periksa";
                 case DriverAction.Refuel: return "Isi bensin";
                 case DriverAction.Repair: return "Perbaiki";

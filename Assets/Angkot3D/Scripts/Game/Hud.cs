@@ -201,7 +201,9 @@ namespace Angkot3D
                 bool on = i < Actions.Count;
                 controls[c].Visible = on;
                 router.Show(c, on);
-                if (on) controls[c].Change(ActionIcons[Actions[i]], HudState.Label(Actions[i], shift).ToUpperInvariant());
+                if (!on) continue;
+                controls[c].Change(ActionIcons[Actions[i]], HudState.Label(Actions[i], shift).ToUpperInvariant());
+                controls[c].Set(Actions[i] == DriverAction.Reverse && shift.Car.Reverse);
             }
             controls[Control.Camera].Change(Icon.Camera, rig.View == CameraView.Driver ? "POV" : "BELAKANG");
         }

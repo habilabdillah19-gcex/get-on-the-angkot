@@ -221,7 +221,7 @@ def icons():
         elif name == 'engine':
             d.arc([26 * K, 30 * K, 102 * K, 106 * K], -55, 235, fill=255, width=9 * K), line(9, 64, 18, 64, 60)
         elif name == 'reverse':
-            line(9, 40, 26, 40, 96), line(9, 22, 78, 40, 98, 58, 78), line(9, 88, 102, 88, 32), line(9, 70, 50, 88, 30, 106, 50)
+            d.text((64 * K, 64 * K), 'R', fill=255, font=ImageFont.truetype(str(FONTS / 'Manrope-ExtraBold.ttf'), 112 * K), anchor='mm')
         elif name == 'inspect':
             ring(54, 54, 32, 9), line(11, 78, 78, 104, 104)
         elif name == 'fuel':

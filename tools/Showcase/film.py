@@ -24,7 +24,7 @@ LABEL, SHORT = 'Render dari model dan simulasi game, bukan rekaman APK', 'Render
 CAPTION = {
     'halte': ('Jemput dan antar di halte', None), 'lane': ('Pindah lajur tanpa sein', 'Kesalahan kecil di jalan ramai'), 'crash': ('Tabrakan punya akibat', None),
     'shop': ('Ketok penyok di bengkel', None), 'board': ('Penumpang baru, ongkos masuk', None), 'fuel': ('Mesin mati, isi bensin', '3 liter, Rp30.000'),
-    'jam': ('Macet, motor selap-selip', 'Antrean lampu merah di depan Stasiun'), 'rain': ('Hujan: jalan licin, penumpang ramai', ''), 'cross': ('Lampu merah dan penyeberang', ''), 'end': ('Sampai ujung segmen', 'Semua penumpang turun'),
+    'jam': ('Macet, motor selap-selip', 'Antrean lampu merah di depan Stasiun'), 'rain': ('Hujan: jalan licin, penumpang ramai', ''), 'end': ('Sampai ujung segmen', 'Semua penumpang turun'),
 }
 
 
@@ -91,7 +91,7 @@ def display(im, f, view):
                                ('Gas', 284, 116, 64, 'GAS', f['gas'] > 0 and CITRUS), ('Horn', 222, 38, 48, 'KLAKSON', f['horn'] < .35 and AMBER), ('Mirror', 222, 116, 48, 'CEK SPION', f['mirror'] and CITRUS)):
         control(im, d, n, x, b - low - w, w, c, on or None)
     for (name, label), x in zip(h['actions'], (292, 222, 152)):
-        control(im, d, ACTION[name], x, b - 264, 52, label.upper())
+        control(im, d, ACTION[name], x, b - 264, 52, label.upper(), CITRUS if name == 'Reverse' and f['reverse'] else None)
     minimap(im, 14, b - 314, 84, f['x'], f['z'])
     text(d, 150, b - 74, h['kmh'], 30, bold=True, middle=60)
     text(d, 140, b - 36, 'km/jam' if h['engine'] else 'MESIN MATI', 10, middle=80)
@@ -270,7 +270,7 @@ class Film:
         if shot['view'] == 'free': darken(im, (.0, 100), (.62, 260))
         else:
             y = 280 if shot['id'] == 'dusk' else 324 if f['low'] else 258
-            im.paste((10, 11, 17), (0, 0), band(y, 80 if shot['id'] == 'dusk' else 62))
+            if shot['id'] == 'dusk' or shot['id'] in CAPTION: im.paste((10, 11, 17), (0, 0), band(y, 80 if shot['id'] == 'dusk' else 62))
             display(im, f, shot['view'])
         caption(im, shot, f, s)
         self.finish(im, shot['view'] != 'free')
