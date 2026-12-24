@@ -47,7 +47,7 @@ namespace Angkot3D
             stopDots.Clear();
             map = null;
             root = UiKit.Fill("Hud", parent);
-            UiKit.EdgeShade("Top shade", root, 460f, true, 0.7f);
+            UiKit.EdgeShade("Top shade", root, 420f, true, 0.62f);
             UiKit.EdgeShade("Bottom shade", root, 330f, false, 0.32f);
 
             Label(new DpRect(17, 8, 50, 26), 25, UiKit.Citrus, true).text = "03";

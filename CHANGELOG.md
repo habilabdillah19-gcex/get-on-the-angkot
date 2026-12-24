@@ -10,6 +10,7 @@
 - Status sopir berupa bar: penumpang, kesabaran, bensin, kondisi angkot, tekanan jalan, dan setoran.
 - Tombol mundur berupa huruf R, menyala saat gigi mundur masuk.
 - Jalan padat sejak awal rit, truk, angkot lain, dan motor yang menyelip di sela lajur. JPO di depan stasiun.
+- Alat video showcase 45 detik di `tools/Showcase`. Video 24 Desember memakai rekaman simulasi sebelum jarak selip motor disetel terakhir kali, jadi rekaman baru tidak persis sama.
 - 92 tes aturan, tes EditMode dan PlayMode, dan workflow APK.
 - Nama produk menjadi Get On The Angkot.
 

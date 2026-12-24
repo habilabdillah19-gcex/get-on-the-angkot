@@ -57,7 +57,7 @@ def bar(im, x, y, w, color, alpha, h=5):
 
 def display(im, f, view):
     h = f['hud']
-    darken(im, (.7, 460), (.32, 330))
+    darken(im, (.62, 420), (.32, 330))
     d = ImageDraw.Draw(im)
     text(d, 17, 8, '03', 25, CITRUS, True)
     text(d, 56, 13, 'BUBULAK → BARANANGSIANG', 14, bold=True)
@@ -230,8 +230,16 @@ def caption(im, shot, f, s):
     if sub is None:
         h = f['hud']
         sub, color = (h['title'] + ', ' + h['detail'][:1].lower() + h['detail'][1:], TONE[h['tone']]) if h['news'] else ('', IVORY)
-    y = 520 if free else 312 if f['low'] else 242
-    fade_text(im, smooth(s / .25), lambda d: (text(d, 0, y, head, 20 if free else 17, bold=True, middle=360), text(d, 0, y + (30 if free else 25), sub, 13, color, middle=360)))
+    y = 520 if free else 303 if f['low'] else 242
+    lines = [sub]
+    if width(sub, 13) > 320:    # breaks at the comma nearest the middle
+        cut = min((i for i, c in enumerate(sub) if c == ','), key=lambda i: abs(i - len(sub) / 2))
+        lines = [sub[:cut + 1], sub[cut + 2:]]
+
+    def words(d):
+        text(d, 0, y, head, 20 if free else 17, bold=True, middle=360)
+        for i, line in enumerate(lines): text(d, 0, y + (30 if free else 25) + 17 * i, line, 13, color, middle=360)
+    fade_text(im, smooth(s / .25), words)
 
 
 PAGES = {'map': page_map, 'result': page_result, 'shop': page_shop, 'title': page_title}
@@ -269,7 +277,7 @@ class Film:
         if shot.get('rain'): drops(im, n)
         if shot['view'] == 'free': darken(im, (.0, 100), (.62, 260))
         else:
-            y = 280 if shot['id'] == 'dusk' else 324 if f['low'] else 258
+            y = 280 if shot['id'] == 'dusk' else 314 if f['low'] else 258
             if shot['id'] == 'dusk' or shot['id'] in CAPTION: im.paste((10, 11, 17), (0, 0), band(y, 80 if shot['id'] == 'dusk' else 62))
             display(im, f, shot['view'])
         caption(im, shot, f, s)
