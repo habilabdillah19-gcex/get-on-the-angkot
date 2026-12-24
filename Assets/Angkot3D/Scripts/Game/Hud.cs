@@ -1,0 +1,199 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Angkot3D
+{
+    /// <summary>The driving display: floating text on top, round controls below. Reads the shift, changes nothing.</summary>
+    public sealed class Hud : MonoBehaviour
+    {
+        const float EventTime = 3.4f, SlowEvery = 0.2f;
+        static readonly Dictionary<DriverAction, Icon> ActionIcons = new Dictionary<DriverAction, Icon>
+        {
+            { DriverAction.Door, Icon.Door }, { DriverAction.Engine, Icon.Engine }, { DriverAction.Reverse, Icon.Reverse }, { DriverAction.Inspect, Icon.Inspect },
+            { DriverAction.Refuel, Icon.Fuel }, { DriverAction.Repair, Icon.Wrench }, { DriverAction.Rescue, Icon.Fuel }, { DriverAction.FinishRit, Icon.Flag }
+        };
+
+        Shift shift;
+        TouchRouter router;
+        HudLayout layout;
+        MapPicture picture;
+        RectTransform root;
+        MapView map;
+        readonly Dictionary<Control, RoundControl> controls = new Dictionary<Control, RoundControl>();
+        readonly List<Image> stopDots = new List<Image>();
+        Text clock, revenue, passengers, fuel, here, title, detail, patience, pressure, condition, speed, gear, redLight;
+        Text[] stations;
+        Image progress, traveller;
+        float slow, eventLeft;
+        ShiftEvent shown;
+        CameraRig rig;
+
+        /// <summary>What Action1 to Action3 do right now.</summary>
+        public List<DriverAction> Actions { get; private set; } = new List<DriverAction>();
+        public bool Visible { set { if (root != null) root.gameObject.SetActive(value); } }
+
+        public void Build(RectTransform parent, HudLayout l, TouchRouter touches, MapPicture mapPicture, CameraRig cameraRig)
+        {
+            layout = l;
+            router = touches;
+            picture = mapPicture;
+            rig = cameraRig;
+            if (root != null) Destroy(root.gameObject);
+            controls.Clear();
+            stopDots.Clear();
+            map = null;
+            root = UiKit.Fill("Hud", parent);
+            UiKit.EdgeShade("Top shade", root, 270f, true, 0.62f);
+            UiKit.EdgeShade("Bottom shade", root, 330f, false, 0.55f);
+
+            Label(new DpRect(17, 8, 50, 26), 25, UiKit.Citrus, true).text = "03";
+            Label(new DpRect(56, 13, 240, 20), 14, UiKit.Ivory, true).text = "BUBULAK → BARANANGSIANG";
+            clock = Label(new DpRect(17, 40, 70, 24), 21, UiKit.Amber, true);
+            revenue = Label(new DpRect(92, 42, 110, 22), 17, UiKit.Ivory, true);
+            passengers = Label(new DpRect(200, 40, 100, 14), 11, UiKit.Ivory);
+            fuel = Label(new DpRect(200, 54, 100, 14), 11, UiKit.Ivory);
+
+            // line of the route with the real stops of this segment
+            Image line = UiKit.Picture("Route", root, null, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.45f));
+            UiKit.Place(line.rectTransform, new DpRect(20, 84, 270, 1.5f));
+            progress = UiKit.Picture("Done", root, null, UiKit.Citrus);
+            UiKit.Place(progress.rectTransform, new DpRect(20, 83.5f, 0, 2.5f));
+            traveller = UiKit.Picture("Angkot", root, UiKit.Ring, UiKit.Ivory);
+            here = Label(new DpRect(17, 92, 275, 13), 10, UiKit.Citrus);
+
+            title = Label(new DpRect(17, 114, 280, 20), 16, UiKit.Citrus, true);
+            detail = Label(new DpRect(17, 134, 280, 15), 11.5f, UiKit.Ivory);
+            patience = Label(new DpRect(17, 154, 130, 14), 11, UiKit.Ivory);
+            pressure = Label(new DpRect(136, 154, 150, 14), 11, UiKit.Ivory);
+            condition = Label(new DpRect(17, 170, 280, 14), 11, UiKit.Ivory);
+            redLight = Label(new DpRect(136, 170, 150, 14), 11, UiKit.Red);
+            stations = new Text[4];
+            for (int i = 0; i < stations.Length; i++) stations[i] = Label(new DpRect(17, 190 + 15 * i, 290, 14), i == 0 ? 10 : 11.5f, UiKit.Ivory);
+
+            Round(Control.Pause, Icon.Pause, "");
+            Round(Control.Camera, Icon.Camera, "POV");
+            Round(Control.Steer, Icon.Steer, "SETIR");
+            Round(Control.SignalLeft, Icon.Left, "SEIN KIRI");
+            Round(Control.SignalRight, Icon.Right, "SEIN KANAN");
+            Round(Control.Gas, Icon.Gas, "GAS");
+            Round(Control.Brake, Icon.Brake, "REM");
+            Round(Control.Horn, Icon.Horn, "KLAKSON");
+            Round(Control.Mirror, Icon.Mirror, "CEK SPION");
+            foreach (Control c in new[] { Control.Action1, Control.Action2, Control.Action3 }) Round(c, Icon.Door, "");
+            speed = Label(new DpRect(150, l.Height - 74, 60, 34), 30, UiKit.Ivory, true, TextAnchor.UpperCenter);
+            gear = Label(new DpRect(140, l.Height - 36, 80, 14), 10, UiKit.Ivory, false, TextAnchor.UpperCenter);
+        }
+
+        Text Label(DpRect r, float size, Color color, bool bold = false, TextAnchor align = TextAnchor.UpperLeft) { return UiKit.Label("Text", root, r, size, color, bold, align); }
+        void Round(Control c, Icon icon, string caption) { controls.Add(c, new RoundControl(root, c.ToString(), layout[c], icon, caption)); }
+
+        public void Show(Shift s)
+        {
+            shift = s;
+            if (map == null)
+            {
+                map = new MapView(root, picture, s.Map, layout[Control.Map], 92f, true, true, default(Pt));
+                Image ring = UiKit.Picture("Map ring", root, UiKit.Ring, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.6f));
+                UiKit.Place(ring.rectTransform, layout[Control.Map]);
+                foreach (string id in new[] { "A", "B", "C_IN", "END" })
+                {
+                    Image dot = UiKit.Picture("Stop " + id, root, UiKit.Disc, UiKit.Ivory);
+                    UiKit.Place(dot.rectTransform, new DpRect(RouteX(s.Graph.NodeProgress(id)) - 3f, 81.7f, 6, 6));
+                    stopDots.Add(dot);
+                }
+            }
+            slow = eventLeft = 0f;
+        }
+
+        static float RouteX(float share) { return 20f + 270f * Mathf.Clamp01(share); }
+
+        public void Announce(ShiftEvent e)
+        {
+            shown = e;
+            eventLeft = EventTime;
+            slow = 0f;
+        }
+
+        void Update()
+        {
+            if (shift == null) return;
+            DriverInput input = router.Input;
+            controls[Control.Steer].Set(router.Held(Control.Steer));
+            controls[Control.Steer].Knob.localEulerAngles = new Vector3(0f, 0f, -input.Steer * 75f);
+            controls[Control.Gas].Set(input.Gas > 0f);
+            controls[Control.Brake].Set(input.Brake > 0f, UiKit.Red);
+            controls[Control.SignalLeft].Set(shift.Signals.Lit && shift.Signals.State == TurnSignal.Left);
+            controls[Control.SignalRight].Set(shift.Signals.Lit && shift.Signals.State == TurnSignal.Right);
+            controls[Control.Horn].Set(shift.LastHornAgo < 0.35f, UiKit.Amber);
+            controls[Control.Mirror].Set(shift.MirrorChecked);
+            map.Refresh(shift);
+            float x = RouteX(shift.RouteProgress);
+            UiKit.Place(progress.rectTransform, new DpRect(20, 83.5f, x - 20f, 2.5f));
+            UiKit.Place(traveller.rectTransform, new DpRect(x - 6f, 78.7f, 12, 12));
+
+            eventLeft -= Time.unscaledDeltaTime;
+            slow -= Time.unscaledDeltaTime;
+            if (slow > 0f) return;
+            slow = SlowEvery;
+            Texts();
+            Buttons();
+        }
+
+        void Texts()
+        {
+            clock.text = shift.Clock.Text;
+            revenue.text = Shift.Money(shift.Ledger.Revenue);
+            passengers.text = HudState.Capacity(shift) + " penumpang";
+            passengers.color = shift.Passengers.OnBoard >= shift.Rules.capacity ? UiKit.Amber : UiKit.Ivory;
+            fuel.text = HudState.Fuel(shift) + " BBM, " + HudState.Range(shift);
+            fuel.color = shift.Fuel.Low ? UiKit.Amber : UiKit.Ivory;
+            here.text = "KAPTEN MUSLIHAT / STASIUN, RIT " + shift.Rit;
+            Tone tone;
+            string goal = HudState.Goal(shift, out tone);
+            bool news = eventLeft > 0f;
+            title.text = news ? shown.Text : goal;
+            title.color = news ? UiKit.ToneColor(shown.Tone) : tone == Tone.Info ? UiKit.Citrus : UiKit.ToneColor(tone);
+            detail.text = news ? shown.Detail : "Setoran " + HudState.Setoran(shift);
+            float calm = shift.Passengers.AveragePatience;
+            patience.text = "Kesabaran " + calm.ToString("0") + "%";
+            patience.color = calm < 50f ? UiKit.Red : calm < 70f ? UiKit.Amber : UiKit.Ivory;
+            pressure.text = "Tekanan jalan " + shift.RoadPressure.ToString("0") + "%";
+            pressure.color = shift.RoadPressure > 75f ? UiKit.Red : shift.RoadPressure > 45f ? UiKit.Amber : UiKit.Ivory;
+            condition.text = "Kondisi angkot " + shift.Damage.Condition + "%" + (shift.Damage.RepairEstimate > 0 ? ", bengkel " + Shift.Money(shift.Damage.RepairEstimate) : "");
+            condition.color = shift.Damage.Condition < 60 ? UiKit.Red : shift.Damage.Condition < 90 ? UiKit.Amber : UiKit.Ivory;
+            redLight.text = shift.Lights.Main == Light.Red && shift.Car.Z > 90f && shift.Car.Z < 150f ? "Hijau dalam " + shift.Lights.MainRedLeft.ToString("0") + " dtk" : "";
+            speed.text = HudState.Speed(shift);
+            gear.text = shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "km/jam" : "MESIN MATI";
+
+            bool choose = shift.Fuel.Low && shift.Phase == ShiftPhase.Driving;
+            stations[0].text = choose ? "PILIH SPBU, JARAK SIMULASI" : "";
+            List<StationOption> options = choose ? shift.FuelOptions() : null;
+            for (int i = 1; i < stations.Length; i++)
+            {
+                bool any = choose && i <= options.Count;
+                stations[i].text = any ? Station(options[i - 1]) : "";
+                if (any) stations[i].color = options[i - 1].Station.Modeled ? UiKit.Citrus : options[i - 1].Reachable ? UiKit.Ivory : UiKit.Amber;
+            }
+        }
+
+        public static string Station(StationOption o)
+        {
+            return o.Station.name + ", " + o.Km.ToString("0.0").Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di luar segmen" : o.Reachable ? "bisa dituju" : "cadangan tipis");
+        }
+
+        void Buttons()
+        {
+            Actions = HudState.Actions(shift);
+            for (int i = 0; i < 3; i++)
+            {
+                Control c = Control.Action1 + i;
+                bool on = i < Actions.Count;
+                controls[c].Visible = on;
+                router.Show(c, on);
+                if (on) controls[c].Change(ActionIcons[Actions[i]], HudState.Label(Actions[i], shift).ToUpperInvariant());
+            }
+            controls[Control.Camera].Change(Icon.Camera, rig.View == CameraView.Driver ? "POV" : "BELAKANG");
+        }
+    }
+}

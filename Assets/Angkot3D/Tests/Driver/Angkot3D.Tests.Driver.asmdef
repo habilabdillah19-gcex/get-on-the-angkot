@@ -1,0 +1,11 @@
+{
+  "name": "Angkot3D.Tests.Driver",
+  "rootNamespace": "Angkot3D.Tests",
+  "references": [
+    "Angkot3D.Simulation"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

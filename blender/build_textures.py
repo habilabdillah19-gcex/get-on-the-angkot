@@ -1,0 +1,365 @@
+"""Writes the texture set, the sign atlas, the fonts and materials.json.
+
+Raw Poly Haven maps (CC0) are read from ANGKOT_SOURCES/tex, Manrope (OFL) from ANGKOT_SOURCES/font.
+Colours in materials.json are linear. Blender previews and the Unity project builder both read that file."""
+import json, os
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+ART = ROOT / 'Assets/Angkot3D/Art'
+TEX = ART / 'Textures'
+FONTS = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Fonts'
+SRC = Path(os.environ.get('ANGKOT_SOURCES', '/tmp/src'))
+FONT = {}
+
+
+def fonts():
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+    for name, w in (('SemiBold', 600), ('ExtraBold', 800)):
+        p = FONTS / f'Manrope-{name}.ttf'
+        f = instantiateVariableFont(TTFont(SRC / 'font/Manrope.ttf'), {'wght': w})
+        for r in f['name'].names:
+            if r.nameID in (4, 6):
+                f['name'].setName(f'Manrope{"-" if r.nameID == 6 else " "}{name}', r.nameID, r.platformID, r.platEncID, r.langID)
+        f.save(p)
+        FONT[name] = str(p)
+    (FONTS / 'OFL.txt').write_text((SRC / 'font/OFL.txt').read_text())
+
+
+def noise(n, cells, seed):
+    """Tileable smooth noise, 0..1."""
+    r = np.random.default_rng(seed)
+    out, amp, tot = np.zeros((n, n)), 1, 0
+    for k in range(4):
+        c = cells * 2 ** k
+        g = r.random((c, c))
+        t = np.arange(n) * c / n
+        i = t.astype(int)
+        f = t - i
+        f = f * f * (3 - 2 * f)
+        a = g[i][:, i] * (1 - f) + g[i][:, (i + 1) % c] * f
+        b = g[(i + 1) % c][:, i] * (1 - f) + g[(i + 1) % c][:, (i + 1) % c] * f
+        out += amp * (a * (1 - f[:, None]) + b * f[:, None])
+        tot += amp
+        amp *= .5
+    return out / tot
+
+
+def surface(name, src, size=1024, gain=(1, 1, 1), gamma=1.0, puddle=0.0, normal=True):
+    a = Image.open(SRC / 'tex' / f'{src}_Diffuse.jpg').convert('RGB').resize((size, size), Image.LANCZOS)
+    x = (np.asarray(a) / 255.0) ** gamma * gain
+    r = np.asarray(Image.open(SRC / 'tex' / f'{src}_Rough.jpg').convert('L').resize((size, size))) / 255.0
+    s = 1 - r
+    if puddle:
+        n = noise(size, 3, 7)
+        wet = np.clip((n - .52) / .10, 0, 1) * puddle
+        x *= (1 - .45 * wet)[..., None]
+        s = s * (1 - wet) + .93 * wet
+    Image.fromarray((np.clip(x, 0, 1) * 255).astype('uint8')).save(TEX / f'{name}.jpg', quality=88)
+    m = np.zeros((size // 2, size // 2, 4), 'uint8')
+    m[..., 3] = np.asarray(Image.fromarray((np.clip(s, 0, 1) * 255).astype('uint8')).resize((size // 2, size // 2)))
+    Image.fromarray(m).save(TEX / f'{name}_M.png')
+    if normal:
+        q = np.asarray(Image.open(SRC / 'tex' / f'{src}_nor_gl.jpg').convert('RGB').resize((size, size), Image.LANCZOS)).astype(float)
+        if puddle:
+            q = q * (1 - .9 * wet[..., None]) + np.array([128, 128, 255]) * .9 * wet[..., None]
+        Image.fromarray(q.astype('uint8')).save(TEX / f'{name}_N.jpg', quality=90)
+
+
+SIGNS = [  # id, text, small text, background, foreground, aspect
+    ('kopi', 'WARUNG KOPI', 'KOPI TUBRUK  •  PISANG GORENG', '#5b2a17', '#ffe6b0', 5), ('sembako', 'TOKO SEMBAKO', 'BERAS  GULA  MINYAK', '#0c5a8a', '#ffffff', 5),
+    ('fotokopi', 'FOTOKOPI', 'CETAK  JILID  LAMINASI', '#f2c21a', '#1b2a6b', 5), ('sotomie', 'SOTO MIE', 'NASI  ES TEH  KERUPUK', '#c3261b', '#fff3c9', 5),
+    ('apotek', 'APOTEK', 'BUKA SAMPAI MALAM', '#0b7a45', '#ffffff', 5), ('cukur', 'PANGKAS RAMBUT', 'DEWASA  ANAK', '#f4f1e8', '#23272b', 5),
+    ('pulsa', 'PULSA & KUOTA', 'AKSESORI PONSEL', '#5a2a84', '#ffe45c', 5), ('kain', 'TOKO KAIN', 'BATIK  KATUN  SERAGAM', '#8a1f3c', '#ffe9d6', 5),
+    ('laundry', 'LAUNDRY KILOAN', 'CUCI  SETRIKA', '#1583a8', '#ffffff', 5), ('elektronik', 'ELEKTRONIK', 'SERVIS  KIPAS  LAMPU', '#20242a', '#ff9d2e', 5),
+    ('roti', 'TOKO ROTI', 'HANGAT SETIAP PAGI', '#e8b04a', '#4a2410', 5), ('sepatu', 'TOKO SEPATU', 'SANDAL  TAS', '#e8e2d2', '#a02018', 5),
+    ('bengkel', 'BENGKEL', 'CAT  KETOK  MESIN', '#1d2226', '#C2EB5D', 5), ('stasiun', 'STASIUN BOGOR', '', '#143a5c', '#ffffff', 7),
+    ('jalan', 'JL. KAPTEN MUSLIHAT', '', '#0d5d38', '#ffffff', 6), ('halteA', 'HALTE LATIHAN A', 'TRAYEK 03', '#12507a', '#ffffff', 5), ('halteB', 'HALTE LATIHAN B', 'TRAYEK 03', '#12507a', '#ffffff', 5),
+    ('ngetem', 'DILARANG NGETEM', 'NAIK TURUN DI HALTE', '#c3261b', '#ffffff', 4), ('spbu', 'SPBU VETERAN', '', '#b3231c', '#ffffff', 6), ('alunalun', 'ALUN-ALUN', '', '#0d5d38', '#ffffff', 6),
+    ('baranangsiang', 'BARANANGSIANG', 'BELOK KANAN  →', '#0d5d38', '#ffffff', 4), ('trayek', '03', '', '#fbf7e5', '#111315', 2), ('plat', 'DEMO 01', '', '#fbf7e5', '#111315', 3),
+    ('rute', 'BUBULAK - BARANANGSIANG', '', '#111315', '#C2EB5D', 9), ('pump', 'BBM', 'ISI PENUH ATAU ECERAN', '#f3f3ef', '#b3231c', 2), ('masuk', 'MASUK', '', '#143a5c', '#ffffff', 4),
+]
+
+
+def signs():
+    W, H = 2048, 2048
+    im = Image.new('RGB', (W, H), '#808080')
+    d = ImageDraw.Draw(im)
+    rects, x, y, h = {}, 8, 8, 152
+    for id, text, small, bg, fg, ar in SIGNS:
+        hh = h if ar <= 5 else 118
+        w = int(hh * ar)
+        if x + w > W - 8:
+            x, y = 8, y + h + 8
+        d.rectangle([x, y, x + w, y + hh], fill=bg)
+        size = hh * (.86 if ar <= 3 else .62)
+        while True:
+            f = ImageFont.truetype(FONT['ExtraBold'], int(size))
+            if d.textlength(text, font=f) < w * .90:
+                break
+            size *= .96
+        cy = y + hh * (.40 if small else .5)
+        d.text((x + w / 2, cy), text, font=f, fill=fg, anchor='mm')
+        if small:
+            s = hh * .16
+            while d.textlength(small, font=ImageFont.truetype(FONT['SemiBold'], int(s))) > w * .9:
+                s *= .95
+            d.text((x + w / 2, y + hh * .80), small, font=ImageFont.truetype(FONT['SemiBold'], int(s)), fill=fg, anchor='mm')
+        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + hh - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [ar]
+        x += w + 8
+    n = noise(2048, 24, 3)
+    a = np.asarray(im).astype(float) * (.80 + .28 * n[..., None])
+    Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(TEX / 'Signs.png')
+    (ROOT / 'blender/signs.json').write_text(json.dumps(rects, indent=1))
+    print('signs use', y + h, 'of', H)
+
+
+def small_maps():
+    # speed and fuel dials, 0..100 km/h over 240 degrees and E..F over 100 degrees
+    for name, marks, a0, sweep, label in (('Dial_Speed', range(0, 101, 20), 210, -240, 'km/jam'), ('Dial_Fuel', ('E', '', '½', '', 'F'), 140, -100, 'BBM')):
+        S = 1024
+        im = Image.new('RGB', (S, S), '#0d1113')
+        d = ImageDraw.Draw(im)
+        c = S / 2
+        d.ellipse([20, 20, S - 20, S - 20], outline='#3a4043', width=8)
+        marks = list(marks)
+        steps = (len(marks) - 1) * 4
+        for i in range(steps + 1):
+            a = np.radians(a0 + sweep * i / steps)
+            big = i % 4 == 0
+            r1, r0 = 455, 385 if big else 420
+            hot = name == 'Dial_Fuel' and i <= 2
+            d.line([c + r0 * np.cos(a), c - r0 * np.sin(a), c + r1 * np.cos(a), c - r1 * np.sin(a)], fill='#ff6b5d' if hot else '#fbf7e5', width=16 if big else 7)
+            if big and str(marks[i // 4]):
+                d.text((c + 310 * np.cos(a), c - 310 * np.sin(a)), str(marks[i // 4]), font=ImageFont.truetype(FONT['SemiBold'], 92), fill='#fbf7e5', anchor='mm')
+        d.text((c, c + 220), label, font=ImageFont.truetype(FONT['SemiBold'], 66), fill='#aab0a8', anchor='mm')
+        im.resize((512, 512), Image.LANCZOS).save(TEX / f'{name}.png')
+    # paint scratches: grey primer and bare metal streaks, alpha cut
+    S = 512
+    r = np.random.default_rng(5)
+    im = Image.new('RGBA', (S * 2, S * 2), (150, 152, 150, 0))
+    d = ImageDraw.Draw(im)
+    for k in range(90):
+        y = S + r.normal(0, 190)
+        x = r.uniform(60, S * 1.4)
+        L = r.uniform(120, 700)
+        dy = r.normal(0, 16)
+        v = int(r.choice([60, 150, 205]))
+        d.line([x, y, min(x + L, S * 2 - 40), y + dy], fill=(v, v, v, 255), width=int(r.integers(2, 9)))
+    im.resize((S, S), Image.LANCZOS).save(TEX / 'Scratch.png')
+    # soft round blob: contact shadow and lamp pool
+    y, x = np.mgrid[0:128, 0:128] / 63.5 - 1
+    g = np.clip(1 - np.sqrt(x * x + y * y), 0, 1) ** 1.6
+    a = np.full((128, 128, 4), 255, 'uint8')
+    a[..., 3] = g * 255
+    Image.fromarray(a).save(TEX / 'Glow.png')
+    # window front with goods, seen through a lit shop
+    r = np.random.default_rng(11)
+    im = Image.new('RGB', (1024, 512), '#c9a86c')
+    d = ImageDraw.Draw(im)
+    for row in range(4):
+        y = 90 + row * 110
+        x = 10
+        while x < 1010:
+            w, h = int(r.integers(18, 60)), int(r.integers(40, 88))
+            col = tuple(int(v) for v in r.integers(50, 235, 3))
+            d.rectangle([x, y - h, x + w, y], fill=col)
+            d.rectangle([x + 3, y - h * .7, x + w - 3, y - h * .4], fill=tuple(min(255, v + 40) for v in col))
+            x += w + int(r.integers(2, 10))
+        d.rectangle([0, y, 1024, y + 14], fill='#6b4a2a')
+    im = im.filter(ImageFilter.GaussianBlur(1.2))
+    im.save(TEX / 'ShopShelf.jpg', quality=88)
+
+
+ICONS = ['steer', 'gas', 'brake', 'horn', 'left', 'right', 'mirror', 'camera', 'pause', 'door', 'engine', 'reverse', 'inspect', 'fuel', 'wrench', 'flag']
+
+
+def icons():
+    """White icons on transparent, 4 x 4 cells of 128 px, row by row from the top. Order matches UiKit.Icon."""
+    S, K = 128, 4
+    sheet = Image.new('RGBA', (S * 4, S * 4), (255, 255, 255, 0))
+    for n, name in enumerate(ICONS):
+        im = Image.new('L', (S * K, S * K), 0)
+        d = ImageDraw.Draw(im)
+        p = lambda *v: [(x * K, y * K) for x, y in zip(v[::2], v[1::2])]
+        line = lambda w, *v: (d.line(p(*v), fill=255, width=w * K, joint='curve'), [d.ellipse([(x - w / 2) * K, (y - w / 2) * K, (x + w / 2) * K, (y + w / 2) * K], fill=255) for x, y in zip(v[::2], v[1::2])])
+        ring = lambda x, y, r, w: d.ellipse([(x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K], outline=255, width=w * K)
+        box = lambda x0, y0, x1, y1, r, w=0: d.rounded_rectangle([x0 * K, y0 * K, x1 * K, y1 * K], r * K, **(dict(outline=255, width=w * K) if w else dict(fill=255)))
+        if name == 'steer':
+            ring(64, 64, 44, 9), ring(64, 64, 13, 9)
+            line(9, 24, 58, 52, 62), line(9, 104, 58, 76, 62), line(9, 64, 76, 64, 104)
+        elif name == 'gas':
+            box(46, 18, 82, 110, 9, 8)
+            for y in (38, 52, 66, 80, 92):
+                line(6, 57, y, 71, y)
+        elif name == 'brake':
+            box(20, 42, 108, 86, 10, 8)
+            for x in (38, 51, 64, 77, 90):
+                line(6, x, 56, x, 72)
+        elif name == 'horn':
+            d.polygon(p(20, 52, 40, 52, 66, 30, 66, 98, 40, 76, 20, 76), fill=255)
+            for r in (22, 38):
+                d.arc([(70 - r) * K, (64 - r) * K, (70 + r) * K, (64 + r) * K], -48, 48, fill=255, width=8 * K)
+        elif name in ('left', 'right'):
+            q = [22, 64, 62, 28, 62, 50, 106, 50, 106, 78, 62, 78, 62, 100]
+            d.polygon(p(*(q if name == 'left' else [128 - v if i % 2 == 0 else v for i, v in enumerate(q)])), fill=255)
+        elif name == 'mirror':
+            box(16, 38, 112, 82, 20, 8), line(8, 64, 38, 64, 22), line(6, 40, 66, 58, 52), line(6, 58, 70, 72, 58)
+        elif name == 'camera':
+            box(16, 40, 78, 90, 10), d.polygon(p(84, 60, 112, 42, 112, 88, 84, 70), fill=255)
+        elif name == 'pause':
+            box(42, 34, 56, 94, 4), box(72, 34, 86, 94, 4)
+        elif name == 'door':
+            box(34, 18, 94, 110, 8, 8), line(6, 64, 22, 64, 106), box(52, 58, 57, 74, 2), box(71, 58, 76, 74, 2)
+        elif name == 'engine':
+            d.arc([26 * K, 30 * K, 102 * K, 106 * K], -55, 235, fill=255, width=9 * K), line(9, 64, 18, 64, 60)
+        elif name == 'reverse':
+            line(9, 40, 26, 40, 96), line(9, 22, 78, 40, 98, 58, 78), line(9, 88, 102, 88, 32), line(9, 70, 50, 88, 30, 106, 50)
+        elif name == 'inspect':
+            ring(54, 54, 32, 9), line(11, 78, 78, 104, 104)
+        elif name == 'fuel':
+            box(26, 20, 74, 108, 8, 8), box(38, 34, 62, 54, 3), line(8, 74, 62, 88, 62, 88, 88), d.arc([88 * K, 78 * K, 106 * K, 100 * K], 0, 180, fill=255, width=8 * K), line(8, 102, 88, 102, 46, 90, 32), line(8, 18, 108, 82, 108)
+        elif name == 'wrench':
+            line(15, 38, 92, 78, 50), ring(86, 42, 21, 13), d.polygon(p(86, 42, 112, 10, 122, 40), fill=0), ring(36, 94, 12, 9)
+        elif name == 'flag':
+            line(9, 34, 18, 34, 110), d.polygon(p(40, 24, 100, 24, 84, 46, 100, 68, 40, 68), fill=255)
+        im = im.resize((S, S), Image.LANCZOS)
+        cell = Image.new('RGBA', (S, S), (255, 255, 255, 0))
+        cell.putalpha(im)
+        sheet.paste(cell, (n % 4 * S, n // 4 * S))
+    out = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/UI'
+    out.mkdir(parents=True, exist_ok=True)
+    sheet.save(out / 'Icons.png')
+
+
+def table():
+    M = []
+
+    def add(name, color=(1, 1, 1), smooth=.3, metal=0.0, tex=None, normal=None, **k):
+        M.append(dict(name=name, color=list(color), smoothness=smooth, metallic=metal, **({'albedo': tex + '.jpg', 'mask': tex + '_M.png', 'normal': tex + '_N.jpg'} if tex else {}), **({'normal': normal} if normal else {}), **k))
+    # ground
+    add('Asphalt', (1, 1, 1), 1, tex='Asphalt', wet=True)
+    add('Zebra', (3.4, 3.4, 3.3), 1, tex='Asphalt', wet=True)
+    add('Road paint', (.70, .70, .66), .35, wet=True)
+    add('Zone green', (.12, .46, .20), .35)
+    add('Zone cyan', (.05, .34, .46), .35)
+    add('Zone yellow', (.62, .42, .05), .3)
+    add('Zone red', (.60, .05, .04), .35)
+    add('Pavers', (1, 1, 1), 1, tex='Pavers', wet=True)
+    add('Plaza', (1, 1, 1), 1, tex='Plaza', wet=True)
+    add('Concrete', (.62, .62, .60), 1, tex='Plaster_Grey')
+    add('Kerb black', (.03, .03, .03), .3)
+    add('Kerb white', (.66, .66, .62), .3)
+    add('Grass', (.62, .82, .52), .12, albedo='Grass.png', normal='Grass_N.jpg')
+    add('Hedge', (.7, 1, .62), .15, albedo='Hedge.jpg', normal='Grass_N.jpg')
+    add('Bark', (1, 1, 1), .15, albedo='Bark.jpg', normal='Bark_N.jpg')
+    add('Leaves', (.9, 1, .85), .22, albedo='Leaves.png', cutout=True)
+    # buildings
+    for n, c, t in (('Wall cream', (1, .93, .76), 'Plaster_White'), ('Wall white', (.92, .94, .92), 'Plaster_White'), ('Wall mint', (.55, .80, .66), 'Plaster_White'), ('Wall blue', (.42, .60, .74), 'Plaster_White'),
+                    ('Wall yellow', (1, 1, 1), 'Plaster_Yellow'), ('Wall worn', (1, .95, .88), 'Plaster_Worn'), ('Wall mossy', (1, 1, .95), 'Plaster_Mossy'), ('Wall terracotta', (.78, .36, .22), 'Plaster_White')):
+        add(n, c, 1, tex=t)
+    add('Shutter', (.62, .70, .74), 1, tex='Shutter')
+    add('Shutter green', (.30, .52, .40), 1, tex='Shutter')
+    add('Shutter worn', (1, 1, 1), 1, tex='Shutter_Worn')
+    add('Roof tile', (1, 1, 1), 1, tex='Roof')
+    add('Roof tile old', (.9, .82, .76), 1, tex='Roof_Old')
+    add('Corrugated', (1, 1, 1), 1, tex='Corrugated')
+    add('Awning red', (.46, .04, .03), .3, normal='Fabric_N.jpg')
+    add('Awning blue', (.03, .13, .36), .3, normal='Fabric_N.jpg')
+    add('Awning green', (.03, .22, .10), .3, normal='Fabric_N.jpg')
+    add('Window dark', (.02, .028, .035), .95, .1)
+    add('Window lit', (1, .62, .28), .8, emission=.25, night=2.6)
+    add('Window cool', (.72, .86, 1), .8, emission=.2, night=1.7)
+    add('Shop shelf', (1, .92, .78), .5, albedo='ShopShelf.jpg', emission=.55, night=1.7)
+    add('Frame', (.10, .055, .03), .4)
+    add('Frame white', (.72, .72, .69), .4)
+    add('Trim stone', (.72, .66, .54), .3)
+    add('Signs', (1, 1, 1), .45, albedo='Signs.png', emission=.10, night=.75)
+    # metal, lamps, general
+    add('Steel', (.48, .50, .52), .62, .9)
+    add('Dark steel', (.06, .065, .07), .5, .6)
+    add('Pole green', (.02, .10, .06), .5, .2)
+    add('Rust', (.24, .11, .05), .2)
+    add('Lamp lens', (1, .74, .42), .8, emission=1.2, night=14)
+    add('Neon white', (.85, .95, 1), .8, emission=1.5, night=7)
+    add('Signal red', (1, .03, .02), .6, emission=6)
+    add('Signal yellow', (1, .55, .02), .6, emission=6)
+    add('Signal green', (.05, 1, .25), .6, emission=5)
+    add('Signal off', (.02, .025, .022), .6)
+    add('Pump red', (.52, .03, .02), .7)
+    add('Pump white', (.80, .80, .78), .7)
+    add('Wood', (.30, .15, .07), .3)
+    add('Clock face', (.85, .82, .72), .5, emission=.3, night=1.2)
+    # angkot
+    add('Angkot green', (.018, .235, .085), .90, .05)
+    add('Angkot green inside', (.03, .24, .10), .62)
+    add('Angkot blue', (.018, .10, .36), .90, .05)
+    add('Angkot cream', (.74, .70, .56), .85)
+    add('Headliner', (.40, .38, .33), .1, normal='Fabric_N.jpg')
+    add('Dash', (.052, .058, .062), .38, normal='Leather_N.jpg')
+    add('Dash light', (.14, .15, .15), .34, normal='Leather_N.jpg')
+    add('Vinyl', (.060, .105, .115), .46, normal='Leather_N.jpg')
+    add('Vinyl accent', (.20, .32, .10), .46, normal='Leather_N.jpg')
+    add('Floor mat', (.022, .022, .024), .25, normal='Fabric_N.jpg')
+    add('Wheel rim leather', (.045, .047, .050), .5, normal='Leather_N.jpg')
+    add('Clear glass', (.10, .14, .13), .96, alpha=.10)
+    add('Mirror', (.80, .84, .86), .985, 1)
+    add('Dial speed', (1, 1, 1), .5, albedo='Dial_Speed.png', emission=.35, night=1.1)
+    add('Dial fuel', (1, 1, 1), .5, albedo='Dial_Fuel.png', emission=.35, night=1.1)
+    add('Needle', (1, .16, .10), .5, emission=1.0, night=2.6)
+    add('Tell green', (.10, 1, .25), .5, emission=5)
+    add('Tell off', (.02, .05, .03), .5)
+    add('Radio glow', (.25, .85, 1), .5, emission=.9, night=1.6)
+    add('Cabin lamp', (1, .86, .62), .6, emission=.2, night=3.0)
+    add('Indicator lamp', (1, .36, .02), .85)
+    add('Indicator on', (1, .36, .02), .85, emission=9)
+    add('Head lamp', (.85, .88, .90), .97, .4)
+    add('Head lamp on', (1, .93, .78), .97, emission=16)
+    add('Tail lamp', (.42, .008, .01), .92)
+    add('Tail glow', (1, .03, .02), .8, emission=1.3)
+    add('Brake lamp on', (1, .035, .02), .8, emission=5)
+    add('Reverse lamp on', (1, .97, .9), .8, emission=7)
+    add('Scratch', (.75, .75, .75), .4, .3, albedo='Scratch.png', alpha=.95)
+    add('Contact shadow', (0, 0, 0), 0, albedo='Glow.png', alpha=.62, unlit=True)
+    add('Lamp pool', (1, .66, .34), 0, albedo='Glow.png', alpha=.30, unlit=True, additive=True, nightOnly=True)
+    add('Brake glow', (1, .05, .02), 0, albedo='Glow.png', alpha=.75, unlit=True, additive=True)
+    add('Rain', (.75, .82, .90), 0, alpha=.32, unlit=True)
+    add('Marker', (.542, .830, .109), 0, alpha=.55, unlit=True)
+    # vehicles and people taken from the earlier, self-made models
+    old = [('Black plastic', (.02, .02, .022), .4, 0), ('Paint Silver', (.52, .54, .56), .93, .35), ('Paint White', (.8, .8, .79), .93, .05), ('Paint Taxi', (.1, .42, .66), .93, .05), ('Paint Red', (.38, .02, .02), .93, .05),
+           ('Paint Black', (.012, .013, .016), .93, .05), ('Paint Navy', (.02, .05, .14), .93, .35), ('Paint Grey', (.13, .14, .15), .93, .35), ('Paint Beige', (.52, .45, .34), .93, .05), ('Paint Maroon', (.16, .012, .02), .93, .2),
+           ('Car glass', (.015, .02, .022), .97, .1), ('Trim', (.018, .018, .02), .45, 0), ('Rubber', (.018, .018, .018), .18, 0), ('Alloy', (.62, .63, .65), .8, 1), ('Chrome', (.75, .75, .76), .95, 1), ('Lamp glass', (.9, .9, .85), .8, 0),
+           ('Plate', (.85, .85, .83), .4, 0), ('Plate black', (.02, .02, .02), .4, 0), ('Seat', (.025, .024, .024), .4, 0), ('Interior', (.06, .055, .05), .3, 0), ('Sign white', (.9, .9, .9), .4, 0), ('Skin 0', (.40, .25, .165), .42, 0), ('Skin 1', (.52, .345, .24), .42, 0),
+           ('Skin 2', (.30, .18, .115), .42, 0), ('Hair', (.012, .01, .009), .45, 0), ('Eyes', (.7, .7, .68), .8, 0), ('Helmet Black', (.015, .015, .017), .88, 0), ('Helmet White', (.78, .78, .77), .88, 0), ('Helmet Green', (.02, .24, .08), .88, 0), ('Visor', (.02, .02, .025), .97, .3)]
+    for n, c, s, m in old:
+        add(n, c, s, m)
+    for n, c in (('Green', (.03, .22, .07)), ('Black', (.022, .022, .025)), ('Denim', (.055, .085, .16)), ('Khaki', (.30, .25, .17)), ('White', (.72, .72, .70)), ('Maroon', (.22, .025, .03)), ('Orange', (.62, .17, .03)), ('Blue', (.04, .12, .34)),
+                 ('Grey', (.17, .17, .18)), ('Batik', (.28, .12, .04)), ('Teal', (.02, .20, .20)), ('Pink', (.55, .16, .20)), ('School', (.36, .38, .40))):
+        add('Cloth ' + n, c, .18, normal='Fabric_N.jpg')
+    json.dump(dict(materials=M), open(ART / 'Materials/materials.json', 'w'), indent=1)
+    print(len(M), 'materials')
+
+
+if __name__ == '__main__':
+    fonts()
+    surface('Asphalt', 'clean_asphalt', gain=(.62, .63, .66), puddle=.8)
+    surface('Pavers', 'square_pavers', gain=(.85, .85, .85), puddle=.4)
+    surface('Plaza', 'patterned_paving_02', gain=(.9, .9, .9))
+    surface('Plaster_White', 'white_plaster_02', 512)
+    surface('Plaster_Yellow', 'yellow_plaster', 512)
+    surface('Plaster_Worn', 'worn_plaster_wall', 1024)
+    surface('Plaster_Mossy', 'worn_mossy_plasterwall', 1024)
+    surface('Plaster_Grey', 'plastered_wall_04', 512)
+    surface('Shutter', 'painted_metal_shutter')
+    surface('Shutter_Worn', 'worn_shutter')
+    surface('Roof', 'roof_tiles_14')
+    surface('Roof_Old', 'clay_roof_tiles_02')
+    surface('Corrugated', 'worn_corrugated_iron', 512)
+    Image.open(SRC / 'tex/fabric_leather_02_nor_gl.jpg').resize((512, 512)).save(TEX / 'Leather_N.jpg', quality=90)
+    signs()
+    icons()
+    small_maps()
+    table()

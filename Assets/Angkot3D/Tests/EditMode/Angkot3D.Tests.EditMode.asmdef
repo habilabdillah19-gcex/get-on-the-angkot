@@ -1,0 +1,24 @@
+{
+  "name": "Angkot3D.Tests.EditMode",
+  "rootNamespace": "Angkot3D.Tests",
+  "references": [
+    "Angkot3D.Simulation",
+    "Angkot3D.Game",
+    "Angkot3D.Editor",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

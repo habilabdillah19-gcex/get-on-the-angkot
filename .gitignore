@@ -16,3 +16,14 @@ obj/
 *.ulf
 __pycache__/
 TestResults/
+/Library/
+/Temp/
+/Logs/
+/UserSettings/
+/obj/
+/build/
+*.blend1
+*.apk
+*.aab
+*.jks
+.env

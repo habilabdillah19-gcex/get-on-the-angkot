@@ -20,7 +20,7 @@ namespace Angkot3D.Tests
                 ShiftEvent e;
                 while (s.TryNextEvent(out e)) log.Add(s.Clock.Text + " z=" + s.Car.Z.ToString("0") + " " + e.Text + " | " + e.Detail);
             });
-            foreach (TrafficCar c in s.Traffic.Cars) log.Add(c.Id + " " + c.Path.id + " " + c.Kind + " x=" + c.X.ToString("0.0") + " z=" + c.Z.ToString("0.0") + " v=" + c.Speed.ToString("0.0") + " " + c.State + " gap " + c.SeenGap.ToString("0.0"));
+            foreach (TrafficCar c in s.Traffic.Cars) log.Add(c.Id + " " + c.Path.id + " " + c.Kind + " x=" + c.X.ToString("0.0") + " z=" + c.Z.ToString("0.0") + " v=" + c.Speed.ToString("0.0") + " " + c.State);
             string story = string.Join("\n", log);
             TestContext.WriteLine("x=" + s.Car.X + " z=" + s.Car.Z + " phase=" + s.Phase + " time=" + s.Clock.Text + "\n" + story);
             Assert.That(s.Phase, Is.EqualTo(ShiftPhase.RitDone), story);

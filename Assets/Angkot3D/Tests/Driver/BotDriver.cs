@@ -7,7 +7,7 @@ namespace Angkot3D.Tests
     /// Careful driver that only uses what a player has: steering, pedals and buttons. Finishes whole trips
     /// in the tests, so a trip that cannot be completed fails the build.
     /// </summary>
-    sealed class BotDriver
+    public sealed class BotDriver
     {
         readonly Shift s;
         readonly List<string> served = new List<string>();
