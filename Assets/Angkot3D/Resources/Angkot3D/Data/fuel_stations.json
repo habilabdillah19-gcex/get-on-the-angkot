@@ -1,0 +1,8 @@
+{
+  "source": "Direktorat Jenderal Migas, data penyalur BBM TW I 2025, dikutip dari handover v0.2.1. Jam buka, akses, dan jarak belum diverifikasi.",
+  "stations": [
+    { "id": "VETERAN", "name": "SPBU Veteran", "number": "34.16115", "address": "Jl. Veteran No. 62A, Kebon Kelapa", "referenceKm": 0.4, "stopId": "C", "queueSeconds": 6 },
+    { "id": "PAJAJARAN", "name": "SPBU Pajajaran", "number": "34.16108", "address": "Jl. Pajajaran", "referenceKm": 3.2, "stopId": "", "queueSeconds": 0 },
+    { "id": "SINDANG_BARANG", "name": "SPBU Sindang Barang", "number": "34.16110", "address": "Jl. Raya Sindang Barang", "referenceKm": 4.8, "stopId": "", "queueSeconds": 0 }
+  ]
+}

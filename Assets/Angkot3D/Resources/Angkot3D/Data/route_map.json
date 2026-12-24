@@ -1,0 +1,1221 @@
+{
+ "version": "0.3.0",
+ "routeId": "03",
+ "name": "Bubulak - Baranangsiang",
+ "direction": "Bubulak ke Baranangsiang",
+ "provenance": "Identitas trayek dari handover v0.2.1. Geometri ilustratif, bukan survei, bukan koordinat GPS.",
+ "stretch": [
+  {
+   "source": -26.5,
+   "z": -120
+  },
+  {
+   "source": -17,
+   "z": -76
+  },
+  {
+   "source": -5.8,
+   "z": -26
+  },
+  {
+   "source": 8.8,
+   "z": 40
+  },
+  {
+   "source": 16.6,
+   "z": 74
+  },
+  {
+   "source": 21.8,
+   "z": 104
+  },
+  {
+   "source": 24.95,
+   "z": 150
+  },
+  {
+   "source": 31,
+   "z": 156
+  },
+  {
+   "source": 41,
+   "z": 166
+  },
+  {
+   "source": 47,
+   "z": 178
+  }
+ ],
+ "roads": [
+  {
+   "id": "kapten_muslihat",
+   "minX": -5.4,
+   "minZ": -120.0,
+   "maxX": 5.4,
+   "maxZ": 156.0
+  },
+  {
+   "id": "cross_street",
+   "minX": -90,
+   "minZ": 156.0,
+   "maxX": 90,
+   "maxZ": 166.0
+  }
+ ],
+ "sidewalks": [
+  {
+   "id": "walk_w",
+   "minX": -7.95,
+   "minZ": -120.0,
+   "maxX": -5.4,
+   "maxZ": 90.0
+  },
+  {
+   "id": "walk_wn",
+   "minX": -7.95,
+   "minZ": 118.0,
+   "maxX": -5.4,
+   "maxZ": 156.0
+  },
+  {
+   "id": "walk_e",
+   "minX": 5.4,
+   "minZ": -120.0,
+   "maxX": 7.95,
+   "maxZ": 156.0
+  },
+  {
+   "id": "walk_n",
+   "minX": -90,
+   "minZ": 166.0,
+   "maxX": 90,
+   "maxZ": 169.0
+  },
+  {
+   "id": "walk_sw",
+   "minX": -90,
+   "minZ": 153.45,
+   "maxX": -5.4,
+   "maxZ": 156.0
+  },
+  {
+   "id": "walk_se",
+   "minX": 5.4,
+   "minZ": 153.45,
+   "maxX": 90,
+   "maxZ": 156.0
+  }
+ ],
+ "buildings": [
+  {
+   "id": "shop_w0",
+   "minX": -16.2,
+   "minZ": -120,
+   "maxX": -8.6,
+   "maxZ": -113.1
+  },
+  {
+   "id": "shop_w1",
+   "minX": -16.2,
+   "minZ": -113,
+   "maxX": -8.6,
+   "maxZ": -106.1
+  },
+  {
+   "id": "shop_w2",
+   "minX": -16.2,
+   "minZ": -106,
+   "maxX": -8.6,
+   "maxZ": -99.1
+  },
+  {
+   "id": "shop_w3",
+   "minX": -16.2,
+   "minZ": -99,
+   "maxX": -8.6,
+   "maxZ": -92.1
+  },
+  {
+   "id": "shop_w4",
+   "minX": -16.2,
+   "minZ": -92,
+   "maxX": -8.6,
+   "maxZ": -85.1
+  },
+  {
+   "id": "shop_w5",
+   "minX": -16.2,
+   "minZ": -85,
+   "maxX": -8.6,
+   "maxZ": -78.1
+  },
+  {
+   "id": "shop_w6",
+   "minX": -16.2,
+   "minZ": -78,
+   "maxX": -8.6,
+   "maxZ": -71.1
+  },
+  {
+   "id": "shop_w7",
+   "minX": -16.2,
+   "minZ": -71,
+   "maxX": -8.6,
+   "maxZ": -64.1
+  },
+  {
+   "id": "shop_w8",
+   "minX": -16.2,
+   "minZ": -64,
+   "maxX": -8.6,
+   "maxZ": -57.1
+  },
+  {
+   "id": "shop_w9",
+   "minX": -16.2,
+   "minZ": -57,
+   "maxX": -8.6,
+   "maxZ": -50.1
+  },
+  {
+   "id": "shop_w10",
+   "minX": -16.2,
+   "minZ": -50,
+   "maxX": -8.6,
+   "maxZ": -43.1
+  },
+  {
+   "id": "shop_w11",
+   "minX": -16.2,
+   "minZ": -43,
+   "maxX": -8.6,
+   "maxZ": -36.1
+  },
+  {
+   "id": "shop_w12",
+   "minX": -16.2,
+   "minZ": -36,
+   "maxX": -8.6,
+   "maxZ": -29.1
+  },
+  {
+   "id": "shop_w13",
+   "minX": -16.2,
+   "minZ": -29,
+   "maxX": -8.6,
+   "maxZ": -22.1
+  },
+  {
+   "id": "shop_w14",
+   "minX": -16.2,
+   "minZ": -22,
+   "maxX": -8.6,
+   "maxZ": -15.1
+  },
+  {
+   "id": "shop_w15",
+   "minX": -16.2,
+   "minZ": -15,
+   "maxX": -8.6,
+   "maxZ": -8.1
+  },
+  {
+   "id": "shop_w16",
+   "minX": -16.2,
+   "minZ": -8,
+   "maxX": -8.6,
+   "maxZ": -1.1
+  },
+  {
+   "id": "shop_w17",
+   "minX": -16.2,
+   "minZ": -1,
+   "maxX": -8.6,
+   "maxZ": 5.9
+  },
+  {
+   "id": "shop_w18",
+   "minX": -16.2,
+   "minZ": 6,
+   "maxX": -8.6,
+   "maxZ": 12.9
+  },
+  {
+   "id": "shop_w19",
+   "minX": -16.2,
+   "minZ": 13,
+   "maxX": -8.6,
+   "maxZ": 19.9
+  },
+  {
+   "id": "shop_w20",
+   "minX": -16.2,
+   "minZ": 20,
+   "maxX": -8.6,
+   "maxZ": 26.9
+  },
+  {
+   "id": "shop_w21",
+   "minX": -16.2,
+   "minZ": 27,
+   "maxX": -8.6,
+   "maxZ": 33.9
+  },
+  {
+   "id": "shop_w22",
+   "minX": -16.2,
+   "minZ": 34,
+   "maxX": -8.6,
+   "maxZ": 40.9
+  },
+  {
+   "id": "shop_w23",
+   "minX": -16.2,
+   "minZ": 41,
+   "maxX": -8.6,
+   "maxZ": 47.9
+  },
+  {
+   "id": "shop_w24",
+   "minX": -16.2,
+   "minZ": 48,
+   "maxX": -8.6,
+   "maxZ": 54.9
+  },
+  {
+   "id": "shop_w25",
+   "minX": -16.2,
+   "minZ": 55,
+   "maxX": -8.6,
+   "maxZ": 61.9
+  },
+  {
+   "id": "shop_w26",
+   "minX": -16.2,
+   "minZ": 62,
+   "maxX": -8.6,
+   "maxZ": 68.9
+  },
+  {
+   "id": "shop_w27",
+   "minX": -16.2,
+   "minZ": 69,
+   "maxX": -8.6,
+   "maxZ": 75.9
+  },
+  {
+   "id": "shop_w28",
+   "minX": -16.2,
+   "minZ": 76,
+   "maxX": -8.6,
+   "maxZ": 82.9
+  },
+  {
+   "id": "shop_w29",
+   "minX": -16.2,
+   "minZ": 83,
+   "maxX": -8.6,
+   "maxZ": 89.9
+  },
+  {
+   "id": "shop_wn",
+   "minX": -16.2,
+   "minZ": 121,
+   "maxX": -8.6,
+   "maxZ": 127.9
+  },
+  {
+   "id": "shop_wm",
+   "minX": -16.2,
+   "minZ": 128,
+   "maxX": -8.6,
+   "maxZ": 134.9
+  },
+  {
+   "id": "shop_wo",
+   "minX": -16.2,
+   "minZ": 135,
+   "maxX": -8.6,
+   "maxZ": 141.9
+  },
+  {
+   "id": "shop_wp",
+   "minX": -16.2,
+   "minZ": 142,
+   "maxX": -8.6,
+   "maxZ": 148.9
+  },
+  {
+   "id": "shop_e0",
+   "minX": 8.6,
+   "minZ": -120,
+   "maxX": 16.2,
+   "maxZ": -113.1
+  },
+  {
+   "id": "shop_e1",
+   "minX": 8.6,
+   "minZ": -113,
+   "maxX": 16.2,
+   "maxZ": -106.1
+  },
+  {
+   "id": "shop_e2",
+   "minX": 8.6,
+   "minZ": -106,
+   "maxX": 16.2,
+   "maxZ": -99.1
+  },
+  {
+   "id": "shop_e3",
+   "minX": 8.6,
+   "minZ": -99,
+   "maxX": 16.2,
+   "maxZ": -92.1
+  },
+  {
+   "id": "shop_e4",
+   "minX": 8.6,
+   "minZ": -92,
+   "maxX": 16.2,
+   "maxZ": -85.1
+  },
+  {
+   "id": "shop_e5",
+   "minX": 8.6,
+   "minZ": -85,
+   "maxX": 16.2,
+   "maxZ": -78.1
+  },
+  {
+   "id": "shop_e6",
+   "minX": 8.6,
+   "minZ": -78,
+   "maxX": 16.2,
+   "maxZ": -71.1
+  },
+  {
+   "id": "shop_e7",
+   "minX": 8.6,
+   "minZ": -71,
+   "maxX": 16.2,
+   "maxZ": -64.1
+  },
+  {
+   "id": "shop_e8",
+   "minX": 8.6,
+   "minZ": -64,
+   "maxX": 16.2,
+   "maxZ": -57.1
+  },
+  {
+   "id": "shop_e9",
+   "minX": 8.6,
+   "minZ": -57,
+   "maxX": 16.2,
+   "maxZ": -50.1
+  },
+  {
+   "id": "shop_e10",
+   "minX": 8.6,
+   "minZ": -50,
+   "maxX": 16.2,
+   "maxZ": -43.1
+  },
+  {
+   "id": "shop_e11",
+   "minX": 8.6,
+   "minZ": -43,
+   "maxX": 16.2,
+   "maxZ": -36.1
+  },
+  {
+   "id": "shop_e12",
+   "minX": 8.6,
+   "minZ": -36,
+   "maxX": 16.2,
+   "maxZ": -29.1
+  },
+  {
+   "id": "shop_e13",
+   "minX": 8.6,
+   "minZ": -29,
+   "maxX": 16.2,
+   "maxZ": -22.1
+  },
+  {
+   "id": "shop_e14",
+   "minX": 8.6,
+   "minZ": -22,
+   "maxX": 16.2,
+   "maxZ": -15.1
+  },
+  {
+   "id": "shop_e15",
+   "minX": 8.6,
+   "minZ": -15,
+   "maxX": 16.2,
+   "maxZ": -8.1
+  },
+  {
+   "id": "shop_e16",
+   "minX": 8.6,
+   "minZ": -8,
+   "maxX": 16.2,
+   "maxZ": -1.1
+  },
+  {
+   "id": "shop_e17",
+   "minX": 8.6,
+   "minZ": -1,
+   "maxX": 16.2,
+   "maxZ": 5.9
+  },
+  {
+   "id": "shop_e18",
+   "minX": 8.6,
+   "minZ": 6,
+   "maxX": 16.2,
+   "maxZ": 12.9
+  },
+  {
+   "id": "shop_e19",
+   "minX": 8.6,
+   "minZ": 13,
+   "maxX": 16.2,
+   "maxZ": 19.9
+  },
+  {
+   "id": "shop_e20",
+   "minX": 8.6,
+   "minZ": 20,
+   "maxX": 16.2,
+   "maxZ": 26.9
+  },
+  {
+   "id": "shop_e21",
+   "minX": 8.6,
+   "minZ": 27,
+   "maxX": 16.2,
+   "maxZ": 33.9
+  },
+  {
+   "id": "stasiun",
+   "minX": -17.3,
+   "minZ": 169.2,
+   "maxX": 8.1,
+   "maxZ": 179.0
+  }
+ ],
+ "parks": [
+  {
+   "id": "alun_alun",
+   "minX": 7.95,
+   "minZ": 38.64,
+   "maxX": 62,
+   "maxZ": 153.45
+  }
+ ],
+ "forecourts": [
+  {
+   "id": "spbu_veteran",
+   "minX": -17,
+   "minZ": 90.0,
+   "maxX": -5.4,
+   "maxZ": 118.0
+  }
+ ],
+ "walls": [
+  {
+   "id": "west_kerb_south",
+   "minX": -6.0,
+   "minZ": -120.0,
+   "maxX": -5.4,
+   "maxZ": 90.0
+  },
+  {
+   "id": "west_kerb_north",
+   "minX": -6.0,
+   "minZ": 118.0,
+   "maxX": -5.4,
+   "maxZ": 156.0
+  },
+  {
+   "id": "east_kerb",
+   "minX": 5.4,
+   "minZ": -120.0,
+   "maxX": 6.0,
+   "maxZ": 156.0
+  },
+  {
+   "id": "fuel_back",
+   "minX": -17.6,
+   "minZ": 90.0,
+   "maxX": -17,
+   "maxZ": 118.0
+  },
+  {
+   "id": "fuel_south",
+   "minX": -17,
+   "minZ": 89.4,
+   "maxX": -6.0,
+   "maxZ": 90.0
+  },
+  {
+   "id": "fuel_north",
+   "minX": -17,
+   "minZ": 118.0,
+   "maxX": -6.0,
+   "maxZ": 118.6
+  },
+  {
+   "id": "fuel_island",
+   "minX": -12.9,
+   "minZ": 101.0,
+   "maxX": -11.7,
+   "maxZ": 107.0
+  },
+  {
+   "id": "fuel_verge",
+   "minX": -6.0,
+   "minZ": 100.0,
+   "maxX": -5.4,
+   "maxZ": 108.0
+  },
+  {
+   "id": "north_kerb",
+   "minX": -90,
+   "minZ": 166.0,
+   "maxX": 90,
+   "maxZ": 166.6
+  },
+  {
+   "id": "south_kerb_west",
+   "minX": -90,
+   "minZ": 155.4,
+   "maxX": -5.4,
+   "maxZ": 156.0
+  },
+  {
+   "id": "south_kerb_east",
+   "minX": 5.4,
+   "minZ": 155.4,
+   "maxX": 90,
+   "maxZ": 156.0
+  },
+  {
+   "id": "edge_south",
+   "minX": -5.4,
+   "minZ": -120.6,
+   "maxX": 5.4,
+   "maxZ": -120.0
+  },
+  {
+   "id": "edge_west",
+   "minX": -90.6,
+   "minZ": 156.0,
+   "maxX": -90,
+   "maxZ": 166.0
+  },
+  {
+   "id": "edge_east",
+   "minX": 90,
+   "minZ": 156.0,
+   "maxX": 90.6,
+   "maxZ": 166.0
+  }
+ ],
+ "stops": [
+  {
+   "id": "A",
+   "label": "Halte Latihan A",
+   "kind": "Halte",
+   "x": -4.25,
+   "z": -26.0,
+   "halfX": 1.15,
+   "halfZ": 5.5,
+   "waitX": -6.7,
+   "waitZ": -26.0,
+   "queueX": 0,
+   "queueZ": -1
+  },
+  {
+   "id": "BENGKEL",
+   "label": "Bengkel",
+   "kind": "Workshop",
+   "x": -4.25,
+   "z": 8,
+   "halfX": 1.15,
+   "halfZ": 5.5,
+   "waitX": -6.7,
+   "waitZ": 8,
+   "queueX": 0,
+   "queueZ": -1
+  },
+  {
+   "id": "B",
+   "label": "Halte Latihan B",
+   "kind": "Halte",
+   "x": -4.25,
+   "z": 40.0,
+   "halfX": 1.15,
+   "halfZ": 5.5,
+   "waitX": -6.7,
+   "waitZ": 40.0,
+   "queueX": 0,
+   "queueZ": -1
+  },
+  {
+   "id": "LARANGAN",
+   "label": "Dilarang ngetem",
+   "kind": "Restricted",
+   "x": -4.25,
+   "z": 74.0,
+   "halfX": 1.4,
+   "halfZ": 7,
+   "waitX": -6.7,
+   "waitZ": 74.0,
+   "queueX": 0,
+   "queueZ": -1
+  },
+  {
+   "id": "C",
+   "label": "SPBU Veteran",
+   "kind": "Fuel",
+   "x": -10.4,
+   "z": 104.0,
+   "halfX": 1.6,
+   "halfZ": 4,
+   "waitX": -16,
+   "waitZ": 104.0,
+   "queueX": 0,
+   "queueZ": 1
+  },
+  {
+   "id": "END",
+   "label": "Ujung segmen, arah Baranangsiang",
+   "kind": "End",
+   "x": 70,
+   "z": 164.8,
+   "halfX": 6,
+   "halfZ": 1.2,
+   "waitX": 70,
+   "waitZ": 167.3,
+   "queueX": -1,
+   "queueZ": 0
+  }
+ ],
+ "nodes": [
+  {
+   "id": "START",
+   "x": -4.0,
+   "z": -76.0
+  },
+  {
+   "id": "A",
+   "x": -4.25,
+   "z": -26.0
+  },
+  {
+   "id": "BENGKEL",
+   "x": -4.25,
+   "z": 8
+  },
+  {
+   "id": "B",
+   "x": -4.25,
+   "z": 40.0
+  },
+  {
+   "id": "C_IN",
+   "x": -4.0,
+   "z": 92.0
+  },
+  {
+   "id": "C_OUT",
+   "x": -4.0,
+   "z": 118.0
+  },
+  {
+   "id": "STOPLINE",
+   "x": -1.4,
+   "z": 150.0
+  },
+  {
+   "id": "TURN0",
+   "x": -1.4,
+   "z": 155.0
+  },
+  {
+   "id": "TURN1",
+   "x": -1.151,
+   "z": 156.889
+  },
+  {
+   "id": "TURN2",
+   "x": -0.422,
+   "z": 158.65
+  },
+  {
+   "id": "TURN3",
+   "x": 0.738,
+   "z": 160.162
+  },
+  {
+   "id": "TURN4",
+   "x": 2.25,
+   "z": 161.322
+  },
+  {
+   "id": "TURN5",
+   "x": 4.011,
+   "z": 162.051
+  },
+  {
+   "id": "TURN6",
+   "x": 5.9,
+   "z": 162.3
+  },
+  {
+   "id": "END",
+   "x": 70,
+   "z": 164.65
+  },
+  {
+   "id": "EDGE",
+   "x": 90,
+   "z": 164.65
+  },
+  {
+   "id": "C",
+   "x": -10.4,
+   "z": 104.0
+  }
+ ],
+ "edges": [
+  {
+   "from": "START",
+   "to": "A"
+  },
+  {
+   "from": "A",
+   "to": "BENGKEL"
+  },
+  {
+   "from": "BENGKEL",
+   "to": "B"
+  },
+  {
+   "from": "B",
+   "to": "C_IN"
+  },
+  {
+   "from": "C_IN",
+   "to": "C_OUT"
+  },
+  {
+   "from": "C_OUT",
+   "to": "STOPLINE"
+  },
+  {
+   "from": "STOPLINE",
+   "to": "TURN0"
+  },
+  {
+   "from": "TURN0",
+   "to": "TURN1"
+  },
+  {
+   "from": "TURN1",
+   "to": "TURN2"
+  },
+  {
+   "from": "TURN2",
+   "to": "TURN3"
+  },
+  {
+   "from": "TURN3",
+   "to": "TURN4"
+  },
+  {
+   "from": "TURN4",
+   "to": "TURN5"
+  },
+  {
+   "from": "TURN5",
+   "to": "TURN6"
+  },
+  {
+   "from": "TURN6",
+   "to": "END"
+  },
+  {
+   "from": "END",
+   "to": "EDGE"
+  },
+  {
+   "from": "C_IN",
+   "to": "C"
+  },
+  {
+   "from": "C",
+   "to": "C_OUT"
+  }
+ ],
+ "routeOrder": [
+  "START",
+  "A",
+  "BENGKEL",
+  "B",
+  "C_IN",
+  "C_OUT",
+  "STOPLINE",
+  "TURN0",
+  "TURN1",
+  "TURN2",
+  "TURN3",
+  "TURN4",
+  "TURN5",
+  "TURN6",
+  "END"
+ ],
+ "signals": [
+  {
+   "id": "main",
+   "x": 0,
+   "z": 150.0,
+   "crossingZ": 151.04,
+   "crossingHalf": 1.4
+  },
+  {
+   "id": "cross",
+   "x": 0,
+   "z": 161.0,
+   "crossingZ": 0,
+   "crossingHalf": 0
+  }
+ ],
+ "traffic": [
+  {
+   "id": "north_left",
+   "signal": "main",
+   "stopX": -4.0,
+   "stopZ": 150.0,
+   "points": [
+    {
+     "x": -4.0,
+     "z": -120.0
+    },
+    {
+     "x": -4.0,
+     "z": 155.5
+    },
+    {
+     "x": -4.016,
+     "z": 155.741
+    },
+    {
+     "x": -4.063,
+     "z": 155.979
+    },
+    {
+     "x": -4.141,
+     "z": 156.208
+    },
+    {
+     "x": -4.248,
+     "z": 156.425
+    },
+    {
+     "x": -4.382,
+     "z": 156.626
+    },
+    {
+     "x": -4.542,
+     "z": 156.808
+    },
+    {
+     "x": -4.724,
+     "z": 156.968
+    },
+    {
+     "x": -4.925,
+     "z": 157.102
+    },
+    {
+     "x": -5.142,
+     "z": 157.209
+    },
+    {
+     "x": -5.371,
+     "z": 157.287
+    },
+    {
+     "x": -5.609,
+     "z": 157.334
+    },
+    {
+     "x": -5.85,
+     "z": 157.35
+    },
+    {
+     "x": -90,
+     "z": 157.35
+    }
+   ]
+  },
+  {
+   "id": "north_right",
+   "signal": "main",
+   "stopX": -1.4,
+   "stopZ": 150.0,
+   "points": [
+    {
+     "x": -1.4,
+     "z": -120.0
+    },
+    {
+     "x": -1.4,
+     "z": 155.0
+    },
+    {
+     "x": -1.338,
+     "z": 155.953
+    },
+    {
+     "x": -1.151,
+     "z": 156.889
+    },
+    {
+     "x": -0.844,
+     "z": 157.794
+    },
+    {
+     "x": -0.422,
+     "z": 158.65
+    },
+    {
+     "x": 0.109,
+     "z": 159.444
+    },
+    {
+     "x": 0.738,
+     "z": 160.162
+    },
+    {
+     "x": 1.456,
+     "z": 160.791
+    },
+    {
+     "x": 2.25,
+     "z": 161.322
+    },
+    {
+     "x": 3.106,
+     "z": 161.744
+    },
+    {
+     "x": 4.011,
+     "z": 162.051
+    },
+    {
+     "x": 4.947,
+     "z": 162.238
+    },
+    {
+     "x": 5.9,
+     "z": 162.3
+    },
+    {
+     "x": 90,
+     "z": 162.3
+    }
+   ]
+  },
+  {
+   "id": "west_through",
+   "signal": "cross",
+   "stopX": 8.4,
+   "stopZ": 159.7,
+   "points": [
+    {
+     "x": 90,
+     "z": 159.7
+    },
+    {
+     "x": -90,
+     "z": 159.7
+    }
+   ]
+  },
+  {
+   "id": "west_to_south",
+   "signal": "cross",
+   "stopX": 8.4,
+   "stopZ": 157.35,
+   "points": [
+    {
+     "x": 90,
+     "z": 157.35
+    },
+    {
+     "x": 7.0,
+     "z": 157.35
+    },
+    {
+     "x": 6.608,
+     "z": 157.324
+    },
+    {
+     "x": 6.224,
+     "z": 157.248
+    },
+    {
+     "x": 5.852,
+     "z": 157.122
+    },
+    {
+     "x": 5.5,
+     "z": 156.948
+    },
+    {
+     "x": 5.174,
+     "z": 156.73
+    },
+    {
+     "x": 4.879,
+     "z": 156.471
+    },
+    {
+     "x": 4.62,
+     "z": 156.176
+    },
+    {
+     "x": 4.402,
+     "z": 155.85
+    },
+    {
+     "x": 4.228,
+     "z": 155.498
+    },
+    {
+     "x": 4.102,
+     "z": 155.126
+    },
+    {
+     "x": 4.026,
+     "z": 154.742
+    },
+    {
+     "x": 4.0,
+     "z": 154.35
+    },
+    {
+     "x": 4.0,
+     "z": -120.0
+    }
+   ]
+  },
+  {
+   "id": "east_through",
+   "signal": "cross",
+   "stopX": -8.4,
+   "stopZ": 164.65,
+   "points": [
+    {
+     "x": -90,
+     "z": 164.65
+    },
+    {
+     "x": 90,
+     "z": 164.65
+    }
+   ]
+  },
+  {
+   "id": "west_to_south_right",
+   "signal": "cross",
+   "stopX": 8.4,
+   "stopZ": 159.7,
+   "points": [
+    {
+     "x": 90,
+     "z": 159.7
+    },
+    {
+     "x": 5.9,
+     "z": 159.7
+    },
+    {
+     "x": 5.313,
+     "z": 159.662
+    },
+    {
+     "x": 4.735,
+     "z": 159.547
+    },
+    {
+     "x": 4.178,
+     "z": 159.357
+    },
+    {
+     "x": 3.65,
+     "z": 159.097
+    },
+    {
+     "x": 3.161,
+     "z": 158.77
+    },
+    {
+     "x": 2.718,
+     "z": 158.382
+    },
+    {
+     "x": 2.33,
+     "z": 157.939
+    },
+    {
+     "x": 2.003,
+     "z": 157.45
+    },
+    {
+     "x": 1.743,
+     "z": 156.922
+    },
+    {
+     "x": 1.553,
+     "z": 156.365
+    },
+    {
+     "x": 1.438,
+     "z": 155.787
+    },
+    {
+     "x": 1.4,
+     "z": 155.2
+    },
+    {
+     "x": 1.4,
+     "z": -120.0
+    }
+   ]
+  }
+ ],
+ "junction": {
+  "id": "junction",
+  "minX": -6.4,
+  "minZ": 150.6,
+  "maxX": 8.4,
+  "maxZ": 166.0
+ },
+ "laneCentres": [
+  4.0,
+  1.4
+ ],
+ "roadHalfWidth": 5.4,
+ "start": {
+  "id": "START",
+  "x": -4.0,
+  "z": -76.0
+ }
+}

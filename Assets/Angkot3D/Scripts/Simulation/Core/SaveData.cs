@@ -1,0 +1,24 @@
+using System;
+
+namespace Angkot3D
+{
+    /// <summary>Everything needed to continue a shift. Other traffic is not saved, it is spawned again.</summary>
+    [Serializable]
+    public sealed class SaveData
+    {
+        public const int CurrentVersion = 1;
+
+        public int schemaVersion = CurrentVersion;
+        public string time = "";
+        public int rit, day, reputation, openingCash, condition, repairEstimate, collisions, nextPassenger, passengersServed;
+        public uint random;
+        public float x, z, heading, fuel, roadPressure, signalTime;
+        public float[] damageZones = new float[4];
+        public int[] violations = new int[0];
+        public bool rain, doorOpen, engineOn, mustInspect;
+        public string phase = "";
+        public LedgerEntry[] ledger = new LedgerEntry[0];
+        public Passenger[] passengers = new Passenger[0];
+        public Career career = new Career();
+    }
+}
