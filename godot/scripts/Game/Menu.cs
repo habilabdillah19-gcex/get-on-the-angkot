@@ -27,7 +27,7 @@ namespace Angkot3D
 
         /// <summary>The garage is open, so the camera stands there and not on the road.</summary>
         public bool AtHome { get { return open.Count > 0 && open[0] == DrawGarage; } }
-        bool AtPhase { get { return open.Count == 1 && open[0] == DrawPhase; } }
+        bool AtPhase { get { return open.Count == 1 && (open[0] == DrawPhase || open[0] == DrawAward); } }
 
         public void Home()
         {
@@ -260,7 +260,7 @@ namespace Angkot3D
             y += 26f;
             for (int i = 0; i < Angkot3D.Level.Last; i++) pen.Slant(side + i * 15.8f, y + (1f - (i + 1f) / Angkot3D.Level.Last) * 9f, 13.2f, 5f + (i + 1f) / Angkot3D.Level.Last * 9f, i < level.Number * meter ? Pen.Amber : Pen.Fade(Pen.Ivory, 0.17f));
             y += 21f;
-            Say(level.Rivals + " sopir lain berebut penumpang. Angkut lebih banyak dari mereka dalam satu rit untuk naik level.");
+            Say(level.Rivals + " sopir lain berebut penumpang. Angkut lebih banyak dari mereka dan sampai tepat waktu untuk naik level." + (s.Career.best > 0 ? " Rekor rit: " + s.Career.best + " poin." : ""));
             Gauge("Reputasi, " + s.PassengersServed + " penumpang diantar" + (s.Law.Warnings > 0 ? ", " + s.Law.Warnings + " teguran" : ""), s.Reputation + "%", s.Reputation / 100f, s.Reputation < 60 ? Pen.Red : Pen.Ivory);
         }
 
@@ -277,6 +277,7 @@ namespace Angkot3D
                 case EntryType.Purchase: return "Belanja";
                 case EntryType.FleetIncome: return "Setoran armada";
                 case EntryType.Settlement: return "Ganti rugi";
+                case EntryType.Bonus: return "Bonus predikat";
                 default: return "Ganti rugi diterima";
             }
         }

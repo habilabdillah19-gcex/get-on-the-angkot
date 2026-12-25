@@ -4,7 +4,7 @@ using Godot;
 namespace Angkot3D
 {
     /// <summary>Order of the cells in Icons.png.</summary>
-    public enum Icon { Steer, Gas, Brake, Horn, Left, Right, Mirror, Camera, Pause, Door, Engine, Reverse, Inspect, Fuel, Wrench, Flag, Walk, Sorry, Pay, Refuse, Happy, Calm, Scared, Angry, Go, Home, Garage, Map, Fleet, Career, Gear, Back }
+    public enum Icon { Steer, Gas, Brake, Horn, Left, Right, Mirror, Camera, Pause, Door, Engine, Reverse, Inspect, Fuel, Wrench, Flag, Walk, Sorry, Pay, Refuse, Happy, Calm, Scared, Angry, Go, Home, Garage, Map, Fleet, Career, Gear, Back, Call, Clock, Seat, Check, Rain, Crown }
 
     public enum Align { Left, Center, Right }
 
@@ -121,6 +121,26 @@ namespace Angkot3D
             on.DrawSetTransform(Vector2.Zero);
         }
 
+        /// <summary>A line of lettering cut from coloured foil, like the ones on the back window of an angkot: white rim, leaning, a little crooked.</summary>
+        public void Sticker(string text, float x, float y, float size, Color color, float degrees)
+        {
+            int pixels = Mathf.Max(1, Mathf.RoundToInt(size * Scale)), rim = Mathf.RoundToInt(size * Scale * 0.16f);
+            var at = new Vector2(-display.GetStringSize(text, HorizontalAlignment.Left, -1f, pixels).X / 2f, display.GetAscent(pixels) * 0.36f);
+            on.DrawSetTransform(At(x, y), Mathf.DegToRad(degrees));
+            on.DrawStringOutline(display, at + new Vector2(0f, size * Scale * 0.07f), text, HorizontalAlignment.Left, -1f, pixels, rim, Fade(Graphite, 0.75f));
+            on.DrawStringOutline(display, at, text, HorizontalAlignment.Left, -1f, pixels, rim, Ivory);
+            on.DrawString(display, at, text, HorizontalAlignment.Left, -1f, pixels, color);
+            on.DrawSetTransform(Vector2.Zero);
+        }
+
+        /// <summary>A small piece of paper in the air.</summary>
+        public void Slip(float x, float y, float w, float h, float degrees, Color color)
+        {
+            on.DrawSetTransform(At(x, y), Mathf.DegToRad(degrees));
+            on.DrawRect(new Rect2(-w * Scale / 2f, -h * Scale / 2f, w * Scale, h * Scale), color);
+            on.DrawSetTransform(Vector2.Zero);
+        }
+
         public void Polygon(Vector2[] dp, Color color)
         {
             var points = Array.ConvertAll(dp, p => At(p.X, p.Y));
@@ -144,6 +164,7 @@ namespace Angkot3D
         /// <summary>The same from the left edge, behind the list of the menu.</summary>
         public void SideShade(float width, float alpha) { on.DrawTextureRect(side, new Rect2(0f, 0f, Corner.X + width * Scale, on.GetViewportRect().Size.Y), false, Fade(Graphite, alpha)); }
 
+        public void Veil(Color color) { on.DrawRect(on.GetViewportRect(), color); }
         public void Veil(float alpha) { on.DrawRect(on.GetViewportRect(), Fade(Graphite, alpha)); }
     }
 }

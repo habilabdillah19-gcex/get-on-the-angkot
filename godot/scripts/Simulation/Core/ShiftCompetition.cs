@@ -15,8 +15,8 @@ namespace Angkot3D
         /// <summary>Passengers who got on this trip, here and with the other drivers.</summary>
         public int Taken { get; private set; }
         public int RivalTaken { get; private set; }
-        /// <summary>Result of the finished trip.</summary>
-        public bool Won { get { return Taken > RivalTaken; } }
+        /// <summary>Result of the finished trip: more passengers than the others, and in time.</summary>
+        public bool Won { get { return Taken > RivalTaken && OnTime; } }
         public bool AtStop { get { StopZone z = Zone; return z != null && z.Boarding; } }
         /// <summary>Close enough to the left kerb for people to get on and off, away from any stop.</summary>
         public bool AtKerb

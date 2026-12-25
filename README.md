@@ -7,10 +7,11 @@ Simulator sopir angkot 3D untuk Android, layar tegak atau mendatar, offline. Pem
 | ![Garasi](docs/previews/godot-menu.jpg) | ![Kamera sopir](docs/previews/godot-sopir.jpg) | ![Malam](docs/previews/godot-malam.jpg) |
 
 ![Hujan, layar mendatar](docs/previews/godot-hujan.jpg)
+![Hitung mundur saat ngetem, dan penghargaan di akhir rit](docs/previews/godot-hitung-mundur.jpg)
 
 *Gambar dari game yang berjalan di Godot pada komputer, bukan rekaman HP.*
 
-**Status v0.7.0:** garasi satu halaman, level 1 sampai 20 melawan sopir lain, berhenti di mana saja, serta prolog dan epilog setiap rit. 143 tes aturan lulus. Versi 0.6.0 pernah dimainkan sebentar di emulator Android 11, tetapi **belum diuji di HP**, jadi kelancarannya belum diketahui. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
+**Status v0.8.0:** ngetem, hitung mundur 15 menit per tahap, hujan acak di tengah jalan, dan penghargaan di akhir rit, di atas level 1 sampai 20 melawan sopir lain. 160 tes aturan lulus. Game ini pernah dijalankan sebentar di emulator Android 11, tetapi **belum diuji di HP**, jadi kelancarannya belum diketahui. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
 
 Semua harga, tarif, jarak, kapasitas, dan peta adalah parameter simulasi, bukan informasi resmi atau GPS.
 
@@ -39,6 +40,7 @@ Unduh APK debug dari [GitHub Actions](https://github.com/habilabdillah19-gcex/ge
 | Putar HP | | Layar tegak atau mendatar. Bisa dikunci di Pengaturan |
 | POV / BELAKANG | | Ganti kamera |
 | Peta kecil | | Perbesar peta |
+| PANGGIL | | Muncul saat pintu terbuka dan masih ada kursi: calon penumpang lebih cepat datang |
 | Tombol sesuai keadaan | | Pintu, mesin, mundur, turun, minta maaf, bayar atau tolak ganti rugi, isi bensin, bengkel, akhiri rit |
 
 ## Tes

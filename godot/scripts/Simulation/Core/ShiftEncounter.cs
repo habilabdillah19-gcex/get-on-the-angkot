@@ -85,6 +85,7 @@ namespace Angkot3D
             if (contact.DeltaSpeed < TouchesMotor || contact.DeltaSpeed >= Rules.collisionThresholdMps || !contact.PlayerMovedIn && !UnsafeManoeuvre) return false;
             Encounter = new Encounter(other, contact.DeltaSpeed, true, false, true, 0);
             other.AngryFor = 6f;
+            Trip.hits++;
             RoadPressure = Mathx.Clamp(RoadPressure + 10f, 0f, 100f);
             Passengers.Scare(20f);
             Say("Anda menyerempet motor", Tone.Bad, "Pengendara tidak jatuh. Berhenti dan minta maaf");
@@ -95,6 +96,7 @@ namespace Angkot3D
         void Knocked(Pedestrian person, float speed)
         {
             person.Held = true;
+            Trip.hits++;
             LastImpactSpeed = speed;
             impactTime = time;
             RoadPressure = Mathx.Clamp(RoadPressure + 30f, 0f, 100f);
@@ -298,7 +300,7 @@ namespace Angkot3D
             string words = Passengers.Words(cause);
             if (words == null) return;
             lastWords = time;
-            Say("\u201c" + words + "\u201d", Tone.Warn, cause == Cause.Slow || cause == Cause.Ran || cause == Cause.Missed ? "Penumpang kesal" : "Penumpang takut");
+            Say("\u201c" + words + "\u201d", Tone.Warn, cause == Cause.Slow || cause == Cause.Fed || cause == Cause.Ran || cause == Cause.Missed ? "Penumpang kesal" : "Penumpang takut");
         }
 
         void HornHeard()

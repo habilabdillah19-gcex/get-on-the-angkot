@@ -9,7 +9,7 @@ namespace Angkot3D
     /// <summary>
     /// Pictures of the running game for a check on a computer without a phone:
     ///   godot --path godot --resolution 1080x2340 -- shot=/tmp/a.png z=2700 kmh=30 seconds=3 view=rear
-    /// Also: x=, night=0..1, look=degrees, mirror, weather=rain, page=menu|pause|map|fuel|done, entry=0..12, entries=0,1,2, flat (no street), scene=start|end with at=seconds, quality=0..2, taps=x:y;x:y:hold in dp, input=gas,brake,left,right, seed=, stats.
+    /// Also: x=, night=0..1, look=degrees, mirror, weather=rain, page=menu|pause|map|fuel|done (good=passengers, left=seconds, hits=, party=seconds, result), door=people with ngetem=seconds, left=seconds on the countdown, entry=0..12, entries=0,1,2, flat (no street), scene=start|end with at=seconds, quality=0..2, taps=x:y;x:y:hold in dp, input=gas,brake,left,right, seed=, stats.
     /// It is compiled only for the editor build, never into the app.
     /// </summary>
     public sealed partial class Game
@@ -45,6 +45,15 @@ namespace Angkot3D
             Traffic(s, 200);
             GD.Print("RULES " + (watch.Elapsed.TotalMilliseconds / 200).ToString("0.00") + " ms per step");
             Traffic(s, (int)(Number("before", 0f) * 50f));
+            if (wish.ContainsKey("door"))
+            {
+                s.Passengers.Restore(new Passenger[0], 1);
+                s.Passengers.StartOnBoard((int)Number("door", 5f));
+                s.PressSignal(TurnSignal.Left);
+                s.ToggleDoor();
+                Traffic(s, (int)(Number("ngetem", 20f) * 50f));
+            }
+            if (wish.ContainsKey("left")) s.Trip.timeLeft = Number("left", 900f);
             Use(s);
             pages.Close();
             string page = wish.TryGetValue("page", out string p) ? p : "";
@@ -61,9 +70,19 @@ namespace Angkot3D
                 Traffic(s, 1600);
                 s.ToggleDoor();
                 Traffic(s, 200);
+                if (wish.ContainsKey("good"))
+                {
+                    typeof(Shift).GetProperty("Taken").SetValue(s, (int)Number("good", 34f));
+                    s.Trip.arrived = 30;
+                    s.Trip.patience = 30f * 86f;
+                    s.Trip.full = true;
+                }
+                s.Trip.timeLeft = Number("left", 194f);
+                s.Trip.hits = (int)Number("hits", 0f);
                 s.FinishRit();
-                GD.Print("DONE " + s.Phase);
+                                GD.Print("DONE " + s.Phase);
                 pages.ForPhase();
+                pages.Skip(Number("party", 9f), wish.ContainsKey("result"));
             }
             else
             {

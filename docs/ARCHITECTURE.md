@@ -90,3 +90,7 @@ Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ad
 3. `python3 tools/Showcase/still.py runs pictures trip@787.9` draws the display over it.
 
 `plan.py`, `Story.cs` and `reel.py` made the 60 second reel of v0.3.0. Their cuts belong to the old street of one segment and must be chosen again for this route.
+
+## Rit: waktu, ngetem, hujan, dan penghargaan
+
+`ShiftTrip.cs` memuat hitung mundur tiga tahap, rencana hujan, ngetem, dan penghargaan. Yang harus diingat selama satu rit ada di `TripLog` dan ikut tersimpan. Panjang tahap dan batas ngetem ada di `game_rules.json` (`sectionSeconds`, `ngetemSec`, `ngetemStopSec`). `Award` menghitung poin: tepat waktu 25, bagian penumpang 25, kesabaran 20, tanpa senggolan 15, tertib 15. `AwardPage.cs` hanya menggambar hasilnya.

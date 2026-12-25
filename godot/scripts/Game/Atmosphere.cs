@@ -108,6 +108,7 @@ namespace Angkot3D
 
         public void Rain(bool falls)
         {
+            if (falls == raining && applied >= 0f) return;
             applied = -1f;
             raining = falls;
             materials.SetWet(raining ? 1f : 0f);

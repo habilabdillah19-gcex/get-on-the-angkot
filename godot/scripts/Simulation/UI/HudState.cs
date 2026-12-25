@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace Angkot3D
 {
-    public enum DriverAction { Door, Engine, Reverse, Inspect, Refuel, Repair, Rescue, FinishRit, DriveOn, PayDamage, RefusePay, Sorry }
+    public enum DriverAction { Door, Engine, Reverse, Inspect, Refuel, Repair, Rescue, FinishRit, DriveOn, PayDamage, RefusePay, Sorry, Call }
 
     /// <summary>One status bar: how full it is, how good that is, and a short value beside the name.</summary>
     public readonly struct HudBar
@@ -89,6 +89,7 @@ namespace Angkot3D
             if (s.DoorOpen)
             {
                 list.Add(DriverAction.Door);
+                if (s.CanCallOut) list.Add(DriverAction.Call);
                 return list;
             }
             if (s.AtEnd && s.Passengers.SeatsTaken == 0) list.Add(DriverAction.FinishRit);
@@ -112,11 +113,32 @@ namespace Angkot3D
                 case DriverAction.PayDamage: return "Bayar " + (s.Encounter == null ? "" : s.Encounter.AmountRp / 1000 + " rb");
                 case DriverAction.RefusePay: return "Tolak";
                 case DriverAction.Sorry: return "Maaf";
+                case DriverAction.Call: return "Panggil";
                 case DriverAction.Refuel: return "Isi bensin";
                 case DriverAction.Repair: return "Perbaiki";
                 case DriverAction.Rescue: return "Bantuan";
                 default: return "Selesai rit";
             }
+        }
+
+        /// <summary>Minutes and seconds.</summary>
+        public static string MinSec(float seconds) { int s = (int)Math.Max(0f, seconds); return s / 60 + ":" + (s % 60).ToString("00", CultureInfo.InvariantCulture); }
+
+        /// <summary>The countdown at the top: what is left of the section, or with a plus how late it is.</summary>
+        public static string Countdown(Shift s) { return s.TimeLeft >= 0f ? MinSec((float)Math.Ceiling(s.TimeLeft - 0.01f)) : "+" + MinSec((float)Math.Round(-s.TimeLeft)); }
+        public static Tone CountdownTone(Shift s) { return s.TimeLeft < 30f ? Tone.Bad : s.TimeLeft < 120f ? Tone.Warn : Tone.Info; }
+
+        static string Waiting(Shift s, out Tone tone)
+        {
+            tone = Tone.Info;
+            if (s.AtEnd) return s.Passengers.SeatsTaken > 0 ? "Semua penumpang turun" : "Tutup pintu";
+            if (s.Passengers.DoorBusy) return "Penumpang naik turun";
+            if (s.NgetemFor < 4f) return "Tunggu penumpang atau tutup pintu";
+            int walking = s.Passengers.Walking;
+            bool over = s.NgetemFor > s.NgetemLimit;
+            tone = s.NgetemStage == 2 || over ? Tone.Bad : s.NgetemStage == 1 ? Tone.Warn : Tone.Info;
+            string how = s.Passengers.SeatsTaken >= s.Rules.capacity ? "sudah penuh, jalan" : walking > 0 ? walking + " orang mendekat" : s.Passengers.OnBoard == 0 ? "angkot kosong" : s.NgetemStage == 2 ? "isi angkot marah" : s.NgetemStage == 1 ? "isi angkot gelisah" : "isi angkot masih sabar";
+            return "Ngetem " + MinSec(s.NgetemFor) + ", " + how;
         }
 
         /// <summary>The one thing to do next.</summary>
@@ -137,7 +159,7 @@ namespace Angkot3D
             if (s.Speeding) { tone = Tone.Bad; return "Kurangi kecepatan, batas " + s.SpeedLimit + " km/jam"; }
             StopZone zone = s.Zone;
             Passenger caller = s.Passengers.Caller;
-            if (s.DoorOpen) return s.Passengers.DoorBusy ? "Penumpang naik turun" : "Tutup pintu sebelum jalan";
+            if (s.DoorOpen) return Waiting(s, out tone);
             if (zone != null && zone.Kind == StopKind.Restricted) { tone = Tone.Warn; return "Dilarang ngetem di sini"; }
             if (zone != null && zone.Kind == StopKind.Fuel) return s.EngineOn ? "Berhenti dan matikan mesin" : "Pilih jumlah bensin";
             if (s.Car.Stopped && s.AtKerb && !s.AtStop && s.Passengers.InReach(s.Car) > 0) return "Buka pintu, ada penumpang";

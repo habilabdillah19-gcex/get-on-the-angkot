@@ -47,6 +47,9 @@ namespace Angkot3D
             return level;
         }
 
+        /// <summary>Share of the usual people who go out to the road in this weather.</summary>
+        public float Outside { get { return Weather == Weather.Rain ? rules.rainMultiplier : 1f; } }
+
         /// <summary>New people per real second at one stop.</summary>
         public float ArrivalRate(bool nearStation) { return 0.045f * Level(nearStation); }
 

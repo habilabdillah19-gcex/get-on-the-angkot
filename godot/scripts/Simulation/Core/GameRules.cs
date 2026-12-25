@@ -16,7 +16,9 @@ namespace Angkot3D
         public float minutesPerRealSecond, returnMinutes;
         public float hornCooldownSec, hornSpamWindowSec;
         public int hornSpamCount;
-        public float ngetemSec, blockingGraceSec;
+        public float ngetemSec, ngetemStopSec, blockingGraceSec;
+        /// <summary>Real seconds for each of the three sections of a trip.</summary>
+        public float sectionSeconds;
         public float collisionThresholdMps, settlementRpPerMps, speedToleranceKmh, damagePerMps, inspectionSec, maxSpeedKmh;
         public int repairRpPerPoint, minDrivableCondition;
         public float rescueLiters, rescueMinutes;
@@ -30,6 +32,7 @@ namespace Angkot3D
             Require(tankCapacityL > 0f && startingFuelL >= 0f && startingFuelL <= tankCapacityL, "fuel tank");
             Require(nominalKmPerLiter > 0f && distanceCompression > 0f, "fuel economy");
             Require(minutesPerRealSecond > 0f && maxSpeedKmh > 0f, "clock or speed");
+            Require(sectionSeconds > 0f, "countdown");
             Require(fareRp >= 0 && fuelPriceRpPerLiter >= 0 && setoranTargetRp >= 0, "prices");
         }
 

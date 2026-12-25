@@ -80,14 +80,19 @@ namespace Angkot3D
         float impactTime = -99f;
         public float PhaseProgress { get; private set; }
 
-        public Shift(GameRules rules, RouteMap map, FuelStationTable stations, HolidayTable holidays, DateTime day, uint seed, Weather weather = Weather.Clear)
-            : this(rules, map, stations, holidays, day.Date.AddMinutes(GameClock.Minutes(rules.clockStart)), new Rng(seed), weather, new Career())
+        public Shift(GameRules rules, RouteMap map, FuelStationTable stations, HolidayTable holidays, DateTime day, uint seed, Weather? weather = Weather.Clear)
+            : this(rules, map, stations, holidays, day.Date.AddMinutes(GameClock.Minutes(rules.clockStart)), new Rng(seed), Weather.Clear, new Career())
         {
             Damage = new VehicleDamage(rules);
             Ledger = new Ledger(rules.startingCashRp);
             NewTank(rules.startingFuelL);
             Car.Place(map.startX, map.startZ, 0f);
             Passengers.StartOnBoard(7);
+            // a weather that was asked for holds for the first trip
+            if (weather.HasValue) Trip = new TripLog { timeLeft = rules.sectionSeconds };
+            else PlanTrip();
+            if (weather == Weather.Rain) RainAllTheWay();
+            FollowRain(false);
         }
 
         Shift(GameRules rules, RouteMap map, FuelStationTable stations, HolidayTable holidays, DateTime now, Rng rng, Weather weather, Career career)
@@ -120,10 +125,16 @@ namespace Angkot3D
                 Passengers.Upset(3f);
                 Say("\u201c" + words + "\u201d", Tone.Bad, (car.Kind == CarKind.Motor ? "Pengendara motor" : car.Kind == CarKind.Angkot ? "Sopir angkot lain" : car.Kind == CarKind.Truck ? "Sopir truk" : "Pengemudi mobil") + " marah");
             };
+            Passengers.Arrived += p =>
+            {
+                Trip.arrived++;
+                Trip.patience += p.patience;
+            };
             Passengers.Arrived += Pay;
             Passengers.Boarded += p =>
             {
                 Taken++;
+                Trip.full |= Passengers.OnBoard >= rules.capacity;
                 Say("Penumpang " + Passengers.OnBoard + "/" + rules.capacity, Tone.Info, p.dropZ > 0f ? "Turun di pinggir jalan sebelum " + StopName(p.destinationStopId) : "Tujuan " + StopName(p.destinationStopId));
             };
             Passengers.Refused += p => Say("Angkot penuh", Tone.Warn, "Penumpang menunggu angkot berikutnya");
@@ -134,6 +145,7 @@ namespace Angkot3D
                     lastAsked = time;
                     Say("Penumpang minta turun", Tone.Warn, "Menepi begitu ada tempat");
                 }
+                Trip.angry++;
                 Lose(p.askedToLeaveEarly ? 3 : 1);
             };
             Passengers.CallsOut += p => Say("\u201cKiri, Bang!\u201d", Tone.Info, "Penumpang turun di pinggir jalan, " + (int)Math.Max(0f, p.dropZ - Car.Z) + " m lagi");
@@ -144,6 +156,7 @@ namespace Angkot3D
             };
             Law.Raised += r =>
             {
+                Trip.offences++;
                 Lose(r.Reputation);
                 Say(r.Text, r.Authority == Authority.None ? Tone.Warn : Tone.Bad, r.Detail);
             };
@@ -360,6 +373,7 @@ namespace Angkot3D
             if (Phase != ShiftPhase.Driving || !AtEnd || !Car.Stopped || DoorOpen || Passengers.SeatsTaken > 0) return false;
             EngineOn = false;
             Judge();
+            GiveAward();
             Enter(ShiftPhase.RitDone);
             return true;
         }
@@ -400,7 +414,6 @@ namespace Angkot3D
             Day++;
             Rit = 1;
             Clock.NextDay(Rules.clockStart);
-            Demand.Weather = rng.Chance(0.35f) ? Weather.Rain : Weather.Clear;
             // Keep going even when broke: the owner lends enough for a safe start.
             int carried = Math.Max(Ledger.Cash, Rules.fuelPriceRpPerLiter * 3);
             Ledger = new Ledger(carried);
@@ -429,6 +442,8 @@ namespace Angkot3D
             Encounter = null;
             Traffic.OnFoot = null;
             Compete();
+            PlanTrip();
+            FollowRain(false);
             Enter(ShiftPhase.Driving);
         }
 
@@ -444,6 +459,8 @@ namespace Angkot3D
             Law.Step(dt);
             Damage.Step(dt);
             Work(dt);
+            CountDown(dt);
+            FollowRain(true);
 
             input = input.Clean();
             if (!CanDrive) input.Gas = 0f;
@@ -460,7 +477,8 @@ namespace Angkot3D
             StopZone open = DoorOpen && !DoorClosing && DoorPosition > 0.98f ? AtStop ? zone : StopZone.Kerb : null;
             Passengers.Appeal = 0.5f + 0.5f * Reputation / 100f;
             Passengers.Step(dt, Demand, Car, open, Mood(zone));
-            if (stoppedInZone > Rules.ngetemSec) Complain(Cause.Slow);
+            if (NgetemStage > 0) Complain(NgetemStage > 1 ? Cause.Fed : Cause.Slow);
+            StandBy(dt);
             Comfort(dt);
             if (DoorClosing && !Passengers.DoorBusy) CloseDoor();
             Traffic.Step(dt, Lights, Car, Signals, People, Demand.Congestion * Level.Density);
@@ -553,7 +571,8 @@ namespace Angkot3D
         {
             float mood = Car.Stopped ? -0.16f * Demand.Congestion : 0.12f;
             if (Phase == ShiftPhase.Refuelling) mood = -0.4f;
-            if (stoppedInZone > Rules.ngetemSec) mood = -1.8f;
+            if (DoorOpen) mood = WaitingMood();
+            if (!OnTime) mood -= 0.08f;
             if (Demand.Weather == Weather.Rain && DoorOpen) mood -= 0.2f;
             return mood < 0f && Career.seats ? mood * 0.7f : mood;
         }
@@ -574,11 +593,11 @@ namespace Angkot3D
 
             bool ngetem = standing && DoorOpen && !Passengers.DoorBusy;
             stoppedInZone = DoorOpen ? stoppedInZone + (ngetem ? dt : 0f) : 0f;
-            Law.Watch(Violation.Ngetem, stoppedInZone > Rules.ngetemSec);
+            Law.Watch(Violation.Ngetem, stoppedInZone > NgetemLimit);
 
             bool blocks = standing && Traffic.PlayerBlocks;
             blockingFor = blocks ? blockingFor + dt : 0f;
-            RoadPressure = Mathx.Clamp(RoadPressure + (blocks ? 5f : -4f) * dt, 0f, 100f);
+            RoadPressure = Mathx.Clamp(RoadPressure + (blocks ? 5f : stoppedInZone > 6f ? 0f : -4f) * dt, 0f, 100f);
             // away from a stop nobody understands why the angkot stands here
             Law.Watch(Violation.Blocking, blockingFor > Rules.blockingGraceSec + (DoorOpen && !AtStop ? 4f : 8f) && (zone == null || !zone.Boarding));
 
@@ -673,6 +692,7 @@ namespace Angkot3D
             LastImpact = contact.Zone;
             LastImpactSpeed = contact.DeltaSpeed;
             impactTime = time;
+            Trip.hits++;
             if (other != null)
             {
                 other.HeldFor = 6f;
@@ -774,7 +794,7 @@ namespace Angkot3D
                 nextPassenger = Passengers.NextId, passengersServed = PassengersServed, taken = Taken, rivalTaken = RivalTaken, random = rng.State, x = Car.X, z = Car.Z, heading = Car.Heading,
                 fuel = Fuel.Liters, roadPressure = RoadPressure, signalTime = Lights.Time, violations = Law.Counts, rain = Demand.Weather == Weather.Rain,
                 doorOpen = DoorOpen, engineOn = EngineOn, mustInspect = Phase == ShiftPhase.MustInspect || Phase == ShiftPhase.OnFoot || Phase == ShiftPhase.Settling || Phase == ShiftPhase.Inspecting,
-                phase = Phase.ToString(), ledger = entries.ToArray(), passengers = people.ToArray(), career = Career
+                phase = Phase.ToString(), ledger = entries.ToArray(), passengers = people.ToArray(), career = Career, trip = Trip
             };
         }
 
@@ -785,7 +805,7 @@ namespace Angkot3D
             DateTime now = DateTime.ParseExact(s.time, "s", CultureInfo.InvariantCulture);
             var shift = new Shift(rules, map, stations, holidays, now, new Rng(s.random), s.rain ? Weather.Rain : Weather.Clear, s.career)
             {
-                Rit = s.rit, Day = s.day, Reputation = s.reputation, PassengersServed = s.passengersServed, Taken = s.taken, RivalTaken = s.rivalTaken, RoadPressure = s.roadPressure,
+                Rit = s.rit, Day = s.day, Reputation = s.reputation, PassengersServed = s.passengersServed, Taken = s.taken, RivalTaken = s.rivalTaken, RoadPressure = s.roadPressure, Trip = s.trip,
                 DoorOpen = s.doorOpen, DoorPosition = s.doorOpen ? 1f : 0f, EngineOn = s.engineOn,
                 Damage = new VehicleDamage(rules, s.condition, s.repairEstimate, s.collisions, s.damageZones), Ledger = new Ledger(s.openingCash, s.ledger)
             };
@@ -797,12 +817,16 @@ namespace Angkot3D
             shift.Passengers.Restore(s.passengers, s.nextPassenger);
             shift.Car.Place(s.x, s.z, s.heading);
             shift.lastZ = s.z;
+            // a save from before the countdown gets a full section
+            if (shift.Trip.tripsLeft == 0 && shift.Trip.timeLeft == 0f) shift.Trip.timeLeft = rules.sectionSeconds;
+            shift.FollowRain(false);
             shift.lane = map.Section(s.z).Lane(s.x);
             var phase = (ShiftPhase)Enum.Parse(typeof(ShiftPhase), s.phase);
             // Work in progress starts over, nothing has been paid for it yet.
             if (phase == ShiftPhase.Refuelling || phase == ShiftPhase.WaitingForRescue) phase = ShiftPhase.Driving;
             if (s.mustInspect) phase = ShiftPhase.MustInspect;
             shift.Phase = phase;
+            if (phase == ShiftPhase.RitDone) shift.Award = new Award(shift);
             return shift;
         }
     }

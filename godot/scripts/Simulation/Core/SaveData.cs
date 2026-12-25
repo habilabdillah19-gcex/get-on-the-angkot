@@ -20,5 +20,6 @@ namespace Angkot3D
         public LedgerEntry[] ledger = new LedgerEntry[0];
         public Passenger[] passengers = new Passenger[0];
         public Career career = new Career();
+        public TripLog trip = new TripLog();
     }
 }

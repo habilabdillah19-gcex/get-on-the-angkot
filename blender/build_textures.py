@@ -486,7 +486,8 @@ def small_maps():
 
 
 ICONS = ['steer', 'gas', 'brake', 'horn', 'left', 'right', 'mirror', 'camera', 'pause', 'door', 'engine', 'reverse', 'inspect', 'fuel', 'wrench', 'flag', 'walk', 'sorry', 'pay', 'refuse', 'happy', 'calm', 'scared', 'angry', 'go',
-         'home', 'garage', 'map', 'fleet', 'career', 'gear', 'back']
+         'home', 'garage', 'map', 'fleet', 'career', 'gear', 'back',
+         'call', 'clock', 'seat', 'check', 'rain', 'crown']
 
 
 def icons():
@@ -572,6 +573,21 @@ def icons():
             d.ellipse([24 * K, 24 * K, 104 * K, 104 * K], fill=255), d.ellipse([46 * K, 46 * K, 82 * K, 82 * K], fill=0)
         elif name == 'back':
             line(14, 80, 24, 40, 64, 80, 104)
+        elif name == 'call':                             # words out of the window
+            box(12, 20, 116, 86, 20), d.polygon(p(34, 80, 66, 80, 30, 114), fill=255)
+            for x in (38, 64, 90):
+                d.ellipse([(x - 8) * K, 45 * K, (x + 8) * K, 61 * K], fill=0)
+        elif name == 'clock':
+            ring(64, 70, 46, 11), line(10, 64, 46, 64, 72, 82, 82), box(52, 8, 76, 18, 4)
+        elif name == 'seat':
+            box(34, 14, 66, 78, 13), box(34, 62, 104, 90, 12), line(10, 44, 90, 44, 114), line(10, 94, 90, 94, 114)
+        elif name == 'check':
+            line(19, 22, 68, 52, 98, 106, 32)
+        elif name == 'rain':
+            d.ellipse([12 * K, 38 * K, 60 * K, 86 * K], fill=255), d.ellipse([34 * K, 14 * K, 92 * K, 72 * K], fill=255), d.ellipse([72 * K, 38 * K, 118 * K, 84 * K], fill=255), box(34, 56, 98, 85, 8)
+            line(8, 42, 98, 34, 118), line(8, 68, 98, 60, 118), line(8, 94, 98, 86, 118)
+        elif name == 'crown':
+            d.polygon(p(10, 36, 38, 60, 64, 18, 90, 60, 118, 36, 106, 92, 22, 92), fill=255), box(22, 98, 106, 112, 4)
         elif name in ('happy', 'calm', 'scared', 'angry'):
             d.ellipse([10 * K, 10 * K, 118 * K, 118 * K], fill=255)
             dark = lambda x, y, rx, ry: d.ellipse([(x - rx) * K, (y - ry) * K, (x + rx) * K, (y + ry) * K], fill=0)

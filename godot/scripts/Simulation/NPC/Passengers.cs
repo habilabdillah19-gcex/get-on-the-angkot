@@ -10,7 +10,9 @@ namespace Angkot3D
     /// <summary>What a face shows.</summary>
     public enum Feeling { Happy, Calm, Scared, Angry }
     /// <summary>Why a passenger says something.</summary>
-    public enum Cause { Speed, Brake, Swerve, Oncoming, Horn, Slow, Ran, Missed }
+    public enum Cause { Speed, Brake, Swerve, Oncoming, Horn, Slow, Ran, Missed,
+        /// <summary>The angkot stands and stands.</summary>
+        Fed }
 
     [Serializable]
     public sealed class Passenger
@@ -31,6 +33,8 @@ namespace Angkot3D
         public bool calledOut, missed;
         /// <summary>The other angkot this person walks to.</summary>
         public string rival = "";
+        /// <summary>Comes along the pavement to an angkot that stands by.</summary>
+        public bool coming;
         public PassengerState state;
 
         public bool Inside { get { return state == PassengerState.Seated || state == PassengerState.ReadyToAlight; } }
@@ -183,6 +187,28 @@ namespace Angkot3D
             return false;
         }
 
+        const float Comes = 24f;
+
+        /// <summary>An angkot with an open door and free seats draws people from the houses and side streets. Returns how many set out now.</summary>
+        public int Draw(float dt, Demand demand, VehicleModel car, bool stop)
+        {
+            if (!Spawning || !rng.Chance((stop ? 0.02f : 0.026f) * demand.Level(false) * Appeal * People * dt)) return 0;
+            float x = -map.roadHalfWidth - 1.1f, away = rng.Range(14f, Comes) * (rng.Chance(0.5f) ? 1f : -1f);
+            for (int i = 0; i < 2; i++, away = -away)
+            {
+                float z = car.Z + away;
+                if (!Array.Exists(map.sidewalks, r => r.Contains(x, z))) continue;
+                Passenger p = AddRoadside(z, NextStops(car.Z));
+                p.x = x;
+                p.coming = true;
+                return 1;
+            }
+            return 0;
+        }
+
+        /// <summary>How many are on their way to the open door.</summary>
+        public int Walking { get { return Count(p => p.state == PassengerState.Approaching); } }
+
         string NextStops(float z)
         {
             int i = Array.FindIndex(order, id => map.Stop(id).z > z + 150f);
@@ -197,7 +223,7 @@ namespace Angkot3D
             {
                 if (Kerb(nextRoadside) && KerbFree(nextRoadside))
                     for (int i = rng.Chance(0.3f) ? 2 : 1; i > 0; i--) AddRoadside(nextRoadside - i * 0.9f, NextStops(nextRoadside));
-                nextRoadside += rng.Range(130f, 330f) / Math.Max(0.3f, Appeal * People * (0.6f + 0.4f * demand.Level(false)));
+                nextRoadside += rng.Range(130f, 330f) / Math.Max(0.2f, Appeal * People * demand.Outside * (0.6f + 0.4f * demand.Level(false) / demand.Outside));
             }
         }
 
@@ -259,7 +285,7 @@ namespace Angkot3D
                 if (ahead < 0f || ahead > Active) continue;
                 bool station = stop == "TAMAN_TOPI";
                 // people already stand at a stop when it comes into view
-                if (seen.Add(stop)) for (int i = rng.Below(4); i > 0; i--) AddWaiting(stop, RandomDestination(stop));
+                if (seen.Add(stop)) for (int i = rng.Below(demand.Outside < 1f ? 2 : 4); i > 0; i--) AddWaiting(stop, RandomDestination(stop));
                 if (WaitingAt(stop) < QueueLimit && rng.Chance(demand.ArrivalRate(station) * Appeal * People * dt)) AddWaiting(stop, RandomDestination(stop));
             }
             if (Spawning) Roadside(demand, car);
@@ -341,7 +367,7 @@ namespace Angkot3D
         /// <summary>The door is open where this person waits: at the stop, or close enough along the kerb.</summary>
         static bool Serves(StopZone open, Passenger p, VehicleModel car)
         {
-            return open != null && (open.id == p.originStopId && !p.Roadside || Near(p, car) || p.state == PassengerState.Approaching && Math.Abs(p.z - car.Z) < Reach + 2f);
+            return open != null && (open.id == p.originStopId && !p.Roadside || Near(p, car) || p.coming && Math.Abs(p.z - car.Z) < Comes + 4f || p.state == PassengerState.Approaching && Math.Abs(p.z - car.Z) < Reach + 2f);
         }
 
         /// <summary>Calls out in time for a stop, and complains when the angkot drives on.</summary>
@@ -460,7 +486,8 @@ namespace Angkot3D
             new[] { "Berisik, Bang, klaksonnya", "Sabar, Bang, macet semua" },
             new[] { "Ayo jalan, Bang, sudah lama nih", "Ngetemnya kelamaan, Bang" },
             new[] { "Kok ditinggal, Bang? Turun dulu, minta maaf", "Bang, itu orangnya gimana?" },
-            new[] { "Yah, kelewatan, Bang!", "Bang, tadi saya bilang kiri!" }
+            new[] { "Yah, kelewatan, Bang!", "Bang, tadi saya bilang kiri!" },
+            new[] { "Bang, jalan sekarang atau saya turun!", "Udah kepanasan di sini, Bang!", "Mau sampai kapan ngetemnya?!" }
         };
         int said;
 

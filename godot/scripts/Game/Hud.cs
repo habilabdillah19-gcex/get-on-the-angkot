@@ -11,7 +11,7 @@ namespace Angkot3D
         {
             { DriverAction.Door, Icon.Door }, { DriverAction.Engine, Icon.Engine }, { DriverAction.Reverse, Icon.Reverse }, { DriverAction.Inspect, Icon.Inspect },
             { DriverAction.Refuel, Icon.Fuel }, { DriverAction.Repair, Icon.Wrench }, { DriverAction.Rescue, Icon.Fuel }, { DriverAction.FinishRit, Icon.Flag },
-            { DriverAction.DriveOn, Icon.Go }, { DriverAction.PayDamage, Icon.Pay }, { DriverAction.RefusePay, Icon.Refuse }, { DriverAction.Sorry, Icon.Sorry }
+            { DriverAction.DriveOn, Icon.Go }, { DriverAction.PayDamage, Icon.Pay }, { DriverAction.RefusePay, Icon.Refuse }, { DriverAction.Sorry, Icon.Sorry }, { DriverAction.Call, Icon.Call }
         };
 
         readonly HudBar[] bars = new HudBar[HudState.BarCount];
@@ -62,14 +62,23 @@ namespace Angkot3D
             pen.Text(shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "batas " + shift.SpeedLimit : "MESIN MATI", x - 40f, layout.Height - 34f, 8f, Pen.Ivory, false, Align.Center, 80f);
         }
 
+        /// <summary>What is left of this section, large at the top in the middle. In the last half minute it beats once a second.</summary>
+        void Countdown(Pen pen, Shift shift)
+        {
+            float middle = layout.Across / 2f, left = shift.TimeLeft, beat = left < 30f && left > -3f ? 1f - (left - Mathf.Floor(left)) : 1f, size = 30f + 7f * (1f - Mathf.Min(1f, beat * 3f));
+            Tone tone = HudState.CountdownTone(shift);
+            pen.Display(HudState.Countdown(shift), middle - 60f, 20f - size * 0.62f, size, Pen.Of(tone), true, Align.Center, 120f);
+            pen.Text(left < 0f ? "TELAT KE " + shift.SectionGoal.ToUpperInvariant() : "TAHAP " + shift.TripSection + " KE " + shift.SectionGoal.ToUpperInvariant(), middle - 90f, 39f, 7.5f, tone == Tone.Info ? Pen.Ivory : Pen.Of(tone), true, Align.Center, 180f);
+        }
+
         void Top(Pen pen, Shift shift)
         {
             pen.Text("03", 17f, 5f, 18f, Pen.Citrus, true);
-            pen.Text("BARANANGSIANG → BUBULAK", 46f, 12f, 10f, Pen.Ivory, true);
-            pen.Text(shift.Clock.Text, 17f, 31f, 14f, Pen.Amber, true);
-            pen.Text(Shift.Money(shift.Ledger.Revenue), 66f, 33f, 12f, Pen.Ivory, true);
+            pen.Text("KE BUBULAK", 46f, 13f, 8f, Pen.Ivory, true);
+            pen.Text(shift.Clock.Text, 17f, 29f, 14f, Pen.Amber, true);
+            Countdown(pen, shift);
             MapSignal light = shift.Map.SignalAhead(shift.Car.Z, 60f);
-            if (light != null && shift.Lights.Main(light) == Light.Red) pen.Text("Hijau dalam " + shift.Lights.RedLeft(light).ToString("0") + " dtk", 150f, 36f, 9f, Pen.Red);
+            if (light != null && shift.Lights.Main(light) == Light.Red) pen.Text("Hijau dalam " + shift.Lights.RedLeft(light).ToString("0") + " dtk", 17f, 46f, 9f, Pen.Red);
 
             // line of the route with the real stops
             float x = RouteX(shift.RouteProgress);
@@ -146,7 +155,7 @@ namespace Angkot3D
             for (int i = 0; i < Actions.Count && i < 3; i++)
             {
                 DriverAction a = Actions[i];
-                bool on = a == DriverAction.Reverse && shift.Car.Reverse || router.Held(Control.Action1 + i);
+                bool on = a == DriverAction.Reverse && shift.Car.Reverse || a == DriverAction.Call && shift.Calling || router.Held(Control.Action1 + i);
                 Round(pen, Control.Action1 + i, a == DriverAction.Inspect && shift.CanStepOut ? Icon.Walk : ActionIcons[a], HudState.Label(a, shift).ToUpperInvariant(), on, Pen.Citrus);
             }
         }

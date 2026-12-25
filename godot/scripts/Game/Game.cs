@@ -90,7 +90,7 @@ namespace Angkot3D
 
             var picture = new MapPicture(map);
             hud = new Hud(picture);
-            pages = new Pages(screen.Pen, picture, settings, () => Shift) { Resume = Resume, NewGame = () => Use(Fresh()), SettingsChanged = ApplySettings, Project = p => rig.UnprojectPosition(p), Tried = name => { tried = name; triedFor = 1.6f; if (name == "Getaran" && !settings.noVibration) Input.VibrateHandheld(80); } };
+            pages = new Pages(screen.Pen, picture, settings, () => Shift) { Resume = Resume, NewGame = () => Use(Fresh()), SettingsChanged = ApplySettings, Stamped = () => { if (!settings.noVibration) Input.VibrateHandheld(120); }, Project = p => rig.UnprojectPosition(p), Tried = name => { tried = name; triedFor = 1.6f; if (name == "Getaran" && !settings.noVibration) Input.VibrateHandheld(80); } };
             screen.Paint = Paint;
 
             SaveData saved = store.Read();
@@ -112,7 +112,7 @@ namespace Angkot3D
         public static Shift Fresh(uint seed = 0, Weather? weather = null)
         {
             if (seed == 0) seed = (uint)DateTime.Now.Ticks | 1u;
-            return new Shift(GameData.Rules(), GameData.Map(), GameData.Stations(), GameData.Holidays(), DateTime.Now.Date, seed, weather ?? (seed % 10 < 3 ? Weather.Rain : Weather.Clear));
+            return new Shift(GameData.Rules(), GameData.Map(), GameData.Stations(), GameData.Holidays(), DateTime.Now.Date, seed, weather);
         }
 
         /// <summary>Puts a shift on stage, new or loaded.</summary>
@@ -120,6 +120,7 @@ namespace Angkot3D
         {
             running = false;
             opened = "";
+            pages.Forget();
             Shift = shift;
             lastImpact = shift.LastImpactAgo;
             hud.Quiet();
@@ -211,12 +212,12 @@ namespace Angkot3D
             GetViewport().Scaling3DScale = Mathf.Clamp(across / Mathf.Min(window.X, window.Y), 0.4f, 1f);
         }
 
-        /// <summary>Rain or not when the player chose; otherwise the day decides.</summary>
+        /// <summary>Rain or not when the player chose; otherwise each trip has its own.</summary>
         void FollowSky()
         {
-            Weather wanted = settings.sky == SkyChoice.Auto ? Shift.Demand.Weather : settings.sky == SkyChoice.Rain ? Weather.Rain : Weather.Clear;
-            Shift.Demand.Weather = wanted;
-            atmosphere.Rain(wanted == Weather.Rain);
+            Shift.Sky = settings.sky == SkyChoice.Auto ? (Weather?)null : settings.sky == SkyChoice.Rain ? Weather.Rain : Weather.Clear;
+            Shift.LookAtSky();
+            atmosphere.Rain(Shift.Demand.Weather == Weather.Rain);
         }
 
         void Paint(Pen pen)
@@ -386,6 +387,7 @@ namespace Angkot3D
                 if (!settings.noVibration) Input.VibrateHandheld(80);
             }
             lastImpact = Shift.LastImpactAgo;
+            atmosphere.Rain(Shift.Demand.Weather == Weather.Rain);
             sinceSave += dt;
             if (sinceSave > SaveEvery) Save();
         }
@@ -446,6 +448,7 @@ namespace Angkot3D
                 case DriverAction.PayDamage: Shift.PayDamage(); break;
                 case DriverAction.RefusePay: Shift.RefusePay(); break;
                 case DriverAction.Sorry: Shift.SaySorry(); break;
+                case DriverAction.Call: Shift.CallOut(); break;
                 case DriverAction.Refuel: Halt(pages.Fuel); break;
             }
         }

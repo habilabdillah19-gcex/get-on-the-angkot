@@ -552,6 +552,28 @@ namespace Angkot3D
             return false;
         }
 
+        /// <summary>The nearest driver behind or beside a standing angkot uses the horn. Null when nobody is there.</summary>
+        public TrafficCar HonkAt(VehicleModel player)
+        {
+            TrafficCar who = null;
+            foreach (TrafficCar c in cars)
+            {
+                float behind = player.Z - c.Z;
+                if (c.Parked || c.HeldFor > 0f || Oncoming(c.Path) || Math.Abs(c.X) > SideRoad || behind < -3f || behind > 38f) continue;
+                if (who == null || behind < player.Z - who.Z) who = c;
+            }
+            if (who != null) who.AngryFor = Math.Max(who.AngryFor, 2f);
+            return who;
+        }
+
+        /// <summary>That driver shouts, whatever the others do.</summary>
+        public void Shout(TrafficCar who, string words)
+        {
+            calm = ScoldEvery;
+            who.AngryFor = 5f;
+            Scolded(who, words);
+        }
+
         /// <summary>Somebody who shouts at the angkot within sight, or null.</summary>
         public TrafficCar AngryNear(VehicleModel player)
         {

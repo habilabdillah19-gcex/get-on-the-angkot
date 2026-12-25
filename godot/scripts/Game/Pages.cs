@@ -249,7 +249,7 @@ namespace Angkot3D
             ShiftPhase now = source().Phase;
             if (now != ShiftPhase.RitDone && now != ShiftPhase.Towed && now != ShiftPhase.Incident && now != ShiftPhase.DayDone) return false;
             Close();
-            Show(DrawPhase);
+            Show(now == ShiftPhase.RitDone && source().Award != null && cheered != TripKey ? Cheer : DrawPhase);
             return true;
         }
 
@@ -298,7 +298,7 @@ namespace Angkot3D
             Level next = Level.Of(s.Career.level);
             pen.Display(!s.Won ? "Tetap di level " + s.Level.Number : s.Level.Number == Level.Last ? "Raja trayek 03" : "Naik ke level " + next.Number, side, y, 27f, s.Won ? Pen.Citrus : Pen.Amber);
             y += 33f;
-            Line(!s.Won ? "Sopir lain membawa penumpang sama banyak atau lebih banyak. Coba berangkat lebih cepat dari halte." : s.Level.Number == Level.Last ? "Tidak ada sopir lain yang membawa penumpang sebanyak Anda." : next.Name + ": " + next.Rivals + " angkot saingan di jalan.", 10f, Pen.Ivory, 32f);
+            Line(!s.Won ? !s.OnTime ? "Terlambat " + HudState.MinSec(-s.TimeLeft) + ". Level hanya naik kalau sampai Bubulak sebelum waktu habis." : "Sopir lain membawa penumpang sama banyak atau lebih banyak. Ngetem sebentar di halte ramai bisa menambah penumpang." : s.Level.Number == Level.Last ? "Tidak ada sopir lain yang membawa penumpang sebanyak Anda." : next.Name + ": " + next.Rivals + " angkot saingan di jalan.", 10f, Pen.Ivory, 32f);
             Hud.Rivalry(pen, s, new DpRect(side, y + 13f, Wide, 5f));
             y += 26f;
         }
@@ -325,6 +325,7 @@ namespace Angkot3D
                 if (l.Total(cost.Value) > 0) Row(cost.Key, "-" + Shift.Money(l.Total(cost.Value)), Pen.Amber);
             if (l.Total(EntryType.FleetIncome) > 0) Row("Setoran armada", Shift.Money(l.Total(EntryType.FleetIncome)), Pen.Citrus);
             if (l.Total(EntryType.Compensation) > 0) Row("Ganti rugi diterima", Shift.Money(l.Total(EntryType.Compensation)), Pen.Citrus);
+            if (l.Total(EntryType.Bonus) > 0) Row("Bonus predikat", Shift.Money(l.Total(EntryType.Bonus)), Pen.Citrus);
             Row("Laba bersih", Shift.Money(l.NetProfit), l.NetProfit < 0 ? Pen.Red : Pen.Citrus);
             Row("Uang", Shift.Money(l.Cash), Pen.Ivory);
         }

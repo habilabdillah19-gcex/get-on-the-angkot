@@ -1,5 +1,14 @@
 # Perubahan
 
+## 0.8.0 (25 Desember 2026)
+
+- Ngetem: buka pintu dan tunggu, calon penumpang berdatangan dari sekitar. Tombol **Panggil** membuat mereka lebih cepat datang. Layar menghitung lamanya.
+- Makin lama ngetem, makin cepat kesabaran isi angkot turun, sampai ada yang memilih turun. Kendaraan di belakang mengklakson makin sering. Di luar halte klakson datang lebih cepat, pengguna jalan lain menegur, dan teguran Dishub datang setelah 25 detik. Di halte setelah 60 detik.
+- Hitung mundur di tengah atas: 15 menit untuk setiap tahap, yaitu sampai Taman Topi, Sindang Barang Loji, dan Terminal Bubulak. Sisa waktu dibawa ke tahap berikutnya. Kalau tiba terlambat, level tidak naik.
+- Penghargaan di akhir rit: predikat dari Sopir tembak sampai Legenda 03, poin sampai 100, tujuh stiker prestasi, rekor, dan bonus uang untuk rit yang bagus.
+- Hujan acak: 4 dari setiap 10 rit kena hujan, sepanjang jalan atau satu sampai tiga tempat saja. Saat hujan calon penumpang kurang dari setengah dan jalan licin. Pilihan cuaca di Pengaturan tetap berlaku.
+- 160 tes aturan.
+
 ## 0.7.0 (25 Desember 2026)
 
 - Garasi, armada, trayek, keuangan, dan karier menjadi satu halaman: angkot 3D di garasi dengan tulisan di sekelilingnya. Kamera bergerak ke bagian yang dipilih, angkot bisa diputar dengan jari.

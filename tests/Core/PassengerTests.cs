@@ -157,7 +157,7 @@ namespace Angkot3D.Tests
             Assert.That(At(Fixture.Saturday, "14:00").Level(true), Is.GreaterThan(At(Fixture.Saturday, "14:00").Level(false)));
             Assert.That(At(Fixture.Christmas, "14:00").HolidayName, Is.EqualTo("Hari Raya Natal"));
             Assert.That(At(Fixture.Christmas, "14:00").Level(false), Is.GreaterThan(At(Fixture.Saturday, "14:00").Level(false)));
-            Assert.That(At(Fixture.Weekday, "14:00", Weather.Rain).Level(false), Is.EqualTo(quiet * 1.3f).Within(0.001f));
+            Assert.That(At(Fixture.Weekday, "14:00", Weather.Rain).Level(false), Is.EqualTo(quiet * 0.45f).Within(0.001f));
         }
 
         [Test]

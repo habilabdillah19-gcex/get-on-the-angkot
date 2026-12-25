@@ -4,7 +4,7 @@ config_version=5
 
 config/name="Get On The Angkot"
 config/icon="res://art/ui/AppIcon.png"
-config/version="0.7.0"
+config/version="0.8.0"
 run/main_scene="res://scenes/Main.tscn"
 config/quit_on_go_back=false
 config/auto_accept_quit=false

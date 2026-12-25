@@ -17,7 +17,7 @@ namespace Angkot3D.Tests
             float t = 0f, still = 0f;
             var log = new System.Collections.Generic.List<string>();
             new BotDriver(s) { WantsFuel = true, Everywhere = everywhere }.Drive(4200f, () => { t += Shift.FixedStep; still = s.Car.Stopped ? still + Shift.FixedStep : 0f; if (still > 150f) { Stuck(s); throw new Exception("STUCK"); } ShiftEvent e; while (s.TryNextEvent(out e)) log.Add(s.Car.Z.ToString("0") + " " + e.Text + "|" + e.Detail); });
-            Console.WriteLine("LEVEL " + level + (everywhere ? " all  " : " stops") + " seed " + seed + ": " + s.Phase + " z=" + s.Car.Z.ToString("0") + " min=" + (t / 60f).ToString("0") + " mine=" + s.Taken + " rivals=" + s.RivalTaken + " rp=" + s.Ledger.Revenue + " rep=" + s.Reputation + " hits=" + s.Damage.Collisions + " laws=" + string.Join(",", s.Law.Counts));
+            Console.WriteLine("LEVEL " + level + (everywhere ? " all  " : " stops") + " seed " + seed + ": " + s.Phase + " z=" + s.Car.Z.ToString("0") + " min=" + (t / 60f).ToString("0") + " left=" + (s.TimeLeft / 60f).ToString("0.0") + " honks=" + s.Trip.honks + " waited=" + s.Trip.waited + " award=" + (s.Award == null ? "" : s.Award.Points + " " + s.Award.Title) + " mine=" + s.Taken + " rivals=" + s.RivalTaken + " rp=" + s.Ledger.Revenue + " rep=" + s.Reputation + " hits=" + s.Damage.Collisions + " laws=" + string.Join(",", s.Law.Counts));
         }
 
         static void Stuck(Shift s)
