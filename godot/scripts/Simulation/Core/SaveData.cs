@@ -12,7 +12,7 @@ namespace Angkot3D
         public string time = "";
         public int rit, day, reputation, openingCash, condition, repairEstimate, collisions, nextPassenger, passengersServed, taken, rivalTaken;
         public uint random;
-        public float x, z, heading, fuel, roadPressure, signalTime;
+        public float x, z, heading, fuel, roadPressure, signalTime, ngetem;
         public float[] damageZones = new float[4];
         public int[] violations = new int[0];
         public bool rain, doorOpen, engineOn, mustInspect;

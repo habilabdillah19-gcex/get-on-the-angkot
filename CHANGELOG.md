@@ -1,5 +1,15 @@
 # Perubahan
 
+## 0.8.1 (25 Desember 2026)
+
+Perbaikan bug di v0.8.0:
+
+- Di jalan satu lajur, kendaraan di belakang sekarang bergeser sedikit dan melewati angkot yang ngetem di tepi. Sebelumnya mereka terjebak di belakangnya selama angkot berdiri. Kendaraan yang sedang di samping angkot meneruskan jalannya dulu, juga saat pintu ditutup.
+- Ngetem di halte membuat jalan marah lebih lambat daripada ngetem di pinggir jalan. Sebelumnya sama cepatnya.
+- Penumpang yang turun karena marah sebelum sampai tujuan tidak membayar. Sebelumnya mereka tetap membayar penuh.
+- Lama ngetem ikut tersimpan. Sebelumnya menutup lalu membuka game mengulangnya dari nol.
+- 165 tes aturan.
+
 ## 0.8.0 (25 Desember 2026)
 
 - Ngetem: buka pintu dan tunggu, calon penumpang berdatangan dari sekitar. Tombol **Panggil** membuat mereka lebih cepat datang. Layar menghitung lamanya.

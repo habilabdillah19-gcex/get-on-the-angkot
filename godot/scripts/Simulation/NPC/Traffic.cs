@@ -126,6 +126,8 @@ namespace Angkot3D
         public IReadOnlyList<TrafficCar> Cars { get { return cars; } }
         /// <summary>True while somebody has to wait behind the angkot.</summary>
         public bool PlayerBlocks { get; private set; }
+        /// <summary>The angkot stands with an open door.</summary>
+        public bool PlayerServes;
 
         /// <summary>A traffic path with what is worked out from it once.</summary>
         sealed class Lane
@@ -645,11 +647,31 @@ namespace Angkot3D
             return true;
         }
 
+        /// <summary>
+        /// Where one lane is left nobody can change lanes round an angkot that stands at the kerb, but a hand's breadth to
+        /// the right is enough and stays inside the lane. Only while its door is open: with the door shut it is about to pull out,
+        /// and a car that squeezes past would box it in.
+        /// </summary>
+        bool EaseRound(TrafficCar car, float dt, VehicleModel player)
+        {
+            float ahead = player.Z - car.Z, reach = (VehicleModel.Length + car.Length) / 2f;
+            float shift = player.X + (VehicleModel.Width + car.Width) / 2f + 0.2f - (car.X - car.Lateral);
+            bool passes = PlayerServes && player.Stopped && ahead > -reach - 0.5f && ahead < 24f && shift > car.Keep && shift <= 0.6f && Math.Cos(player.Heading) > 0.98;
+            if (passes) car.LateralTarget = shift;
+            // whoever is already beside the angkot goes on past it before going back, also when the door shuts meanwhile
+            else if (Math.Abs(ahead) < reach + 0.5f && car.LateralTarget > car.Keep && car.LateralTarget <= 0.6f) return true;
+            else if (car.LateralTarget > car.Keep && car.LateralTarget <= 0.6f) car.LateralTarget = car.Keep;
+            else return false;
+            car.Lateral = Mathx.Toward(car.Lateral, car.LateralTarget, 0.5f * dt);
+            return true;
+        }
+
         /// <summary>Passes a vehicle that stands in the left lane when the lane beside it is free.</summary>
         void Overtake(TrafficCar car, float dt, bool standing, VehicleModel player)
         {
             if (car.Path.id != "north_left") return;
             Section here = map.Section(car.Z);
+            if (here.own.Length == 1 && EaseRound(car, dt, player)) return;
             float change = here.own.Length > 1 ? here.own[1] - here.own[0] : 0f;
             bool straight = change > 0f && OpenStreet(car, 25f) && car.Z < here.maxZ - 45f;
             car.BlockedFor = car.Speed < 0.5f && !standing ? car.BlockedFor + dt : 0f;

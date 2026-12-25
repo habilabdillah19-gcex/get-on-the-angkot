@@ -1,14 +1,14 @@
-# Matriks uji v0.8.0
+# Matriks uji v0.8.1
 
 Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `dotnet test tools/CoreTests` | **160 lulus, 0 gagal**: 152 tes aturan dan 8 trayek penuh (T17) |
+| `dotnet test tools/CoreTests` | **165 lulus, 0 gagal**: 157 tes aturan dan 8 trayek penuh (T17) |
 | Game berjalan di Godot | Dilihat lewat gambar: menu, kamera sopir, kamera belakang, menengok, cek spion, senja, malam, hujan, tegak dan mendatar |
 | Halaman menu | Garasi (tujuh kata), Pengaturan, jeda, hasil rit, bensin, peta, tentang, dan kredit dilihat tegak (540×1170) atau mendatar (1170×540) |
 | Sentuhan | Dikirim sebagai kejadian sentuh: Mulai narik di garasi, prolog mulai, ketukan melewati prolog, lalu tampilan mengemudi. Geser di garasi dan pembelian belum dicoba dengan sentuhan |
-| Ngetem, hitung mundur, penghargaan, hujan | 17 tes aturan. Dilihat lewat gambar tegak dan mendatar |
+| Ngetem, hitung mundur, penghargaan, hujan | 22 tes aturan. Dilihat lewat gambar tegak dan mendatar |
 | Prolog dan epilog | Dilihat lewat gambar pada detik 2 dan 5 (prolog) serta 1,5 dan 5,5 (epilog) |
 | Keseimbangan level | Sopir uji memainkan 10 rit penuh pada level 1, 5, 10, 15, dan 20. Semua sampai di Bubulak. Ia menang dan tepat waktu di level 1 sampai 15, dengan sisa waktu 14 menit di level 1 sampai 0 menit di level 15. Di level 20 ia telat sekitar 2 menit dan kalah |
 | APK debug arm64 | Jadi, 204 MB, tanda tangan sah, izin hanya getar, Android 7 ke atas |

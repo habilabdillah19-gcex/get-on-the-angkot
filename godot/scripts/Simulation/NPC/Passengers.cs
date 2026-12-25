@@ -27,6 +27,8 @@ namespace Angkot3D
         /// <summary>Seconds since the horn during which somebody at a stop looks out for the angkot.</summary>
         public float called;
         public bool paid, askedToLeaveEarly;
+        /// <summary>Gives up the ride before the place where it should have ended.</summary>
+        public bool gaveUp;
         /// <summary>Where somebody wants to get off between two stops, 0 for whoever rides to a stop.</summary>
         public float dropZ;
         /// <summary>Has called "Kiri, Bang!", and has seen the place go by.</summary>
@@ -401,11 +403,12 @@ namespace Angkot3D
                 p.state = PassengerState.Seated;
                 return;
             }
-            bool here = open.id == p.destinationStopId || p.dropZ > 0f && (p.missed || Math.Abs(car.Z - p.dropZ) < NearHome) || p.askedToLeaveEarly || open.Kind == StopKind.End;
-            if (!here) return;
+            bool here = open.id == p.destinationStopId || p.dropZ > 0f && (p.missed || Math.Abs(car.Z - p.dropZ) < NearHome) || open.Kind == StopKind.End;
+            if (!here && !p.askedToLeaveEarly) return;
             p.state = PassengerState.ReadyToAlight;
             if (DoorBusy) return;
             p.state = PassengerState.Alighting;
+            p.gaveUp = !here;
             p.step = 0f;
         }
 

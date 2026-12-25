@@ -481,6 +481,7 @@ namespace Angkot3D
             StandBy(dt);
             Comfort(dt);
             if (DoorClosing && !Passengers.DoorBusy) CloseDoor();
+            Traffic.PlayerServes = DoorOpen && !DoorClosing;
             Traffic.Step(dt, Lights, Car, Signals, People, Demand.Congestion * Level.Density);
             Rivals.Step(dt, Traffic, Passengers, Car);
             People.Step(dt, Lights, Car, Traffic.Cars);
@@ -597,7 +598,7 @@ namespace Angkot3D
 
             bool blocks = standing && Traffic.PlayerBlocks;
             blockingFor = blocks ? blockingFor + dt : 0f;
-            RoadPressure = Mathx.Clamp(RoadPressure + (blocks ? 5f : stoppedInZone > 6f ? 0f : -4f) * dt, 0f, 100f);
+            RoadPressure = Mathx.Clamp(RoadPressure + (blocks ? AtStop ? 1.6f : 5f : stoppedInZone > 6f ? 0f : -4f) * dt, 0f, 100f);
             // away from a stop nobody understands why the angkot stands here
             Law.Watch(Violation.Blocking, blockingFor > Rules.blockingGraceSec + (DoorOpen && !AtStop ? 4f : 8f) && (zone == null || !zone.Boarding));
 
@@ -732,6 +733,11 @@ namespace Angkot3D
         void Pay(Passenger p)
         {
             if (p.paid) return;
+            if (p.gaveUp)
+            {
+                Say("Penumpang turun tanpa bayar", Tone.Bad, "Tidak tahan lagi, lanjut dengan angkot lain");
+                return;
+            }
             if (!Ledger.Post("FARE:" + p.id, EntryType.Fare, p.fareRp, Clock.Text, p.id)) return;
             p.paid = true;
             PassengersServed++;
@@ -794,7 +800,7 @@ namespace Angkot3D
                 nextPassenger = Passengers.NextId, passengersServed = PassengersServed, taken = Taken, rivalTaken = RivalTaken, random = rng.State, x = Car.X, z = Car.Z, heading = Car.Heading,
                 fuel = Fuel.Liters, roadPressure = RoadPressure, signalTime = Lights.Time, violations = Law.Counts, rain = Demand.Weather == Weather.Rain,
                 doorOpen = DoorOpen, engineOn = EngineOn, mustInspect = Phase == ShiftPhase.MustInspect || Phase == ShiftPhase.OnFoot || Phase == ShiftPhase.Settling || Phase == ShiftPhase.Inspecting,
-                phase = Phase.ToString(), ledger = entries.ToArray(), passengers = people.ToArray(), career = Career, trip = Trip
+                phase = Phase.ToString(), ledger = entries.ToArray(), passengers = people.ToArray(), career = Career, trip = Trip, ngetem = stoppedInZone
             };
         }
 
@@ -817,6 +823,7 @@ namespace Angkot3D
             shift.Passengers.Restore(s.passengers, s.nextPassenger);
             shift.Car.Place(s.x, s.z, s.heading);
             shift.lastZ = s.z;
+            shift.stoppedInZone = s.ngetem;
             // a save from before the countdown gets a full section
             if (shift.Trip.tripsLeft == 0 && shift.Trip.timeLeft == 0f) shift.Trip.timeLeft = rules.sectionSeconds;
             shift.FollowRain(false);

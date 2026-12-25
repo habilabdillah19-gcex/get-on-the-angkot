@@ -183,6 +183,8 @@ namespace Angkot3D.Tests
                 return toStop > 15f ? new Pt(Math.Max(-4.3f, x - 1.6f), z) : new Pt(-10.4f, car.Z + 4.2f);
             }
             if (car.X < -5.6f) return car.Z < Pumps + 5f ? new Pt(-10.4f, car.Z + 4f) : new Pt(lane, car.Z + 4f);
+            // first past a car that is parked before the place, then to the kerb
+            foreach (TrafficCar c in s.Traffic.Cars) if (!fuelStop && c.Parked && c.Z > car.Z - 4f && c.Z < stop.z) toStop = 99f;
             if (toStop > -1f && toStop < 26f && !fuelStop && roadside != null && toStop > 12f && s.Signals.State != TurnSignal.Left) s.PressSignal(TurnSignal.Left);
             if (toStop > -1f && toStop < 26f && !fuelStop) return new Pt(stop.x + 0.1f, z);
             // away from the kerb only when the lane beside is free

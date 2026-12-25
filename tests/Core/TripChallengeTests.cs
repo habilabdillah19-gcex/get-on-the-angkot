@@ -164,6 +164,77 @@ namespace Angkot3D.Tests
             Assert.That(tone, Is.EqualTo(Tone.Bad));
         }
 
+        [Test]
+        public void InATwoWayStreetDriversEaseRoundAnAngkotAtTheStop()
+        {
+            Shift s = AtStop("LOJI", 7, false);
+            s.PressSignal(TurnSignal.Left);
+            var behind = new List<TrafficCar>();
+            for (int i = 0; i < 3; i++) behind.Add(s.Traffic.Add("north_left", CarKind.Mpv, s.Traffic.Along("north_left", -2.45f, s.Car.Z - 12f - i * 9f), i == 0 ? 0f : 4f));
+            s.ToggleDoor();
+            Fixture.Run(s, 30f);
+            Assert.That(behind.All(c => c.Z > s.Car.Z), Is.True, "all three have passed");
+            Assert.That(behind.All(c => Math.Abs(c.X + 2.45f) < 0.7f), Is.True, "in their own lane");
+            Assert.That(s.Damage.Collisions, Is.Zero);
+        }
+
+        [Test]
+        public void ACarBesideTheAngkotHoldsItsLineWhenTheDoorShuts()
+        {
+            Shift s = AtStop("LOJI", 7, false);
+            s.PressSignal(TurnSignal.Left);
+            s.Car.Place(-4.15f, s.Car.Z, 0f);
+            TrafficCar beside = s.Traffic.Add("north_left", CarKind.Mpv, s.Traffic.Along("north_left", -2.45f, s.Car.Z - 12f), 4f);
+            // as the traffic on the street does in a single lane
+            beside.Keep = beside.Lateral = beside.LateralTarget = -0.2f;
+            s.ToggleDoor();
+            for (int i = 0; i < 1500 && beside.Z < s.Car.Z - 1f; i++) Fixture.Run(s, 0.02f);
+            Assert.That(beside.Z, Is.EqualTo(s.Car.Z - 1f).Within(0.5f), "beside the angkot");
+            s.ToggleDoor();
+            Fixture.Run(s, 8f);
+            Assert.That(s.Damage.Collisions, Is.Zero);
+            Assert.That(beside.Z, Is.GreaterThan(s.Car.Z + 5f), "has driven on");
+        }
+
+        [Test]
+        public void StandingAtAStopAngersTheRoadMoreSlowlyThanStandingAnywhere()
+        {
+            Shift stop = Fixture.Shift(5), road = Fixture.Shift(5);
+            Fixture.PutAt(stop, "TUGU_KUJANG");
+            road.Car.Place(Kerb, Fixture.Quiet, 0f);
+            foreach (Shift s in new[] { stop, road }) { Fixture.Run(s, 6f, new DriverInput(0f, 0f, 1f)); s.PressSignal(TurnSignal.Left); s.ToggleDoor(); Fixture.Run(s, 24f); }
+            Assert.That(stop.RoadPressure, Is.LessThan(75f));
+            Assert.That(road.RoadPressure, Is.GreaterThan(stop.RoadPressure + 15f));
+        }
+
+        [Test]
+        public void WhoeverGetsOffInAngerDoesNotPay()
+        {
+            Shift s = AtStop("KATEDRAL", 7, false);
+            s.Passengers.StartOnBoard(2);
+            Passenger angry = s.Passengers.All[0], home = s.Passengers.All[1];
+            angry.destinationStopId = "END";
+            angry.patience = 5f;
+            home.destinationStopId = "KATEDRAL";
+            home.patience = 5f;
+            int cash = s.Ledger.Cash;
+            s.ToggleDoor();
+            Fixture.Run(s, 8f);
+            Assert.That(s.Passengers.OnBoard, Is.Zero);
+            Assert.That(s.Ledger.Cash - cash, Is.EqualTo(s.Rules.fareRp), "only the one who is where they wanted to be");
+            Assert.That(s.PassengersServed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ClosingTheGameDoesNotEndTheWait()
+        {
+            Shift s = AtStop("KATEDRAL", 7, false);
+            s.ToggleDoor();
+            Fixture.Run(s, 50f);
+            Shift back = Shift.Load(Fixture.Copy(s.Save()), Fixture.Rules(), Fixture.Map(), Fixture.Stations(), Fixture.Holidays());
+            Assert.That(back.NgetemFor, Is.EqualTo(s.NgetemFor));
+        }
+
         // ---------------------------------------------------------------- countdown
 
         [Test]
