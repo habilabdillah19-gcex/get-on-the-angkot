@@ -116,7 +116,7 @@ namespace Angkot3D
                 + " shadow draws=" + RenderingServer.ViewportGetRenderInfo(view, RenderingServer.ViewportRenderInfoType.Shadow, RenderingServer.ViewportRenderInfo.DrawCallsInFrame)
                 + " tris=" + RenderingServer.ViewportGetRenderInfo(view, RenderingServer.ViewportRenderInfoType.Visible, RenderingServer.ViewportRenderInfo.PrimitivesInFrame)
                 + " video=" + Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576 + "MB cars=" + Shift.Traffic.Cars.Count + " script=" + (Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000).ToString("0.0") + "ms");
-            GetTree().Quit();
+            OS.Kill(OS.GetProcessId());                 // see Leave() in Game.cs
         }
     }
 }

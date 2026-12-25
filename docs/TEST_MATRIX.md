@@ -9,7 +9,7 @@ Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak)
 | Halaman menu | 13 halaman dilihat pada 540×1170 dan 1280×590, lima yang terpadat juga pada 720×1280 |
 | Sentuhan | Dikirim sebagai kejadian sentuh: Pengaturan, Hujan, Selesai, Mulai narik, lalu pedal gas ditahan. Angkot mencapai 30 km/jam dan pilihan tersimpan |
 | APK debug arm64 | Jadi, 204 MB, tanda tangan sah, izin hanya getar, Android 7 ke atas |
-| Emulator Android | **Belum berhasil dijalankan** di komputer uji, yang tidak punya akselerasi emulator (KVM) |
+| Emulator Android 11 (x86_64, tanpa akselerasi) | APK terpasang, layar pembuka dan menu utama 3D tampil. Terlalu lambat untuk mengukur kelancaran |
 | Uji di HP | **Belum dilakukan**. Belum ada angka fps atau RAM |
 
 | ID | Kriteria | Tes aturan | Di Godot |

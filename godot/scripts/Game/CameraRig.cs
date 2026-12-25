@@ -111,11 +111,11 @@ namespace Angkot3D
         {
             stroll += dt;
             bool upright = size.Y > size.X;
-            // upright the angkot stands above the list, sideways next to it
-            float angle = 38f + 6f * Mathf.Sin(stroll * 0.18f), far = upright ? 10.5f : 7.8f;
+            // never as far to the side as the hedge between the lanes; upright the angkot stands above the list, sideways next to it
+            float angle = 20f + 4f * Mathf.Sin(stroll * 0.18f), far = upright ? 9.5f : 9.2f;
             Transform3D car = angkot.Transform;
-            Vector3 from = car * (Space.Yaw(angle) * Space.At(0f, 1.75f, far)), at = car * Space.At(0f, 0.95f, 0f);
-            Transform = new Transform3D(Basis.LookingAt(at - from), from).TranslatedLocal(upright ? new Vector3(-0.15f, -0.95f, 0f) : new Vector3(-0.35f, 0.05f, 0f));
+            Vector3 from = car * (Space.Yaw(angle) * Space.At(0f, 1.9f, far)), at = car * Space.At(0f, upright ? -0.25f : 0.05f, 0f);
+            Transform = new Transform3D(Basis.LookingAt(at - from), from).TranslatedLocal(new Vector3(upright ? 0.3f : -0.2f, 0f, 0f));
             Fov = upright ? 46f : 34f;
             Near = 0.15f;
             outside = false;

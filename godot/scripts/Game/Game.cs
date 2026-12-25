@@ -247,11 +247,18 @@ namespace Angkot3D
         void Back()
         {
             if (running) Halt(pages.Pause);
-            else if (!pages.Return() && pages.AtHome)
-            {
-                Save();
-                GetTree().Quit();
-            }
+            else if (!pages.Return() && pages.AtHome) Leave();
+        }
+
+        /// <summary>
+        /// Android puts the game into the background, like any app at its first page. On a computer the process ends at
+        /// once: Godot 4.8 waits forever in its own clean-up after this scene was drawn, and all there is to keep is saved.
+        /// </summary>
+        void Leave()
+        {
+            Save();
+            if (Engine.HasSingleton("AndroidRuntime")) Engine.GetSingleton("AndroidRuntime").Call("getActivity").AsGodotObject().Call("moveTaskToBack", true);
+            else OS.Kill(OS.GetProcessId());
         }
 
         static float Keys(Key less, Key more) { return (Input.IsPhysicalKeyPressed(more) ? 1f : 0f) - (Input.IsPhysicalKeyPressed(less) ? 1f : 0f); }
@@ -399,6 +406,7 @@ namespace Angkot3D
         public override void _Notification(int what)
         {
             if (what == NotificationWMGoBackRequest && Shift != null) Back();
+            if (what == NotificationWMCloseRequest) Leave();
             if (what == NotificationApplicationFocusOut) router?.Reset();
             if (what != NotificationApplicationPaused || Shift == null) return;
             if (running) Halt(pages.Pause);
