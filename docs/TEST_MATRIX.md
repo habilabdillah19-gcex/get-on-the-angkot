@@ -10,9 +10,9 @@ Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak)
 | Sentuhan | Dikirim sebagai kejadian sentuh: Mulai narik di garasi, prolog mulai, ketukan melewati prolog, lalu tampilan mengemudi. Geser di garasi dan pembelian belum dicoba dengan sentuhan |
 | Ngetem, hitung mundur, penghargaan, hujan | 22 tes aturan. Dilihat lewat gambar tegak dan mendatar |
 | Prolog dan epilog | Dilihat lewat gambar pada detik 2 dan 5 (prolog) serta 1,5 dan 5,5 (epilog) |
-| Keseimbangan level | Sopir uji memainkan 10 rit penuh pada level 1, 5, 10, 15, dan 20. Semua sampai di Bubulak. Ia menang dan tepat waktu di level 1 sampai 15, dengan sisa waktu 14 menit di level 1 sampai 0 menit di level 15. Di level 20 ia telat sekitar 2 menit dan kalah |
+| Keseimbangan level | Sopir uji memainkan 10 rit penuh pada level 1, 5, 10, 15, dan 20. Semua sampai di Bubulak. Ia menang dan tepat waktu di level 1 sampai 15, dengan sisa waktu makin tipis, dari sekitar 12 menit di level 1 sampai 0 sampai 3 menit di level 15. Di level 20 ia telat sekitar 2 menit dan kalah |
 | APK debug arm64 | Jadi, 204 MB, tanda tangan sah, izin hanya getar, Android 7 ke atas |
-| Emulator Android 11 (x86_64, tanpa akselerasi), v0.8.0 | APK terpasang. Dengan sentuhan: garasi, mulai narik, dan gas sampai 14 km/jam, dengan hitung mundur berjalan. Tanpa crash. Jeda terlihat di v0.7.0, di v0.8.0 gambarnya belum sempat berganti. Ngetem dan penghargaan belum dicoba di Android. Terlalu lambat untuk mengukur kelancaran |
+| Emulator Android 11 (x86_64, tanpa akselerasi), v0.8.1 | APK terpasang. Dengan sentuhan: garasi, mulai narik, gas sampai 14 km/jam dengan hitung mundur berjalan, lalu tombol kembali menampilkan jeda. Tanpa crash. Ngetem dan penghargaan belum dicoba di Android. Terlalu lambat untuk mengukur kelancaran |
 | Uji di HP | **Belum dilakukan**. Belum ada angka fps atau RAM |
 
 | ID | Kriteria | Tes aturan | Di Godot |
