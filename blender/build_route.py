@@ -6,7 +6,7 @@ driven, x is metres to the right of the middle line. The route is far too long f
   Route_Places     public places and landmarks, one object each
   Kapten_Muslihat  station, square, cathedral and offices of that street
   Kit_*            shop houses, houses and larger blocks; props.json stretches one over every real building outline
-The Unity builder and the previews read props.json. The look of the buildings is modelled freely; position, width,
+The game and the previews read props.json. The look of the buildings is modelled freely; position, width,
 depth and distance from the street come from the map data."""
 import bisect, random
 import build_street as B

@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Angkot3D
+{
+    /// <summary>
+    /// Turns art/materials.json into materials and puts them on imported models. The Blender scripts read the same
+    /// file, so previews and game share one set of values.
+    /// </summary>
+    public sealed class Materials
+    {
+        const float MaxGlow = 9f;
+
+        public sealed class Spec
+        {
+            public string name = "", albedo = "", normal = "", roughness = "";
+            public float[] color = { 1f, 1f, 1f };
+            public float smoothness, metallic, emission, night = -1f, alpha;
+            public bool cutout, unlit, additive, nightOnly, wet;
+        }
+
+        sealed class Table { public Spec[] materials = new Spec[0]; }
+
+        /// <summary>A material whose glow follows the time of day.</summary>
+        sealed class Glow
+        {
+            public StandardMaterial3D Material;
+            public float Dusk, Night;
+            public bool Pool;
+        }
+
+        readonly Dictionary<string, StandardMaterial3D> materials = new Dictionary<string, StandardMaterial3D>();
+        readonly List<Glow> glows = new List<Glow>();
+        readonly List<StandardMaterial3D> ground = new List<StandardMaterial3D>();
+        readonly HashSet<Mesh> dressed = new HashSet<Mesh>();
+
+        public Materials()
+        {
+            foreach (Spec spec in GameData.Read<Table>("art/materials").materials) materials.Add(spec.name, Make(spec));
+        }
+
+        public StandardMaterial3D this[string name]
+        {
+            get
+            {
+                StandardMaterial3D found;
+                if (!materials.TryGetValue(name, out found)) throw new InvalidOperationException("Material '" + name + "' is not in materials.json");
+                return found;
+            }
+        }
+
+        static Texture2D Picture(string file) { return GD.Load<Texture2D>("res://art/textures/" + file); }
+
+        StandardMaterial3D Make(Spec spec)
+        {
+            // colours are linear in the table, Godot expects sRGB
+            Color tint = new Color(spec.color[0], spec.color[1], spec.color[2]).LinearToSrgb();
+            bool glass = spec.alpha > 0f;
+            tint.A = glass ? spec.alpha : 1f;
+            var m = new StandardMaterial3D { ResourceName = spec.name, AlbedoColor = tint, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
+            if (spec.albedo.Length > 0) m.AlbedoTexture = Picture(spec.albedo);
+            if (glass) m.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
+            if (spec.additive) m.BlendMode = BaseMaterial3D.BlendModeEnum.Add;
+            if (spec.cutout)
+            {
+                m.Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor;
+                m.AlphaScissorThreshold = 0.45f;
+            }
+            if (spec.cutout || spec.unlit) m.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+            if (spec.unlit)
+            {
+                m.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
+                m.DisableFog = spec.additive;
+                if (spec.nightOnly) glows.Add(new Glow { Material = m, Pool = true, Dusk = 0f, Night = tint.A });
+                return m;
+            }
+
+            m.Metallic = spec.metallic;
+            m.Roughness = 1f - spec.smoothness;
+            if (spec.roughness.Length > 0)
+            {
+                m.Roughness = 1f;
+                m.RoughnessTexture = Picture(spec.roughness);
+                m.RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Red;
+            }
+            if (spec.normal.Length > 0)
+            {
+                m.NormalEnabled = true;
+                m.NormalTexture = Picture(spec.normal);
+            }
+            if (spec.wet) ground.Add(m);
+            float night = spec.night >= 0f ? spec.night : spec.emission;
+            if (spec.emission <= 0f && night <= 0f) return m;
+            m.EmissionEnabled = true;
+            m.Emission = new Color(tint.R, tint.G, tint.B);
+            m.EmissionEnergyMultiplier = Mathf.Min(spec.emission, MaxGlow);
+            if (spec.albedo.Length > 0)
+            {
+                m.EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply;
+                m.EmissionTexture = m.AlbedoTexture;
+            }
+            if (night != spec.emission) glows.Add(new Glow { Material = m, Dusk = Mathf.Min(spec.emission, MaxGlow), Night = Mathf.Min(night, MaxGlow) });
+            return m;
+        }
+
+        /// <summary>Lit windows, signs and pools of lamp light grow with the dark.</summary>
+        public void SetNight(float n)
+        {
+            foreach (Glow g in glows)
+            {
+                float v = Mathf.Lerp(g.Dusk, g.Night, n);
+                if (!g.Pool)
+                {
+                    g.Material.EmissionEnergyMultiplier = v;
+                    continue;
+                }
+                Color c = g.Material.AlbedoColor;
+                c.A = v;
+                g.Material.AlbedoColor = c;
+            }
+        }
+
+        public void SetWet(float wet)
+        {
+            foreach (StandardMaterial3D m in ground)
+            {
+                if (!m.HasMeta("dry")) m.SetMeta("dry", m.Roughness);
+                m.Roughness = m.GetMeta("dry").AsSingle() * Mathf.Lerp(1f, 0.45f, wet);
+            }
+        }
+
+        /// <summary>Replaces every imported material by the one with the same name.</summary>
+        public void Dress(Node node)
+        {
+            if (node is MeshInstance3D part && dressed.Add(part.Mesh))
+                for (int i = 0; i < part.Mesh.GetSurfaceCount(); i++)
+                {
+                    Material imported = part.Mesh.SurfaceGetMaterial(i);
+                    if (imported == null) throw new InvalidOperationException("Empty material slot on " + part.Name);
+                    part.Mesh.SurfaceSetMaterial(i, this[imported.ResourceName]);
+                }
+            foreach (Node child in node.GetChildren()) Dress(child);
+        }
+    }
+
+    /// <summary>Makes nodes from the imported models, dressed and facing forward.</summary>
+    public sealed class Models
+    {
+        public readonly Materials Materials = new Materials();
+        readonly Dictionary<string, PackedScene> loaded = new Dictionary<string, PackedScene>();
+
+        /// <summary>A node that looks along the road, with the model inside.</summary>
+        public Node3D New(string name)
+        {
+            PackedScene scene;
+            if (!loaded.TryGetValue(name, out scene)) loaded.Add(name, scene = GD.Load<PackedScene>("res://art/models/" + name + ".fbx"));
+            var model = scene.Instantiate<Node3D>();
+            Materials.Dress(model);
+            var frame = new Node3D { Name = name };
+            // imported models look the other way
+            model.Transform = new Transform3D(new Basis(Vector3.Up, Mathf.Pi), Vector3.Zero) * model.Transform;
+            frame.AddChild(model);
+            return frame;
+        }
+
+        /// <summary>A flat picture lying on the ground, or standing across the road.</summary>
+        public MeshInstance3D Quad(Node3D parent, string name, string material, Vector3 at, float wide, float deep, bool standing = false)
+        {
+            var quad = new MeshInstance3D
+            {
+                Name = name, Position = at, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Mesh = new PlaneMesh { Size = new Vector2(wide, deep), Orientation = standing ? PlaneMesh.OrientationEnum.Z : PlaneMesh.OrientationEnum.Y },
+                MaterialOverride = Materials[material]
+            };
+            parent.AddChild(quad);
+            return quad;
+        }
+
+        public static T Find<T>(Node root, string name) where T : Node
+        {
+            // Godot cannot keep a dot in a name
+            if (root.FindChild(name.Replace('.', '_'), true, false) is T found) return found;
+            throw new InvalidOperationException("'" + name + "' not found in " + root.Name);
+        }
+
+        public static IEnumerable<MeshInstance3D> Meshes(Node root)
+        {
+            if (root is MeshInstance3D m) yield return m;
+            foreach (Node child in root.GetChildren())
+                foreach (MeshInstance3D inner in Meshes(child)) yield return inner;
+        }
+
+        /// <summary>Where a node stands inside a parent further up, also before both are in the scene.</summary>
+        public static Transform3D Within(Node3D root, Node3D node)
+        {
+            Transform3D t = Transform3D.Identity;
+            for (Node3D n = node; n != root; n = n.GetParent<Node3D>()) t = n.Transform * t;
+            return t;
+        }
+    }
+}

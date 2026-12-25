@@ -3,7 +3,7 @@ using System.IO;
 
 namespace Angkot3D.Tests
 {
-    /// <summary>Loads the shipped data files, in the Unity test runner and with plain dotnet.</summary>
+    /// <summary>Loads the shipped data files.</summary>
     static class Fixture
     {
         /// <summary>A quiet place on Jalan Pajajaran: two lanes each way, no stop, crossing or side street near.</summary>
@@ -54,13 +54,8 @@ namespace Angkot3D.Tests
             return dir ?? throw new DirectoryNotFoundException("Project root not found");
         }
 
-#if HEADLESS
         static readonly System.Text.Json.JsonSerializerOptions Options = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
         static T FromJson<T>(string text) { return System.Text.Json.JsonSerializer.Deserialize<T>(text, Options); }
         static string ToJson<T>(T value) { return System.Text.Json.JsonSerializer.Serialize(value, Options); }
-#else
-        static T FromJson<T>(string text) { return UnityEngine.JsonUtility.FromJson<T>(text); }
-        static string ToJson<T>(T value) { return UnityEngine.JsonUtility.ToJson(value); }
-#endif
     }
 }

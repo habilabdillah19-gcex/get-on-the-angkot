@@ -16,7 +16,7 @@ namespace Angkot3D
     }
 
     /// <summary>
-    /// Kinematic single track model of the angkot. Unity gives it the measured pose each physics step and
+    /// Kinematic single track model of the angkot. The game gives it the measured pose each physics step and
     /// drives the Rigidbody with the resulting speed, the headless tests integrate the pose themselves.
     /// </summary>
     public sealed class VehicleModel

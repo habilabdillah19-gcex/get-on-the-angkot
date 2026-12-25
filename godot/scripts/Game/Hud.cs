@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace Angkot3D
+{
+    /// <summary>The driving display: floating text on top, round controls below. Reads the shift, changes nothing.</summary>
+    public sealed class Hud
+    {
+        const float EventTime = 3.4f;
+        static readonly Dictionary<DriverAction, Icon> ActionIcons = new Dictionary<DriverAction, Icon>
+        {
+            { DriverAction.Door, Icon.Door }, { DriverAction.Engine, Icon.Engine }, { DriverAction.Reverse, Icon.Reverse }, { DriverAction.Inspect, Icon.Inspect },
+            { DriverAction.Refuel, Icon.Fuel }, { DriverAction.Repair, Icon.Wrench }, { DriverAction.Rescue, Icon.Fuel }, { DriverAction.FinishRit, Icon.Flag },
+            { DriverAction.DriveOn, Icon.Go }, { DriverAction.PayDamage, Icon.Pay }, { DriverAction.RefusePay, Icon.Refuse }, { DriverAction.Sorry, Icon.Sorry }
+        };
+
+        readonly HudBar[] bars = new HudBar[HudState.BarCount];
+        readonly MapPicture picture;
+        HudLayout layout;
+        TouchRouter router;
+        ShiftEvent news;
+        float newsLeft;
+
+        /// <summary>What Action1 to Action3 do right now.</summary>
+        public List<DriverAction> Actions { get; private set; } = new List<DriverAction>();
+
+        public Hud(MapPicture picture) { this.picture = picture; }
+
+        public void Use(HudLayout l, TouchRouter touches)
+        {
+            layout = l;
+            router = touches;
+        }
+
+        public void Announce(ShiftEvent e)
+        {
+            news = e;
+            newsLeft = EventTime;
+        }
+
+        /// <summary>Every picture, also when nothing is drawn yet: decides which actions can be touched.</summary>
+        public void Refresh(Shift shift, float dt)
+        {
+            newsLeft -= dt;
+            Actions = HudState.Actions(shift);
+            for (int i = 0; i < 3; i++) router.Show(Control.Action1 + i, i < Actions.Count);
+        }
+
+        public void Quiet() { newsLeft = 0f; }
+
+        static float RouteX(float share) { return 20f + 270f * Mathf.Clamp(share, 0f, 1f); }
+
+        public void Draw(Pen pen, Shift shift, CameraView view)
+        {
+            pen.EdgeShade(layout.Sideways ? 260f : 420f, true, 0.62f);
+            pen.EdgeShade(layout.Sideways ? 170f : 330f, false, 0.32f);
+            Top(pen, shift);
+            picture.Window(pen, shift, layout[Control.Map]);
+            Controls(pen, shift, view);
+            float x = layout.SpeedX;
+            pen.Text(HudState.Speed(shift), x - 30f, layout.Height - 62f, 22f, Pen.Of(HudState.SpeedTone(shift)), true, Align.Center, 60f);
+            pen.Text(shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "batas " + shift.SpeedLimit : "MESIN MATI", x - 40f, layout.Height - 34f, 8f, Pen.Ivory, false, Align.Center, 80f);
+        }
+
+        void Top(Pen pen, Shift shift)
+        {
+            pen.Text("03", 17f, 5f, 18f, Pen.Citrus, true);
+            pen.Text("BARANANGSIANG → BUBULAK", 46f, 12f, 10f, Pen.Ivory, true);
+            pen.Text(shift.Clock.Text, 17f, 31f, 14f, Pen.Amber, true);
+            pen.Text(Shift.Money(shift.Ledger.Revenue), 66f, 33f, 12f, Pen.Ivory, true);
+            MapSignal light = shift.Map.SignalAhead(shift.Car.Z, 60f);
+            if (light != null && shift.Lights.Main(light) == Light.Red) pen.Text("Hijau dalam " + shift.Lights.RedLeft(light).ToString("0") + " dtk", 150f, 36f, 9f, Pen.Red);
+
+            // line of the route with the real stops
+            float x = RouteX(shift.RouteProgress);
+            pen.Bar(new DpRect(20f, 60f, 270f, 1.5f), Pen.Fade(Pen.Ivory, 0.45f));
+            if (x > 21f) pen.Bar(new DpRect(20f, 59.5f, x - 20f, 2.5f), Pen.Citrus);
+            foreach (StopZone stop in shift.Map.stops)
+                if (stop.Boarding || stop.Kind == StopKind.Fuel) pen.Disc(RouteX(shift.Map.Progress(stop.z)), 60.7f, 2f, stop.Kind == StopKind.Fuel ? Pen.Amber : Pen.Ivory);
+            pen.Ring(x, 60.7f, 5f, Pen.Ivory, 1.2f);
+            pen.Text(HudState.Place(shift).ToUpperInvariant() + ", RIT " + shift.Rit, 17f, 67f, 8f, Pen.Citrus);
+
+            Tone tone;
+            string goal = HudState.Goal(shift, out tone);
+            bool fresh = newsLeft > 0f;
+            pen.Text(fresh ? news.Text : goal, 17f, 81f, 12f, fresh ? Pen.Of(news.Tone) : tone == Tone.Info ? Pen.Citrus : Pen.Of(tone), true);
+            pen.Text(fresh ? news.Detail : "Setoran " + HudState.Setoran(shift), 17f, 98f, 9f, Pen.Ivory);
+
+            HudState.Bars(shift, bars);
+            for (int i = 0; i < bars.Length; i++)
+            {
+                // two columns of three
+                var r = new DpRect(17f + i % 2 * 120f, 130f + i / 2 * 19f, 106f, 4f);
+                pen.Text(bars[i].Name, r.X, r.Y - 13f, 8f, Pen.Ivory, true);
+                pen.Text(bars[i].Value, r.X, r.Y - 13f, 8f, Pen.Ivory, true, Align.Right, r.W);
+                pen.Bar(r, Pen.Fade(Pen.Ivory, 0.28f));
+                // never shorter than its own rounded ends
+                if (bars[i].Share > 0f) pen.Bar(new DpRect(r.X, r.Y, Mathf.Max(r.H, r.W * bars[i].Share), r.H), Pen.Of(bars[i].Tone));
+                if (i == 1 && shift.Passengers.OnBoard > 0)
+                {
+                    Feeling mood = HudState.Mood(shift, out tone);
+                    pen.Picture(Icon.Happy + (int)mood, r.X + 52f, r.Y - 7.5f, 12f, Pen.Of(tone));
+                }
+            }
+
+            // one line on the road, the whole list is on the map page
+            if (!shift.Fuel.Low || shift.Phase != ShiftPhase.Driving) return;
+            foreach (StationOption o in shift.FuelOptions())
+                if (o.Station.Modeled) pen.Text(Station(o), 17f, 182f, 9f, o.Reachable ? Pen.Citrus : Pen.Amber);
+        }
+
+        public static string Station(StationOption o)
+        {
+            if (o.Km < 0f) return o.Station.name + ", sudah terlewat";
+            return o.Station.name + ", " + o.Km.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di seberang jalan" : o.Reachable ? "bisa dituju" : "cadangan tipis");
+        }
+
+        void Controls(Pen pen, Shift shift, CameraView view)
+        {
+            DriverInput input = router.Input;
+            bool lit = shift.Signals.Lit;
+            Bare(pen, Control.Steer, Icon.Steer, router.Held(Control.Steer), Pen.Citrus, input.Steer * 75f);
+            Bare(pen, Control.Gas, Icon.Gas, input.Gas > 0f, Pen.Citrus);
+            Bare(pen, Control.Brake, Icon.Brake, input.Brake > 0f, Pen.Red);
+            Round(pen, Control.SignalLeft, Icon.Left, "SEIN KIRI", lit && shift.Signals.State == TurnSignal.Left, Pen.Citrus);
+            Round(pen, Control.SignalRight, Icon.Right, "SEIN KANAN", lit && shift.Signals.State == TurnSignal.Right, Pen.Citrus);
+            Round(pen, Control.Horn, Icon.Horn, "KLAKSON", shift.LastHornAgo < 0.35f, Pen.Amber);
+            Round(pen, Control.Mirror, Icon.Mirror, "CEK SPION", shift.MirrorChecked, Pen.Citrus);
+            Round(pen, Control.Pause, Icon.Pause, "", router.Held(Control.Pause), Pen.Citrus);
+            Round(pen, Control.Camera, Icon.Camera, view == CameraView.Driver ? "POV" : "BELAKANG", router.Held(Control.Camera), Pen.Citrus);
+            for (int i = 0; i < Actions.Count && i < 3; i++)
+            {
+                DriverAction a = Actions[i];
+                bool on = a == DriverAction.Reverse && shift.Car.Reverse || router.Held(Control.Action1 + i);
+                Round(pen, Control.Action1 + i, a == DriverAction.Inspect && shift.CanStepOut ? Icon.Walk : ActionIcons[a], HudState.Label(a, shift).ToUpperInvariant(), on, Pen.Citrus);
+            }
+        }
+
+        /// <summary>Steering wheel and pedals: the picture itself is the control, without a circle or a caption.</summary>
+        void Bare(Pen pen, Control c, Icon icon, bool active, Color accent, float degrees = 0f)
+        {
+            DpRect r = layout[c];
+            // a pedal goes down under the foot
+            float size = r.W * (active && icon != Icon.Steer ? 0.92f : 1f);
+            // a soft dark copy underneath keeps the picture readable on a bright road
+            pen.Picture(icon, r.CenterX, r.CenterY + 0.6f, size * 1.05f, Pen.Fade(Pen.Graphite, 0.42f), degrees);
+            pen.Picture(icon, r.CenterX, r.CenterY, size, Pen.Fade(active ? accent : Pen.Ivory, active ? 1f : 0.88f), degrees);
+        }
+
+        /// <summary>Round see-through control with a thin ring.</summary>
+        void Round(Pen pen, Control control, Icon icon, string caption, bool active, Color accent)
+        {
+            DpRect r = layout[control];
+            Color c = active ? accent : Pen.Ivory;
+            pen.Disc(r.CenterX, r.CenterY, r.W / 2f, active ? Pen.Fade(c, 0.66f) : Pen.Fade(Pen.Charcoal, 0.22f));
+            pen.Ring(r.CenterX, r.CenterY, r.W / 2f, Pen.Fade(c, active ? 1f : 0.62f), 1f);
+            pen.Picture(icon, r.CenterX, r.CenterY, r.W * 0.5f, active ? Pen.Graphite : c);
+            pen.Text(caption, r.X - 20f, r.Y + r.H + 1f, 8f, Pen.Ivory, false, Align.Center, r.W + 40f);
+        }
+    }
+}

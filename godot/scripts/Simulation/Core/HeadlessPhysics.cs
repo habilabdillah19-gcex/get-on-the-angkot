@@ -3,8 +3,8 @@ using System;
 namespace Angkot3D
 {
     /// <summary>
-    /// Moves the angkot and finds contacts without Unity, for tests and balance runs. In the game the
-    /// Rigidbody and OnCollisionEnter do this job and report through the same Shift.Touch.
+    /// Moves the angkot and finds contacts with plain geometry. The game, the tests and the balance runs all use it,
+    /// so a drive on the phone follows the same rules as a drive in a test.
     /// </summary>
     public static class HeadlessPhysics
     {

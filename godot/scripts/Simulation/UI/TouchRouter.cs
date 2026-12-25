@@ -12,7 +12,7 @@ namespace Angkot3D
     public sealed class TouchRouter
     {
         /// <summary>Sideways finger travel in dp for full lock.</summary>
-        const float SteerTravel = 46f;
+        public float SteerTravel = 46f;
         readonly Dictionary<int, Control> fingers = new Dictionary<int, Control>();
         readonly Queue<Control> taps = new Queue<Control>();
         readonly HashSet<Control> hidden = new HashSet<Control>();

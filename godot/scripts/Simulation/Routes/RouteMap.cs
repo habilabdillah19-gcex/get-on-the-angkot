@@ -39,7 +39,8 @@ namespace Angkot3D
         public float[] own = new float[0], back = new float[0];
         /// <summary>How fast people drive here, 1 is normal.</summary>
         public float flow = 1f;
-        public StreetKind Kind { get { return (StreetKind)Enum.Parse(typeof(StreetKind), kind); } }
+        StreetKind? known;
+        public StreetKind Kind { get { return known ??= (StreetKind)Enum.Parse(typeof(StreetKind), kind); } }
 
         /// <summary>Lane the driver is in, 0 at the left kerb.</summary>
         public int Lane(float x)
@@ -68,7 +69,8 @@ namespace Angkot3D
         public string id = "", label = "", kind = "";
         public float x, z, halfX, halfZ, waitX, waitZ, queueX, queueZ;
 
-        public StopKind Kind { get { return (StopKind)Enum.Parse(typeof(StopKind), kind); } }
+        StopKind? known;
+        public StopKind Kind { get { return known ??= (StopKind)Enum.Parse(typeof(StopKind), kind); } }
         /// <summary>Passengers may get on or off here.</summary>
         public bool Boarding { get { return Kind == StopKind.Halte || Kind == StopKind.End; } }
         public bool Contains(float px, float pz) { return Math.Abs(px - x) <= halfX && Math.Abs(pz - z) <= halfZ; }

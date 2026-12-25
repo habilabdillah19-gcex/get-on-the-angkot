@@ -1,7 +1,7 @@
 """Writes the texture set, the sign atlas, the fonts and materials.json.
 
 Raw Poly Haven maps (CC0) are read from ANGKOT_SOURCES/tex, Manrope (OFL) from ANGKOT_SOURCES/font.
-Colours in materials.json are linear. Blender previews and the Unity project builder both read that file."""
+Colours in materials.json are linear. Blender previews and the game (Materials.cs) both read that file."""
 import json, math, os, random
 from pathlib import Path
 import numpy as np
@@ -483,11 +483,12 @@ def small_maps():
     im.save(TEX / 'ShopShelf.jpg', quality=88)
 
 
-ICONS = ['steer', 'gas', 'brake', 'horn', 'left', 'right', 'mirror', 'camera', 'pause', 'door', 'engine', 'reverse', 'inspect', 'fuel', 'wrench', 'flag', 'walk', 'sorry', 'pay', 'refuse', 'happy', 'calm', 'scared', 'angry', 'go']
+ICONS = ['steer', 'gas', 'brake', 'horn', 'left', 'right', 'mirror', 'camera', 'pause', 'door', 'engine', 'reverse', 'inspect', 'fuel', 'wrench', 'flag', 'walk', 'sorry', 'pay', 'refuse', 'happy', 'calm', 'scared', 'angry', 'go',
+         'home', 'garage', 'map', 'fleet', 'career', 'gear', 'back']
 
 
 def icons():
-    """White icons on transparent, 4 cells of 256 px in a row, row by row from the top. Order matches UiKit.Icon."""
+    """White icons on transparent, 4 cells of 256 px in a row, row by row from the top. Order matches Icon in Pen.cs."""
     S, K = 128, 8                                        # drawn on a 128 grid, saved twice as large
     sheet = Image.new('RGBA', (S * 8, S * 2 * -(-len(ICONS) // 4)), (255, 255, 255, 0))
     for n, name in enumerate(ICONS):
@@ -548,6 +549,27 @@ def icons():
             line(15, 34, 34, 94, 94), line(15, 94, 34, 34, 94)
         elif name == 'go':                               # drives on: two chevrons
             line(13, 28, 30, 60, 64, 28, 98), line(13, 66, 30, 98, 64, 66, 98)
+        elif name == 'home':
+            d.polygon(p(64, 14, 116, 62, 12, 62), fill=255), box(26, 56, 102, 110, 5), d.rectangle([54 * K, 74 * K, 74 * K, 111 * K], fill=0)
+        elif name == 'garage':                           # an angkot from the front
+            box(20, 26, 108, 100, 16), box(30, 94, 46, 114, 4), box(82, 94, 98, 114, 4), box(46, 12, 82, 24, 4)
+            d.rounded_rectangle([30 * K, 36 * K, 98 * K, 62 * K], 7 * K, fill=0)
+            for x in (36, 92):
+                d.ellipse([(x - 7) * K, 73 * K, (x + 7) * K, 87 * K], fill=0)
+        elif name == 'map':
+            line(8, 16, 30, 48, 18, 80, 30, 112, 18, 112, 98, 80, 110, 48, 98, 16, 110, 16, 30), line(7, 48, 18, 48, 98), line(7, 80, 30, 80, 110)
+        elif name == 'fleet':                            # two of them
+            box(8, 44, 76, 100, 11), box(16, 94, 28, 110, 3), box(56, 94, 68, 110, 3), d.rounded_rectangle([17 * K, 53 * K, 67 * K, 72 * K], 5 * K, fill=0)
+            d.polygon(p(48, 22, 110, 22, 120, 32, 120, 86, 84, 86, 84, 38, 74, 36, 38, 36), fill=255), box(102, 80, 114, 96, 3)
+        elif name == 'career':
+            d.polygon(p(*[v for i in range(10) for v in (64 + (56 if i % 2 == 0 else 24) * math.sin(math.pi * i / 5), 68 - (56 if i % 2 == 0 else 24) * math.cos(math.pi * i / 5))]), fill=255)
+        elif name == 'gear':
+            for i in range(8):
+                a = math.pi * i / 4
+                line(20, 64 + 30 * math.cos(a), 64 + 30 * math.sin(a), 64 + 46 * math.cos(a), 64 + 46 * math.sin(a))
+            d.ellipse([24 * K, 24 * K, 104 * K, 104 * K], fill=255), d.ellipse([46 * K, 46 * K, 82 * K, 82 * K], fill=0)
+        elif name == 'back':
+            line(14, 80, 24, 40, 64, 80, 104)
         elif name in ('happy', 'calm', 'scared', 'angry'):
             d.ellipse([10 * K, 10 * K, 118 * K, 118 * K], fill=255)
             dark = lambda x, y, rx, ry: d.ellipse([(x - rx) * K, (y - ry) * K, (x + rx) * K, (y + ry) * K], fill=0)

@@ -1,8 +1,8 @@
 """Shared helpers for every model.
 
-Models are written in the vehicle and map frame: X right, Y forward (Unity +Z), Z up, metres.
-`export` turns them half a turn, because Unity's FBX import maps Blender -Y to +Z.
-Materials come from materials.json, which the Unity project builder reads too."""
+Models are written in the vehicle and map frame: X right, Y forward (+Z in the rules), Z up, metres.
+`export` turns them half a turn, so that the front of a model looks along -Z in Godot.
+Materials come from materials.json, which the game reads too."""
 import bpy, json, math
 from pathlib import Path
 from mathutils import Matrix, Vector

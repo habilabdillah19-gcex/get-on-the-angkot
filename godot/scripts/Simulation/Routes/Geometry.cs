@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Angkot3D
 {
-    /// <summary>Point on the ground in metres. X is right, Z is forward, as in Unity.</summary>
+    /// <summary>Point on the ground in metres. X is right, Z is forward. Space.cs turns it into the axes of Godot.</summary>
     [Serializable]
     public struct Pt
     {

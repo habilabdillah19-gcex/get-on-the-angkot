@@ -1,0 +1,107 @@
+using System;
+using Godot;
+
+namespace Angkot3D
+{
+    /// <summary>Order of the cells in Icons.png.</summary>
+    public enum Icon { Steer, Gas, Brake, Horn, Left, Right, Mirror, Camera, Pause, Door, Engine, Reverse, Inspect, Fuel, Wrench, Flag, Walk, Sorry, Pay, Refuse, Happy, Calm, Scared, Angry, Go, Home, Garage, Map, Fleet, Career, Gear, Back }
+
+    public enum Align { Left, Center, Right }
+
+    /// <summary>
+    /// Draws the display and the pages. Sizes are dp from the top left corner of the safe area; everything is drawn in
+    /// real pixels, so small text stays sharp. Text floats without a panel or an outline.
+    /// </summary>
+    public sealed class Pen
+    {
+        public static readonly Color Graphite = new Color("111315"), Charcoal = new Color("242627"), Ivory = new Color("FBF7E5"), Citrus = new Color("C2EB5D"), Amber = new Color("FFD064"), Red = new Color("FF6B5D");
+
+        readonly CanvasItem on;
+        readonly Font normal = GD.Load<Font>("res://art/fonts/Manrope-SemiBold.ttf"), heavy = GD.Load<Font>("res://art/fonts/Manrope-ExtraBold.ttf");
+        readonly Texture2D icons = GD.Load<Texture2D>("res://art/ui/Icons.png");
+        readonly ImageTexture shade, side;
+        readonly StyleBoxFlat capsule = new StyleBoxFlat { CornerDetail = 12 };
+
+        /// <summary>Pixels per dp, and the corner of the safe area in pixels.</summary>
+        public float Scale = 1f;
+        public Vector2 Corner;
+
+        public Pen(CanvasItem on)
+        {
+            this.on = on;
+            var image = Image.CreateEmpty(1, 64, false, Image.Format.Rgba8);
+            for (int y = 0; y < 64; y++) image.SetPixel(0, y, new Color(1f, 1f, 1f, Space.Smooth(1f - y / 63f)));
+            shade = ImageTexture.CreateFromImage(image);
+            image.Rotate90(ClockDirection.Counterclockwise);
+            side = ImageTexture.CreateFromImage(image);
+        }
+
+        public static Color Of(Tone tone) { return tone == Tone.Good ? Citrus : tone == Tone.Warn ? Amber : tone == Tone.Bad ? Red : Ivory; }
+        public static Color Fade(Color c, float a) { return new Color(c.R, c.G, c.B, a); }
+
+        public Vector2 At(float x, float y) { return Corner + new Vector2(x, y) * Scale; }
+        Rect2 Box(DpRect r) { return new Rect2(At(r.X, r.Y), new Vector2(r.W, r.H) * Scale); }
+
+        public void Text(string text, float x, float top, float size, Color color, bool bold = false, Align align = Align.Left, float width = 0f)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            Font font = bold ? heavy : normal;
+            int pixels = Mathf.Max(1, Mathf.RoundToInt(size * Scale));
+            Vector2 at = At(x, top);
+            if (align != Align.Left) at.X += (width * Scale - font.GetStringSize(text, HorizontalAlignment.Left, -1f, pixels).X) * (align == Align.Center ? 0.5f : 1f);
+            on.DrawString(font, (at + new Vector2(0f, font.GetAscent(pixels))).Round(), text, HorizontalAlignment.Left, -1f, pixels, color);
+        }
+
+        /// <summary>Text that goes on below when it is too wide. Tells how high it became.</summary>
+        public float Paragraph(string text, float x, float top, float size, Color color, float width)
+        {
+            int pixels = Mathf.RoundToInt(size * Scale);
+            on.DrawMultilineString(normal, (At(x, top) + new Vector2(0f, normal.GetAscent(pixels))).Round(), text, HorizontalAlignment.Left, width * Scale, pixels, -1, color);
+            return normal.GetMultilineStringSize(text, HorizontalAlignment.Left, width * Scale, pixels).Y / Scale;
+        }
+
+        public void Bar(DpRect r, Color color)
+        {
+            Rect2 box = Box(r);
+            capsule.BgColor = color;
+            capsule.SetCornerRadiusAll(Mathf.CeilToInt(Mathf.Min(box.Size.X, box.Size.Y) / 2f));
+            on.DrawStyleBox(capsule, box);
+        }
+
+        public void Disc(float x, float y, float radius, Color color) { on.DrawCircle(At(x, y), radius * Scale, color, true, -1f, true); }
+        public void Ring(float x, float y, float radius, Color color, float width) { on.DrawArc(At(x, y), (radius - width / 2f) * Scale, 0f, Mathf.Tau, 72, color, width * Scale, true); }
+
+        public void Picture(Icon icon, float x, float y, float size, Color color, float degrees = 0f)
+        {
+            float cell = icons.GetWidth() / 4f, s = size * Scale;
+            on.DrawSetTransform(At(x, y), Mathf.DegToRad(degrees));
+            on.DrawTextureRectRegion(icons, new Rect2(-s / 2f, -s / 2f, s, s), new Rect2((int)icon % 4 * cell, (int)icon / 4 * cell, cell, cell), color);
+            on.DrawSetTransform(Vector2.Zero);
+        }
+
+        public void Polygon(Vector2[] dp, Color color)
+        {
+            var points = Array.ConvertAll(dp, p => At(p.X, p.Y));
+            on.DrawColoredPolygon(points, color);
+        }
+
+        public void Line(Vector2[] dp, Color color, float width)
+        {
+            if (dp.Length > 1) on.DrawPolyline(Array.ConvertAll(dp, p => At(p.X, p.Y)), color, width * Scale, true);
+        }
+
+        /// <summary>Soft darkening toward one edge of the whole screen. Keeps text readable without a card.</summary>
+        public void EdgeShade(float height, bool top, float alpha)
+        {
+            Vector2 screen = on.GetViewportRect().Size;
+            float h = height * Scale + (top ? Corner.Y : 0f);
+            // a negative height turns the picture upside down
+            on.DrawTextureRect(shade, top ? new Rect2(0f, 0f, screen.X, h) : new Rect2(0f, screen.Y - h, screen.X, -h), false, new Color(Graphite.R * 0.6f, Graphite.G * 0.6f, Graphite.B * 0.8f, alpha));
+        }
+
+        /// <summary>The same from the left edge, behind the list of the menu.</summary>
+        public void SideShade(float width, float alpha) { on.DrawTextureRect(side, new Rect2(0f, 0f, Corner.X + width * Scale, on.GetViewportRect().Size.Y), false, Fade(Graphite, alpha)); }
+
+        public void Veil(float alpha) { on.DrawRect(on.GetViewportRect(), Fade(Graphite, alpha)); }
+    }
+}

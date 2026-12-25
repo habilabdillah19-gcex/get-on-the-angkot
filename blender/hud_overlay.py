@@ -1,4 +1,4 @@
-"""Parts of the driving display for pictures made without Unity: text, round controls and the small map.
+"""Parts of the driving display for pictures made outside the game: text, round controls and the small map.
 
 Looks follow UiKit.cs and MapView.cs. tools/Showcase/reel.py puts them in place."""
 import json, sys
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'godot'
 MAP = json.loads((RES / 'data/route_map.json').read_text())
 IVORY, CITRUS, AMBER, RED, CHARCOAL = '#FBF7E5', '#C2EB5D', '#FFD064', '#FF6B5D', '#242627'
-ICONS = 'Steer Gas Brake Horn Left Right Mirror Camera Pause Door Engine Reverse Inspect Fuel Wrench Flag Walk Sorry Pay Refuse Happy Calm Scared Angry Go'.split()
+ICONS = 'Steer Gas Brake Horn Left Right Mirror Camera Pause Door Engine Reverse Inspect Fuel Wrench Flag Walk Sorry Pay Refuse Happy Calm Scared Angry Go Home Garage Map Fleet Career Gear Back'.split()
 K, H = 3, 640
 sheet = Image.open(RES / 'art/ui/Icons.png').convert('RGBA')
 

@@ -89,7 +89,7 @@ sealed class Thumbs
     }
 }
 
-/// <summary>The numbers of CameraRig.cs without Unity: glide between the views, lean, nod, glance and bump.</summary>
+/// <summary>The numbers of CameraRig.cs outside the game: glide between the views, lean, nod, glance and bump.</summary>
 sealed class Rig
 {
     public bool Rear;

@@ -47,7 +47,7 @@ class Stage:
         clear()
         common.NIGHT = night
         self.night = night
-        self.turn = empty('Unity frame')
+        self.turn = empty('Game frame')
         self.turn.rotation_euler.z = math.pi             # undoes the half turn of `export`
         self.lib = {}
         sc = self.sc = bpy.context.scene
@@ -207,7 +207,7 @@ def person(st, who, pose, M=None, parent=None, walk=None):
             elif pose != 'Basis':
                 k[pose].value = 1
     if M is not None:
-        # seat anchors carry the half turn of the export, as in Unity
+        # seat anchors carry the half turn of the export, as in the game
         h.parent = parent
         x = M.to_3x3() @ Vector((0, -1, 0))
         yaw = math.atan2(-x.x, x.y)

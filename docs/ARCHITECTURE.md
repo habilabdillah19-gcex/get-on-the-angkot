@@ -2,18 +2,24 @@
 
 ## Satu sumber data
 
-`Simulation` memegang semua keadaan: posisi, bensin, penumpang, uang, kerusakan, lampu, dan pelanggaran. Folder ini tidak memakai Unity, jadi aturan yang sama diuji dengan `dotnet test` dan dijalankan di HP.
+`Simulation` memegang semua keadaan: posisi, bensin, penumpang, uang, kerusakan, lampu, dan pelanggaran. Folder ini tidak memakai Godot, jadi aturan yang sama diuji dengan `dotnet test` dan dijalankan di HP.
 
-Urutan satu langkah fisika (`ShiftController.FixedUpdate`, 50 kali per detik):
+`Game.cs` menghubungkan aturan dengan layar:
 
-1. `PlayerAngkot.Measure` membaca posisi dan kecepatan dari Rigidbody.
-2. `Shift.Step` memproses setir, pedal, lalu lintas, penumpang, bensin, dan aturan.
-3. `PlayerAngkot.Command` memberi kecepatan baru ke Rigidbody.
-4. Benturan dari PhysX masuk lewat `Shift.Touch`. Satu kontak hanya dihitung sekali.
+1. 50 kali per detik, `HeadlessPhysics.Step` memproses setir, pedal, lalu lintas, penumpang, bensin, aturan, dan benturan. Tidak ada mesin fisika lain, jadi permainan di HP sama dengan permainan di tes.
+2. Setiap gambar, `AngkotView`, `TrafficView`, `PeopleView`, `Street`, dan `Atmosphere` membaca keadaan itu dan menghaluskan gerakannya di antara dua langkah.
+3. `Hud` dan `Pages` menggambar angka dari `Shift`. Tidak ada angka hiasan.
 
-HUD, peta kecil, dan model hanya membaca `Shift`. Tidak ada angka hiasan.
+| Berkas di `scripts/Game` | Tugas |
+|---|---|
+| `Space.cs` | Mengubah meter aturan (Z ke depan) menjadi sumbu Godot (-Z ke depan) |
+| `Street.cs` | Jalan per potongan 100 m di sekitar angkot. Gedung digabung per material di luar jalur utama |
+| `Atmosphere.cs`, `sky.gdshader` | Senja ke malam, hujan, lampu jalan dan toko terdekat |
+| `CameraRig.cs` | Kamera sopir, belakang, menengok, cek spion, turun dari angkot, dan menu |
+| `Pages.cs`, `Menu.cs` | Halaman jeda, peta, hasil, menu utama, dan Pengaturan |
+| `Preview.cs` | Gambar uji di komputer. Tidak ikut ke APK |
 
-## Dari peta asli ke Unity
+## Dari peta asli ke game
 
 `tools/map/extract_route.py` mengambil jalur trayek 03 dari data OpenStreetMap (lewat Overture Maps) ke `route_03.json`: garis jalan, simpang, zebra cross, lampu lalu lintas, jembatan, dan gedung. `tools/map/make_route_map.py` meluruskannya menjadi `route_map.json`, lalu `blender/build_route.py` membuat pemandangannya.
 
@@ -25,8 +31,8 @@ HUD, peta kecil, dan model hanya membaca `Shift`. Tidak ada angka hiasan.
 | Lampu lalu lintas | Hanya dua yang tercatat di OpenStreetMap di jalur ini: Juanda dan Gunung Batu |
 | Gedung | Letak, lebar, dan jumlah lantai mengikuti data bila ada. Tampilan dimodelkan bebas, bank, mal, dan toko tanpa merek |
 | Buatan permainan | Lebar lajur, sebagian halte, bengkel, dan zona larangan |
-| Arah tangan | Blender tangan kanan dan Unity tangan kiri. `blender/common.py` memutar setiap node setengah putaran sebelum ekspor FBX, sehingga depan model menjadi +Z |
-| Yang tampil | `StreetChunks` hanya menyalakan 160 m di belakang sampai 340 m di depan angkot |
+| Arah tangan | Blender dan Godot sama-sama tangan kanan. `blender/common.py` memutar setiap node setengah putaran sebelum ekspor FBX, sehingga depan model menghadap -Z |
+| Yang tampil | `Street` hanya memuat 160 m di belakang sampai 340 m di depan angkot |
 
 ### Pilihan trayek
 
@@ -45,15 +51,15 @@ Jalan, tembok tabrakan, halte, lampu, jalur kendaraan, dan peta kecil semuanya d
 
 `Encounter` menyimpan lawan benturan, rute jalan kaki sopir, dan tempat kamera yang tidak terhalang kendaraan. Pilihan pemain dan akibatnya ada di `ShiftEncounter.cs`.
 
-## Scene dan prefab
+## Beban gambar
 
-`ProjectBuilder` membuat scene, prefab, material URP, pengaturan Forward+, dan efek gambar dari FBX dan JSON. Scene yang sudah ada tidak pernah ditimpa, kecuali lewat menu **Rebuild**.
+Mutu Hemat mematikan bayangan, spion, dan penghalus tepi. Semua mutu menggambar jalan dengan jumlah piksel terbatas (640, 860, atau 1080 piksel pada sisi pendek), sedangkan tulisan selalu tajam. Satu gambar berisi sekitar 600 panggilan gambar dan 0,6 juta segitiga.
 
 ## Audit AngkotState.cs dari v0.2.1
 
 | Temuan | Penyelesaian di v0.3.0 |
 |---|---|
-| Tidak terhubung ke fisika, tampilan, simpanan, NPC, dan UI | Diganti `Shift` dengan bagian terpisah, terhubung lewat `ShiftController` |
+| Tidak terhubung ke fisika, tampilan, simpanan, NPC, dan UI | Diganti `Shift` dengan bagian terpisah, terhubung lewat `Game.cs` |
 | Angka tidak wajar (NaN, tak hingga) bisa masuk | `DriverInput`, `Contact`, dan `FuelTank` menolaknya |
 | `stopId` dipercaya dari pemanggil | Halte ditentukan dari posisi angkot di peta |
 | Pembayaran bisa terulang | `Ledger` menolak id transaksi yang sama |
@@ -69,7 +75,7 @@ Jalan, tembok tabrakan, halte, lampu, jalur kendaraan, dan peta kecil semuanya d
 
 Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ada nominal denda.
 
-## Pictures and film without Unity
+## Pictures and film in Blender
 
 `tools/Showcase` plays a trip with the real rules, two thumbs on the game's own `TouchRouter`, and logs it. Blender renders the logged moment and the display is drawn from the same log. These are renders, not recordings of the app.
 

@@ -3,6 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Angkot3D</RootNamespace>
+    <!-- the rules run 50 times a second, also in a debug APK -->
+    <Optimize>true</Optimize>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 </Project>

@@ -21,7 +21,7 @@ namespace Angkot3D
     }
 
     /// <summary>
-    /// The whole game state and its rules, without Unity. The scene only sends input and contacts in and
+    /// The whole game state and its rules, without the engine. The scene only sends input and contacts in and
     /// draws what is in here, so tests and the game run exactly the same logic.
     /// </summary>
     public sealed partial class Shift
@@ -610,7 +610,7 @@ namespace Angkot3D
         /// <summary>Whether the driver just changed lanes without signalling or without room.</summary>
         public bool UnsafeManoeuvre { get { return time < unsafeUntil; } }
 
-        /// <summary>Physical contact, reported by Unity physics or by the headless solver.</summary>
+        /// <summary>Physical contact, reported by HeadlessPhysics.</summary>
         public void Touch(Contact contact)
         {
             if (Phase == ShiftPhase.Incident || Phase == ShiftPhase.Towed) return;

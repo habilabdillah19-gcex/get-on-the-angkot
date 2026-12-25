@@ -1,5 +1,15 @@
 # Perubahan
 
+## 0.6.0 (25 Desember 2026)
+
+- Pindah dari Unity ke Godot 4.8 dengan C#. Tidak ada lisensi berbayar, akun, atau secret GitHub yang diperlukan. Aturan game tetap sama.
+- APK debug pertama, dibuat dengan Godot dan di GitHub Actions.
+- Menu utama dengan angkot 3D di halte: Beranda, Garasi, Trayek, Keuangan, Armada, Karier, dan Pengaturan.
+- Halaman Pengaturan: mutu gambar, cuaca, posisi layar, tangan kanan atau kidal, kepekaan setir, cara menengok, goyangan, getaran, mulai dari awal, kebijakan privasi, tentang, serta kredit dan lisensi.
+- Hujan mengubah langit, cahaya, kabut, dan aspal basah.
+- Spion menampilkan jalan di belakang.
+- Ikon aplikasi.
+
 ## 0.5.0 (25 Desember 2026)
 
 - Menengok kiri dan kanan di kamera sopir: geser jari di bagian layar yang kosong, atau miringkan HP bila dipilih di halaman jeda. Kepala kembali ke depan sendiri.

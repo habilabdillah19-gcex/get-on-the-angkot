@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT: 4.8-stable
+
+jobs:
+  rules:
+    name: Game rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tools/CoreTests -c Release --nologo
+
+  android:
+    name: Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Godot and its Android templates
+        run: |
+          cd "$RUNNER_TEMP"
+          from=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSLO --retry 5 $from/Godot_v${GODOT}_mono_linux_x86_64.zip
+          curl -fsSLO --retry 5 $from/Godot_v${GODOT}_mono_export_templates.tpz
+          curl -fsSL --retry 5 $from/SHA512-SUMS.txt | grep -E "_mono_linux_x86_64.zip$|_mono_export_templates.tpz$" | sha512sum -c
+          unzip -q Godot_v${GODOT}_mono_linux_x86_64.zip
+          to="$HOME/.local/share/godot/export_templates/${GODOT/-/.}.mono"
+          mkdir -p "$to"
+          unzip -qj Godot_v${GODOT}_mono_export_templates.tpz 'templates/android_*' templates/version.txt -d "$to"
+          rm ./*.zip ./*.tpz
+          echo "GODOT_BIN=$(ls "$PWD"/Godot_v*/Godot_v*.x86_64)" >> "$GITHUB_ENV"
+      - name: Android build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36" > /dev/null
+      - name: Keep the debug key, so that a new build installs over the last one
+        uses: actions/cache@v6
+        with:
+          path: ~/.config/godot/debug.keystore
+          key: debug-key
+      - name: Editor settings
+        run: |
+          set="$HOME/.config/godot"
+          mkdir -p "$set"
+          [ -f "$set/debug.keystore" ] || keytool -genkeypair -keystore "$set/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$set/editor_settings-4.8.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$set/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - run: dotnet build godot --nologo
+      - name: Import the models and textures
+        run: timeout 1200 "$GODOT_BIN" --headless --path godot --import
+      - name: Export
+        run: |
+          mkdir -p build
+          timeout 900 "$GODOT_BIN" --headless --path godot --export-debug Android ../build/Get-On-The-Angkot-debug.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose build/Get-On-The-Angkot-debug.apk
+          ls -l build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Get-On-The-Angkot-debug-apk-${{ github.run_number }}
+          path: build/*.apk
+          if-no-files-found: error
+          compression-level: 0

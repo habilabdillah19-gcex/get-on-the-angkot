@@ -1,4 +1,4 @@
-"""Dusk and night skies from Poly Haven belfast_sunset_puresky (CC0). Unity layout: forward (+Z) at u = 0.25."""
+"""Dusk and night skies from Poly Haven belfast_sunset_puresky (CC0). forward (+Z) at u = 0.25."""
 import bpy, os
 import numpy as np
 from pathlib import Path
@@ -38,8 +38,5 @@ for name, q in (('SkyDusk', dusk), ('SkyNight', night)):
     o = bpy.data.images.new(name, w, h, float_buffer=True, is_data=True)     # otherwise the values are saved with a gamma curve
     o.pixels.foreach_set(np.concatenate([q, np.ones((h, w, 1))], 2).astype('f').ravel())
     o.file_format, o.filepath_raw = 'HDR', str(TEX / (name + '.hdr'))
-    o.save()
-    o.scale(512, 256)
-    o.filepath_raw = str(TEX / (name + 'Reflection.hdr'))
     o.save()
 print('sun column', sun, 'of', w)
