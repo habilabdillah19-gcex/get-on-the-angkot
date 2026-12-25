@@ -62,12 +62,18 @@ namespace Angkot3D
         public Pt[] points = new Pt[0];
     }
 
-    public enum StopKind { Halte, Workshop, Restricted, Fuel, End }
+    public enum StopKind { Halte, Workshop, Restricted, Fuel, End,
+        /// <summary>No stop at all: the kerb where the driver opens the door.</summary>
+        Roadside }
 
     [Serializable] public sealed class StopZone
     {
         public string id = "", label = "", kind = "";
         public float x, z, halfX, halfZ, waitX, waitZ, queueX, queueZ;
+
+        /// <summary>Id of a place that is not a stop.</summary>
+        public const string Anywhere = "JALAN";
+        public static readonly StopZone Kerb = new StopZone { id = Anywhere, label = "Pinggir jalan", kind = "Roadside" };
 
         StopKind? known;
         public StopKind Kind { get { return known ??= (StopKind)Enum.Parse(typeof(StopKind), kind); } }

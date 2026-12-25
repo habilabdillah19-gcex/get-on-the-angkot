@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Angkot3D
 {
-    public enum Violation { RedLight, RestrictedStop, Ngetem, HornSpam, LaneChangeWithoutSignal, WrongSide, OffRoute, Blocking, Speeding, HitAndRun }
+    public enum Violation { RedLight, RestrictedStop, Ngetem, HornSpam, LaneChangeWithoutSignal, WrongSide, OffRoute, Blocking, Speeding, HitAndRun, RoadsideStop }
     public enum Authority { None, Dishub, Polisi, SatpolPp }
 
     public sealed class RuleInfo
@@ -42,6 +42,7 @@ namespace Angkot3D
             new RuleInfo(Violation.Blocking, Authority.None, 2, "Menghalangi lajur", "Kendaraan di belakang tertahan", ""),
             new RuleInfo(Violation.Speeding, Authority.Polisi, 4, "Terlalu kencang", "Batas 50 km/jam, dekat sekolah 30 km/jam", "UU 22/2009 Pasal 106 ayat (4), Permenhub PM 111/2015"),
             new RuleInfo(Violation.HitAndRun, Authority.Polisi, 20, "Anda kabur setelah menabrak", "Pengemudi wajib berhenti dan menolong", "UU 22/2009 Pasal 231 ayat (1)"),
+            new RuleInfo(Violation.RoadsideStop, Authority.Dishub, 3, "Berhenti sembarangan", "Halte, simpang, atau zebra cross sudah dekat", "UU 22/2009 Pasal 126 huruf a"),
         };
 
         readonly Dictionary<Violation, float> active = new Dictionary<Violation, float>();

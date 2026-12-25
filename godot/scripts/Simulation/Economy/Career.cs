@@ -10,6 +10,11 @@ namespace Angkot3D
     {
         public bool owned, brakes, engine, seats;
         public int fleet;
+        /// <summary>Step of the competition with the other drivers, 1 to 20. Rises when a trip is won.</summary>
+        public int level = 1;
+        /// <summary>Trips won against the other drivers, and the highest level is done.</summary>
+        public int wins;
+        public bool champion;
 
         public string Title { get { return fleet > 0 ? "Juragan, " + (fleet + 1) + " angkot" : owned ? "Angkot sendiri" : "Angkot sewa"; } }
         /// <summary>Rent owed to the owner per day. None once the angkot is the player's own.</summary>

@@ -5,166 +5,263 @@ using Godot;
 namespace Angkot3D
 {
     /// <summary>
-    /// The main menu over the angkot at its stop: garage, route, money, fleet, career and settings. Everything shown is
-    /// a number of the running game, and every button does something.
+    /// The garage: one page with the angkot in the light and seven words around it, and the settings over its dashboard.
+    /// Everything shown is a number of the running game, and every word does something.
     /// </summary>
     public sealed partial class Pages
     {
-        readonly struct Entry
-        {
-            public readonly string Name;
-            public readonly Icon Icon;
-            public readonly Action Page;
-            public Entry(string name, Icon icon, Action page) { Name = name; Icon = icon; Page = page; }
-        }
+        static readonly string[] Words = { "Angkot", "Mesin", "Rem", "Jok", "Trayek", "Uang", "Karier" };
+        /// <summary>Which word of the garage is chosen, and how far the row of words has slid.</summary>
+        int word;
+        float slid, meter, startX, startY, lastX;
+        bool turning, swiping;
 
-        Entry[] entries;
-        Entry[] Entries
-        {
-            get
-            {
-                return entries ??= new[]
-                {
-                    new Entry("Beranda", Icon.Home, DrawHome), new Entry("Garasi", Icon.Garage, DrawGarage), new Entry("Trayek", Icon.Map, DrawMap), new Entry("Keuangan", Icon.Pay, DrawMoney),
-                    new Entry("Armada", Icon.Fleet, DrawFleet), new Entry("Karier", Icon.Career, DrawCareer), new Entry("Pengaturan", Icon.Gear, DrawSettings)
-                };
-            }
-        }
+        /// <summary>What the camera in the garage looks at.</summary>
+        public Spot Spot { get { return open.Count > 1 && open[1] == DrawSettings ? Spot.Cockpit : (Spot)word; } }
+        /// <summary>Degrees the finger has turned the angkot since the last picture.</summary>
+        public float Turn;
+        /// <summary>Tells where a point of the angkot is on the screen, in pixels.</summary>
+        public Func<Vector3, Vector2> Project = p => Vector2.Zero;
+        /// <summary>A setting was tried: the cockpit behind the page shows what it does.</summary>
+        public Action<string> Tried = delegate { };
 
-        /// <summary>The menu was opened, so the camera shows the angkot from outside.</summary>
-        public bool AtHome { get { return open.Count > 0 && open[0] == DrawHome; } }
+        /// <summary>The garage is open, so the camera stands there and not on the road.</summary>
+        public bool AtHome { get { return open.Count > 0 && open[0] == DrawGarage; } }
         bool AtPhase { get { return open.Count == 1 && open[0] == DrawPhase; } }
 
         public void Home()
         {
             Close();
-            Show(DrawHome);
+            word = 0;
+            Show(DrawGarage);
+        }
+
+        void Choose(int next)
+        {
+            word = Mathf.Clamp(next, 0, Words.Length - 1);
+            meter = 0f;
         }
 
 #if TOOLS
-        /// <summary>For checks of the picture: the pages of the menu, then those behind the settings and the ones of a trip.</summary>
+        /// <summary>For checks of the picture: the words of the garage, the settings and what lies behind them, and the pages of a trip.</summary>
         public void Jump(int entry)
         {
             Home();
-            var more = new Action[] { DrawRestart, DrawPrivacy, DrawAbout, DrawCredits, DrawPause, DrawFuel, DrawEngineLicense };
-            if (entry >= Entries.Length) Show(more[entry - Entries.Length]);
-            else if (entry > 0) Show(Entries[entry].Page);
+            var more = new Action[] { DrawSettings, DrawRestart, DrawPrivacy, DrawAbout, DrawCredits, DrawPause, DrawFuel, DrawEngineLicense, DrawMap };
+            if (entry >= Words.Length) Show(more[entry - Words.Length]);
+            else Choose(entry);
+            slid = word;
+            meter = 1f;
         }
 #endif
 
-        void DrawHome()
-        {
-            Shift s = source();
-            pen.SideShade(sideways ? 330f : 300f, 0.85f);
-            pen.EdgeShade(sideways ? 120f : 190f, true, 0.6f);
-            pen.EdgeShade(sideways ? 130f : 260f, false, 0.7f);
-            float x = 20f, top = sideways ? 14f : 24f;
-            pen.Text("Get On The Angkot", x, top, 20f, Pen.Ivory, true);
-            pen.Text("Trayek 03, Baranangsiang ke Bubulak", x, top + 26f, 10f, Pen.Citrus);
-
-            // what today looks like
-            float right = sideways ? layout.Across - 20f - Wide : x, y0 = sideways ? 200f : 78f;
-            pen.Text(Shift.Money(s.Ledger.Cash), right, y0, 18f, Pen.Amber, true);
-            pen.Text("Hari ke-" + s.Day + ", " + s.Clock.DayName + " " + s.Clock.Text + ", " + (s.Demand.Weather == Weather.Rain ? "hujan" : "cerah"), right, y0 + 25f, 10f, Pen.Ivory);
-            float w = sideways ? Wide : 150f, y1 = y0 + 54f;
-            Level("Kondisi", s.Damage.Condition + "%", s.Damage.Condition / 100f, s.Damage.Condition < 60 ? Pen.Red : Pen.Citrus, right, y1, sideways ? w / 2f - 8f : w);
-            Level("Bensin", Shift.Liters(s.Fuel.Liters), s.Fuel.Liters / s.Rules.tankCapacityL, s.Fuel.Low ? Pen.Amber : Pen.Citrus, sideways ? right + w / 2f + 8f : right + 168f, y1, sideways ? w / 2f - 8f : w);
-
-            float step = sideways ? 40f : 46f, list = sideways ? 62f : height - 100f - Entries.Length * step;
-            for (int i = 0; i < Entries.Length; i++)
-            {
-                Entry e = Entries[i];
-                float line = list + i * step;
-                bool here = i == 0;
-                Color c = here ? Pen.Citrus : Pen.Ivory;
-                if (here) pen.Bar(new DpRect(8f, line + step / 2f - 11f, 3f, 22f), Pen.Citrus);
-                pen.Picture(e.Icon, 32f, line + step / 2f, 20f, c);
-                pen.Text(e.Name, 54f, line + step / 2f - 9.5f, 14f, c, true);
-                if (!here) pressable.Add(new Button(new DpRect(0f, line, 200f, step), () => Show(e.Page)));
-            }
-            bool fresh = s.Ledger.Entries.Count == 0 && s.Car.Z <= s.Map.startZ + 1f;
-            Pill(fresh ? "Mulai narik" : "Lanjutkan narik", new DpRect(sideways ? right : 28f, height - (sideways ? 66f : 80f), Wide, 50f), () => Leave(Resume), true);
-        }
-
-        /// <summary>A name, a figure and a bar below them.</summary>
-        void Level(string name, string value, float share, Color color, float x, float top, float wide)
-        {
-            pen.Text(name, x, top, 9f, Pen.Ivory);
-            pen.Text(value, x, top, 9f, Pen.Ivory, true, Align.Right, wide);
-            pen.Bar(new DpRect(x, top + 15f, wide, 4f), Pen.Fade(Pen.Ivory, 0.28f));
-            pen.Bar(new DpRect(x, top + 15f, Mathf.Max(4f, wide * Mathf.Clamp(share, 0f, 1f)), 4f), color);
-        }
-
-        void Meter(string name, string value, float share, Color color)
-        {
-            Level(name, value, share, color, side, y, Wide);
-            y += 32f;
-        }
-
-        /// <summary>Something to buy. Says what is missing instead of doing nothing.</summary>
-        void Offer(string name, Upgrade item)
-        {
-            Shift s = source();
-            int price = Career.Price(item, s.Rules), missing = price - s.Ledger.Cash;
-            bool has = s.Career.Has(item), locked = item == Upgrade.FleetAngkot && !s.Career.owned;
-            pen.Text(name, side, y, 11f, Pen.Ivory, true);
-            pen.Text(has ? "Terpasang" : Shift.Money(price), side, y, 11f, has ? Pen.Citrus : Pen.Amber, true, Align.Right, Wide);
-            string note = has ? "" : locked ? "Beli angkot sendiri dulu" : missing > 0 ? "Uang kurang " + Shift.Money(missing) : "";
-            if (note.Length > 0) pen.Text(note, side, y + 17f, 9f, Pen.Fade(Pen.Ivory, 0.7f));
-            else if (!has)
-            {
-                Pill("Beli", new DpRect(side + Wide - 88f, y + 18f, 88f, 34f), () => s.Buy(item));
-                y += 18f;
-            }
-            y += sideways ? 38f : 44f;
-        }
-
+        /// <summary>Everything about the angkot on one page: it stands in the light, the words float around it.</summary>
         void DrawGarage()
         {
             Shift s = source();
-            Begin("Garasi", s.Career.Title + ", uang " + Shift.Money(s.Ledger.Cash));
-            Meter("Kondisi", s.Damage.Condition + "%", s.Damage.Condition / 100f, s.Damage.Condition < 60 ? Pen.Red : Pen.Citrus);
-            Meter("Bensin", Shift.Liters(s.Fuel.Liters) + " dari " + Shift.Liters(s.Rules.tankCapacityL), s.Fuel.Liters / s.Rules.tankCapacityL, s.Fuel.Low ? Pen.Amber : Pen.Citrus);
-            y += 6f;
-            Offer("Rem lebih pakem", Upgrade.Brakes);
-            Offer("Servis mesin, lebih irit", Upgrade.Engine);
-            Offer("Jok lebih nyaman", Upgrade.Seats);
-            Line(s.Damage.RepairEstimate > 0 ? "Perbaikan ditaksir " + Shift.Money(s.Damage.RepairEstimate) + ", dikerjakan di bengkel pada trayek." : "Bengkel dan SPBU ada di trayek, lihat halaman Trayek.", 9f, Pen.Fade(Pen.Ivory, 0.8f), 26f);
-            Press(0, "Kembali", () => Return(), true);
-        }
-
-        void DrawFleet()
-        {
-            Shift s = source();
-            Begin("Armada", s.Career.Title + ", uang " + Shift.Money(s.Ledger.Cash));
-            Row("Angkot yang Anda bawa", s.Career.owned ? "milik sendiri" : "sewa", Pen.Ivory);
-            Row("Angkot yang disewakan", s.Career.fleet + "", Pen.Ivory);
-            Row("Setoran masuk per hari", Shift.Money(s.Career.fleet * s.Rules.setoranTargetRp), s.Career.fleet > 0 ? Pen.Citrus : Pen.Ivory);
-            Row("Setoran keluar per hari", Shift.Money(s.Career.DailyRent(s.Rules)), s.Career.owned ? Pen.Citrus : Pen.Amber);
-            y += 12f;
-            Offer("Beli angkot sendiri", Upgrade.OwnAngkot);
-            Offer("Tambah satu angkot", Upgrade.FleetAngkot);
-            Press(0, "Kembali", () => Return(), true);
-        }
-
-        void DrawMoney()
-        {
-            Shift s = source();
-            Begin("Keuangan", "Hari ke-" + s.Day + ", rit " + s.Rit);
-            Costs(s.Ledger);
-            Row("Target setoran", HudState.Setoran(s), Pen.Ivory);
-            y = sideways ? 50f : y + 10f;
-            float x = buttons, bottom = ButtonY(0) - 14f;
-            pen.Text("Catatan terakhir", x, y, 11f, Pen.Citrus, true);
-            y += 20f;
-            IReadOnlyList<LedgerEntry> all = s.Ledger.Entries;
-            if (all.Count == 0) pen.Text("Belum ada uang masuk atau keluar hari ini.", x, y, 9f, Pen.Ivory);
-            for (int i = all.Count - 1; i >= 0 && y < bottom; i--, y += 16f)
+            slid = Mathf.Lerp(slid, word, Space.Ease(9f, pen.Seconds));
+            meter = Mathf.MoveToward(meter, 1f, pen.Seconds * 2.2f);
+            pen.EdgeShade(sideways ? 90f : 140f, true, 0.85f);
+            if (sideways) pen.SideShade(440f, 0.92f);
+            else
             {
-                pen.Text(all[i].time + "  " + Name(all[i].type), x, y, 9f, Pen.Ivory);
-                pen.Text((all[i].amountRp < 0 ? "-" : "") + Shift.Money(Math.Abs(all[i].amountRp)), x, y, 9f, all[i].amountRp < 0 ? Pen.Amber : Pen.Citrus, true, Align.Right, Wide);
+                pen.EdgeShade(height * 0.56f, false, 0.98f);
+                pen.EdgeShade(height * 0.5f, false, 0.8f);
             }
-            Press(0, "Kembali", () => Return(), true);
+
+            pen.Display(Shift.Money(s.Ledger.Cash), 22f, 16f, 30f, Pen.Amber);
+            pen.Text("Hari ke-" + s.Day + ", " + s.Clock.DayName + " " + s.Clock.Text + ", " + (s.Demand.Weather == Weather.Rain ? "hujan" : "cerah"), 22f, 52f, 10f, Pen.Fade(Pen.Ivory, 0.85f));
+            var gear = new DpRect(layout.Across - 62f, 14f, 48f, 48f);
+            pen.Picture(Icon.Gear, gear.CenterX, gear.CenterY, 25f, Pen.Ivory);
+            pressable.Add(new Button(gear, () => Show(DrawSettings)));
+
+            if (word == 0) Callouts(s);
+            y = sideways ? 84f : height * 0.565f;
+            Row();
+            y += 62f;
+            side = 22f;
+            switch ((Spot)word)
+            {
+                case Spot.Angkot: Owner(s); break;
+                case Spot.Engine: Part(s, Upgrade.Engine, "Servis mesin", "Bensin lebih irit", "km per liter", s.Rules.nominalKmPerLiter, s.Rules.nominalKmPerLiter / 0.85f, 10f, "0.0"); break;
+                case Spot.Brakes: Part(s, Upgrade.Brakes, "Kampas rem baru", "Jarak henti lebih pendek, setir lebih sigap", "kendali rem dan setir", 100f * s.Damage.Handling, 100f * s.Damage.Handling + 15f, 120f, "0"); break;
+                case Spot.Seats: Part(s, Upgrade.Seats, "Jok empuk", "Penumpang lebih sabar saat macet", "kenyamanan", 100f, 143f, 160f, "0"); break;
+                case Spot.Route: Route(s); break;
+                case Spot.Money: Money(s); break;
+                case Spot.Career: Standing(s); break;
+            }
+            side = sideways ? layout.Across / 2f - Wide - 8f : 28f;
+
+            bool fresh = s.Ledger.Entries.Count == 0 && s.Car.Z <= s.Map.startZ + 1f;
+            var plate = new DpRect(22f, height - (sideways ? 68f : 88f), 316f, sideways ? 54f : 60f);
+            pen.Plate(plate, down && plate.Contains(fingerX, fingerY));
+            pen.Display(fresh ? "Mulai narik" : "Lanjut narik", plate.X + 26f, plate.CenterY - 20f, 32f, Pen.Graphite);
+            pen.Display("Level " + s.Level.Number, plate.X, plate.CenterY - 19f, 17f, Pen.Graphite, true, Align.Right, plate.W - 26f);
+            pen.Display("Rit " + s.Rit, plate.X, plate.CenterY - 1f, 15f, Pen.Graphite, false, Align.Right, plate.W - 26f);
+            pressable.Add(new Button(plate, () => Leave(Resume)));
+        }
+
+        /// <summary>The words in a row, the chosen one large at the left. A finger slides them.</summary>
+        void Row()
+        {
+            float x = 22f;
+            int first = Mathf.FloorToInt(slid);
+            float gone = slid - first;
+            for (int i = first; i < Words.Length && x < (sideways ? 330f : 360f); i++)
+            {
+                float near = Mathf.Clamp(1f - Mathf.Abs(i - slid), 0f, 1f), size = Mathf.Lerp(21f, 40f, near);
+                if (i == first && gone > 0.01f) x -= gone * (pen.Measure(Words[i], 40f) + 16f);
+                Color c = Pen.Fade(Pen.Ivory, Mathf.Lerp(0.42f, 1f, near) * (i == first ? 1f - gone : 1f));
+                float w = pen.Display(Words[i], x, y + (40f - size) * 0.93f, size, c);
+                int k = i;
+                pressable.Add(new Button(new DpRect(x - 6f, y - 4f, w + 12f, 52f), () => Choose(k)));
+                x += w + 16f;
+            }
+            // one mark per word tells how many there are
+            for (int i = 0; i < Words.Length; i++)
+            {
+                int k = i;
+                pen.Slant(23f + i * 45.2f, y + 49f, 41f, 3f, i == word ? Pen.Amber : Pen.Fade(Pen.Ivory, 0.22f));
+                pressable.Add(new Button(new DpRect(20f + i * 45.2f, y + 44f, 45f, 14f), () => Choose(k)));
+            }
+        }
+
+        /// <summary>Short words beside the parts of the angkot. Each leads to its place.</summary>
+        void Callouts(Shift s)
+        {
+            Callout(Space.At(0.35f, 0.95f, 2.0f), 0.95f, "Mesin", s.Career.engine ? "sudah diservis" : "standar", 1);
+            Callout(Space.At(0.82f, 0.36f, 1.25f), 0.86f, "Rem", s.Career.brakes ? "kampas baru" : "standar", 2);
+            Callout(Space.At(0.8f, 1.35f, -0.9f), 0.12f, "Jok", s.Career.seats ? "empuk" : "standar", 3);
+        }
+
+        void Callout(Vector3 point, float share, string name, string value, int to)
+        {
+            Vector2 at = (Project(Garage.Point(point)) - pen.Corner) / pen.Scale;
+            float wide = pen.Measure(name, 19f), left = sideways ? 360f : 14f, right = layout.Across - wide - 26f;
+            // above the car for what is high, below it for the wheel
+            float x = Mathf.Lerp(left, right, share), top = to == 2 ? at.Y + 26f : sideways ? 60f : 92f + (to == 1 ? 22f : 0f);
+            var knee = new Vector2(x + 8f, to == 2 ? top + 2f : top + 38f);
+            pen.Line(new[] { at, knee }, Pen.Fade(Pen.Ivory, 0.75f), 1f);
+            pen.Disc(at.X, at.Y, 3f, Pen.Amber);
+            pen.Display(name, x, top, 19f, Pen.Ivory);
+            pen.Text(value, x, top + 22f, 9f, Pen.Fade(Pen.Ivory, 0.85f));
+            pressable.Add(new Button(new DpRect(x - 8f, top - 6f, Mathf.Max(64f, wide + 16f), 48f), () => Choose(to)));
+        }
+
+        /// <summary>A figure with a bar of twenty leaning pieces. More is what a purchase would add.</summary>
+        void Gauge(string name, string value, float share, Color color, float more = 0f)
+        {
+            pen.Text(name, side, y, 10f, Pen.Fade(Pen.Ivory, 0.9f));
+            pen.Display(value, side, y - 3f, 16f, Pen.Ivory, true, Align.Right, 316f);
+            y += 17f;
+            const int pieces = 20;
+            float grown = Space.Smooth(meter), full = Mathf.Clamp(share, 0f, 1f) * pieces * grown, after = Mathf.Clamp(more, 0f, 1f) * pieces * grown;
+            for (int i = 0; i < pieces; i++)
+            {
+                Color c = i < full - 0.3f ? color : i < after - 0.3f ? Pen.Fade(Pen.Amber, 0.55f) : Pen.Fade(Pen.Ivory, 0.17f);
+                pen.Slant(side + i * 15.8f, y, 13.2f, 7f, c);
+            }
+            y += 17f;
+        }
+
+        void Say(string text, float size = 10f) { y += pen.Paragraph(text, side, y, size, Pen.Fade(Pen.Ivory, 0.92f), 312f) + 6f; }
+
+        /// <summary>The price and the word to buy, or what is missing.</summary>
+        void Price(Shift s, Upgrade item, string name)
+        {
+            int price = Career.Price(item, s.Rules), missing = price - s.Ledger.Cash;
+            bool has = s.Career.Has(item), locked = item == Upgrade.FleetAngkot && !s.Career.owned;
+            y += 4f;
+            if (has)
+            {
+                pen.Display(name + " terpasang", side, y + 4f, 20f, Pen.Citrus);
+                return;
+            }
+            if (missing <= 0 && !locked)
+            {
+                var r = new DpRect(side, y, 190f, 40f);
+                pen.Slant(r.X, r.Y, r.W, r.H, Pen.Fade(Pen.Ivory, down && r.Contains(fingerX, fingerY) ? 1f : 0.92f));
+                pen.Display("Beli " + Shift.Money(price), r.X + 6f, r.Y + 6f, 23f, Pen.Graphite, true, Align.Center, r.W);
+                pressable.Add(new Button(r, () => { if (s.Buy(item)) meter = 0f; }));
+                return;
+            }
+            pen.Display(Shift.Money(price), side, y + 2f, 23f, Pen.Fade(Pen.Ivory, 0.75f));
+            pen.Text(locked ? "Beli angkot sendiri dulu" : "Uang kurang " + Shift.Money(missing), side, y + 10f, 10f, Pen.Amber, false, Align.Right, 316f);
+        }
+
+        void Part(Shift s, Upgrade item, string name, string effect, string unit, float now, float then, float full, string format)
+        {
+            bool has = s.Career.Has(item);
+            string Number(float v) { return v.ToString(format, System.Globalization.CultureInfo.InvariantCulture).Replace('.', ','); }
+            Say(effect + ".");
+            Gauge(char.ToUpperInvariant(unit[0]) + unit.Substring(1), has ? Number(then) : Number(now) + " jadi " + Number(then), (has ? then : now) / full, has ? Pen.Citrus : Pen.Ivory, has ? 0f : then / full);
+            Price(s, item, name);
+        }
+
+        void Owner(Shift s)
+        {
+            int repair = s.Damage.RepairEstimate;
+            Gauge("Kondisi" + (repair > 0 ? ", taksiran bengkel " + Shift.Money(repair) : ""), s.Damage.Condition + "%", s.Damage.Condition / 100f, s.Damage.Condition < 60 ? Pen.Red : Pen.Ivory);
+            Gauge("Bensin", Shift.Liters(s.Fuel.Liters) + " dari " + s.Rules.tankCapacityL.ToString("0") + " L", s.Fuel.Liters / s.Rules.tankCapacityL, s.Fuel.Low ? Pen.Red : Pen.Ivory);
+            Say(!s.Career.owned ? "Angkot sewa. Setoran ke pemilik " + Shift.Money(s.Career.DailyRent(s.Rules)) + " per hari. Beli sendiri supaya bebas setoran."
+                : s.Career.fleet > 0 ? "Angkot sendiri, " + s.Career.fleet + " lagi disewakan. Masuk " + Shift.Money(s.Career.fleet * s.Rules.setoranTargetRp) + " per hari." : "Angkot sendiri. Tambah satu lagi untuk disewakan.");
+            Price(s, s.Career.owned ? Upgrade.FleetAngkot : Upgrade.OwnAngkot, "Angkot");
+        }
+
+        void Route(Shift s)
+        {
+            pen.Display("Terminal Baranangsiang", side, y - 2f, 17f, Pen.Ivory, false);
+            pen.Display("Terminal Bubulak", side, y - 2f, 17f, Pen.Ivory, false, Align.Right, 316f);
+            y += 27f;
+            float here = s.RouteProgress;
+            int stops = 0;
+            pen.Slant(side, y, 316f, 3f, Pen.Fade(Pen.Ivory, 0.3f));
+            pen.Slant(side, y, Mathf.Max(3f, 316f * here * Space.Smooth(meter)), 3f, Pen.Amber);
+            foreach (StopZone z in s.Map.stops)
+            {
+                if (!z.Boarding) continue;
+                stops++;
+                pen.Slant(side + 313f * s.Map.Progress(z.z), y - 4f, 3f, 11f, s.Map.Progress(z.z) < here ? Pen.Amber : Pen.Ivory);
+            }
+            y += 18f;
+            Say("8,7 km, " + stops + " tempat berhenti. Penumpang juga menunggu di pinggir jalan di antaranya.");
+            var r = new DpRect(side, y + 2f, 130f, 36f);
+            pen.Slant(r.X, r.Y, r.W, r.H, Pen.Fade(Pen.Ivory, 0.92f));
+            pen.Display("Buka peta", r.X + 5f, r.Y + 5f, 21f, Pen.Graphite, true, Align.Center, r.W);
+            pressable.Add(new Button(r, () => Show(DrawMap)));
+        }
+
+        void Money(Shift s)
+        {
+            Ledger l = s.Ledger;
+            int spent = 0;
+            foreach (LedgerEntry e in l.Entries) if (e.amountRp < 0) spent -= e.amountRp;
+            Gauge("Setoran hari ini, target " + Shift.Money(s.Rules.setoranTargetRp), Shift.Money(l.Revenue), (float)l.Revenue / s.Rules.setoranTargetRp, Pen.Ivory);
+            pen.Text("Keluar", side, y, 10f, Pen.Fade(Pen.Ivory, 0.9f));
+            pen.Display(Shift.Money(spent), side + 44f, y - 3f, 16f, Pen.Amber);
+            pen.Text("Laba bersih", side + 160f, y, 10f, Pen.Fade(Pen.Ivory, 0.9f));
+            pen.Display(Shift.Money(l.NetProfit), side, y - 3f, 16f, l.NetProfit < 0 ? Pen.Red : Pen.Ivory, true, Align.Right, 316f);
+            y += 22f;
+            if (l.Entries.Count == 0) Say("Belum ada uang masuk atau keluar hari ini.");
+            float bottom = height - (sideways ? 82f : 104f);
+            for (int i = l.Entries.Count - 1; i >= 0 && y < bottom; i--, y += 15f)
+            {
+                LedgerEntry e = l.Entries[i];
+                pen.Text(e.time + "  " + Name(e.type), side, y, 9f, Pen.Fade(Pen.Ivory, 0.8f));
+                pen.Text((e.amountRp < 0 ? "-" : "+") + Shift.Money(Math.Abs(e.amountRp)), side, y, 9f, e.amountRp < 0 ? Pen.Amber : Pen.Ivory, true, Align.Right, 316f);
+            }
+        }
+
+        void Standing(Shift s)
+        {
+            Level level = Angkot3D.Level.Of(s.Career.level);
+            pen.Display("Level " + level.Number, side, y - 4f, 24f, Pen.Amber);
+            pen.Display(level.Name, side, y, 18f, Pen.Ivory, false, Align.Right, 316f);
+            y += 26f;
+            for (int i = 0; i < Angkot3D.Level.Last; i++) pen.Slant(side + i * 15.8f, y + (1f - (i + 1f) / Angkot3D.Level.Last) * 9f, 13.2f, 5f + (i + 1f) / Angkot3D.Level.Last * 9f, i < level.Number * meter ? Pen.Amber : Pen.Fade(Pen.Ivory, 0.17f));
+            y += 21f;
+            Say(level.Rivals + " sopir lain berebut penumpang. Angkut lebih banyak dari mereka dalam satu rit untuk naik level.");
+            Gauge("Reputasi, " + s.PassengersServed + " penumpang diantar" + (s.Law.Warnings > 0 ? ", " + s.Law.Warnings + " teguran" : ""), s.Reputation + "%", s.Reputation / 100f, s.Reputation < 60 ? Pen.Red : Pen.Ivory);
         }
 
         static string Name(EntryType t)
@@ -184,71 +281,66 @@ namespace Angkot3D
             }
         }
 
-        void DrawCareer()
-        {
-            Shift s = source();
-            Begin("Karier", s.Career.Title);
-            Meter("Reputasi", s.Reputation + "%", s.Reputation / 100f, s.Reputation < 60 ? Pen.Red : Pen.Citrus);
-            Row("Penumpang diantar", s.PassengersServed + "", Pen.Ivory);
-            Row("Peringatan petugas", s.Law.Warnings + "", s.Law.Warnings > 0 ? Pen.Amber : Pen.Ivory);
-            y += 6f;
-            Upgrade next = s.Career.owned ? Upgrade.FleetAngkot : Upgrade.OwnAngkot;
-            int price = Career.Price(next, s.Rules);
-            Meter(s.Career.owned ? "Menuju angkot berikutnya" : "Menuju angkot sendiri", Shift.Money(s.Ledger.Cash) + " / " + Shift.Money(price), (float)s.Ledger.Cash / price, Pen.Amber);
-            y += 4f;
-            foreach (Violation v in Enum.GetValues(typeof(Violation)))
-            {
-                int n = s.Law.Count(v);
-                if (n == 0 || y > height - (sideways ? 40f : 120f)) continue;
-                RuleInfo info = RuleEngine.Info(v);
-                pen.Text(info.Text, side, y, 10f, Pen.Ivory);
-                pen.Text(n + "x", side, y, 10f, Pen.Amber, true, Align.Right, Wide);
-                if (info.Reference.Length > 0) pen.Text(info.Reference, side, y + 13f, 8f, Pen.Fade(Pen.Ivory, 0.7f));
-                y += info.Reference.Length > 0 ? 29f : 18f;
-            }
-            Press(0, "Kembali", () => Return(), true);
-        }
-
         // ------------------------------------------------------------ settings
 
+        /// <summary>One line per choice, nothing but words: the chosen one is large and underlined.</summary>
         void Choice(string name, int now, Action<int> pick, params string[] names)
         {
-            const float label = 96f;
-            float step = sideways ? 33f : Mathf.Min(43f, (ButtonY(2) - 100f) / 8f), tall = sideways ? 27f : step - 9f, wide = (Wide - label) / names.Length;
-            pen.Text(name, side, y + tall / 2f - 7.5f, 11f, Pen.Ivory);
+            float step = sideways ? 36f : Mathf.Min(45f, (height * 0.535f - 20f) / 8f), wide = 240f / names.Length, x0 = column + 78f;
+            pen.Text(name, column, y + step / 2f - 7f, 10f, Pen.Fade(Pen.Ivory, 0.75f));
             for (int i = 0; i < names.Length; i++)
             {
                 int k = i;
-                var r = new DpRect(side + label + i * wide, y, wide - 4f, tall);
-                pen.Bar(r, i == now ? Pen.Citrus : Pen.Fade(Pen.Ivory, 0.13f));
-                pen.Text(names[i], r.X, r.CenterY - 6.4f, 9f, i == now ? Pen.Graphite : Pen.Ivory, true, Align.Center, r.W);
-                pressable.Add(new Button(new DpRect(r.X, y - (step - tall) / 2f, wide, step), () =>
+                float x = x0 + i * wide;
+                bool on = i == now;
+                float w = pen.Display(names[i], x, y + step / 2f - (on ? 13f : 11f), on ? 20f : 17f, on ? Pen.Amber : Pen.Fade(Pen.Ivory, 0.55f), on);
+                if (on) pen.Slant(x, y + step / 2f + 11f, w, 2.5f, Pen.Amber);
+                pressable.Add(new Button(new DpRect(x - 4f, y, wide, step), () =>
                 {
                     pick(k);
                     SettingsChanged();
+                    Tried(name);
                 }));
             }
             y += step;
         }
+        float column;
 
+        /// <summary>The settings float over the dashboard, which answers: the wheel turns, the cabin shakes, the head looks aside.</summary>
         void DrawSettings()
         {
-            Begin("Pengaturan", "", 0.8f);
-            y += sideways ? 0f : 8f;
+            if (sideways) pen.SideShade(layout.Across * 1.05f, 0.94f);
+            else
+            {
+                pen.EdgeShade(130f, true, 0.95f);
+                pen.EdgeShade(height * 0.78f, false, 0.98f);
+                pen.EdgeShade(height * 0.68f, false, 0.92f);
+            }
+            var back = new DpRect(10f, sideways ? 8f : 16f, 48f, 48f);
+            pen.Picture(Icon.Back, back.CenterX, back.CenterY, 24f, Pen.Ivory);
+            pressable.Add(new Button(back, () => Return()));
+            pen.Display("Pengaturan", 60f, back.Y + 3f, 34f, Pen.Ivory);
             Settings o = Settings;
-            Choice("Gambar", (int)o.quality, i => o.quality = (Quality)i, "Hemat 30", "Normal 30", "Halus 60");
+            column = 24f;
+            y = sideways ? 62f : height * 0.375f;
+            Choice("Gambar", (int)o.quality, i => o.quality = (Quality)i, "Hemat", "Normal", "Halus");
             Choice("Cuaca", (int)o.sky, i => o.sky = (SkyChoice)i, "Otomatis", "Cerah", "Hujan");
             Choice("Posisi layar", (int)o.pose, i => o.pose = (PoseChoice)i, "Otomatis", "Tegak", "Mendatar");
-            Choice("Tangan", o.leftHanded ? 1 : 0, i => o.leftHanded = i == 1, "Kanan", "Kidal");
-            Choice("Kepekaan setir", o.steering, i => o.steering = i, "Halus", "Normal", "Peka");
-            Choice("Menengok", o.tiltLook ? 1 : 0, i => o.tiltLook = i == 1, "Geser", "Geser + miring");
+            Choice("Pedal gas", o.leftHanded ? 1 : 0, i => o.leftHanded = i == 1, "Kanan", "Kiri, kidal");
+            Choice("Setir", o.steering, i => o.steering = i, "Halus", "Normal", "Peka");
+            Choice("Menengok", o.tiltLook ? 1 : 0, i => o.tiltLook = i == 1, "Geser", "Geser, miring");
             Choice("Goyangan", o.reducedMotion ? 0 : 1, i => o.reducedMotion = i == 0, "Mati", "Hidup");
             Choice("Getaran", o.noVibration ? 0 : 1, i => o.noVibration = i == 0, "Mati", "Hidup");
-            Half(2, false, "Kebijakan privasi", () => Show(DrawPrivacy));
-            Half(2, true, "Tentang game", () => Show(DrawAbout));
-            Half(1, false, "Kredit dan lisensi", () => Show(DrawCredits));
-            Half(1, true, "Mulai dari awal", () => Show(DrawRestart));
-            Press(0, "Selesai", () => Return(), true);
+            string[] names = { "Privasi", "Tentang", "Kredit", "Mulai dari awal" };
+            var pages = new Action[] { DrawPrivacy, DrawAbout, DrawCredits, DrawRestart };
+            float x = sideways ? layout.Across - 322f : 24f, line = sideways ? 20f : height - 62f;
+            for (int i = 0; i < names.Length; i++)
+            {
+                Action page = pages[i];
+                float w = pen.Display(names[i], x, line, 18f, i == 3 ? Pen.Red : Pen.Fade(Pen.Ivory, 0.85f), false);
+                pressable.Add(new Button(new DpRect(x - 8f, line - 12f, w + 16f, 46f), () => Show(page)));
+                x += w + 21f;
+            }
         }
 
         void DrawRestart()
@@ -291,7 +383,7 @@ namespace Angkot3D
                 "Peta: © kontributor OpenStreetMap, sebagian lewat Overture Maps, lisensi ODbL.",
                 "Tekstur, langit, dan pohon: Poly Haven, CC0.",
                 "Bentuk dasar tubuh: MakeHuman, CC0.",
-                "Huruf: Manrope oleh The Manrope Project Authors, SIL Open Font License 1.1.",
+                "Huruf: Manrope oleh The Manrope Project Authors dan Barlow oleh The Barlow Project Authors, SIL Open Font License 1.1.",
                 "Mesin game: Godot Engine, © Juan Linietsky, Ariel Manzur, dan kontributor Godot, lisensi MIT. Berisi .NET runtime, © .NET Foundation, lisensi MIT.");
             Press(1, "Teks lisensi Godot", () => Show(DrawEngineLicense));
         }

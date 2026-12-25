@@ -89,12 +89,17 @@ namespace Angkot3D
             if (phase == TouchPhaseKind.Down)
             {
                 down = true;
+                turning = swiping = false;
+                startX = lastX = x;
+                startY = py;
                 fingerX = x;
                 fingerY = py;
             }
             if (phase == TouchPhaseKind.Cancel) down = false;
+            if (phase == TouchPhaseKind.Move && down) Slide(x, py);
             if (phase != TouchPhaseKind.Up || !down) return;
             down = false;
+            if (turning || swiping) return;
             foreach (Button b in pressable)
                 if (b.Place.Contains(x, py) && b.Place.Contains(fingerX, fingerY))
                 {
@@ -103,12 +108,29 @@ namespace Angkot3D
                 }
         }
 
+        /// <summary>In the garage a finger on the angkot turns it, and a finger on the words slides them.</summary>
+        void Slide(float x, float py)
+        {
+            if (open.Count != 1 || !AtHome) return;
+            bool onCar = sideways ? startX > 345f : startY < height * 0.55f;
+            if (!turning && !swiping && Mathf.Abs(x - startX) > 10f)
+            {
+                turning = onCar;
+                swiping = !onCar;
+            }
+            if (turning) Turn -= (x - lastX) * 0.45f;
+            lastX = x;
+            if (!swiping || Mathf.Abs(x - startX) < 44f) return;
+            Choose(word + (x < startX ? 1 : -1));
+            startX = x;
+        }
+
         void Begin(string title, string sub, float dark = 0.72f)
         {
             pen.Veil(dark);
             y = sideways ? 22f : 64f;
-            pen.Text(title, side, y, 20f, Pen.Ivory, true);
-            y += 28f;
+            pen.Display(title, side, y - 8f, 34f, Pen.Ivory);
+            y += 34f;
             if (sub.Length == 0) return;
             pen.Paragraph(sub, side, y, 10f, Pen.Citrus, Wide);
             y += 24f;
@@ -129,12 +151,13 @@ namespace Angkot3D
 
         float ButtonY(int fromBottom) { return height - (sideways ? 72f : 84f) - (sideways ? 58f : 62f) * fromBottom; }
 
-        /// <summary>A capsule to press. No border.</summary>
+        /// <summary>The main button is a number plate, the others lean like the letters.</summary>
         void Pill(string label, DpRect r, Action click, bool primary = false)
         {
             bool held = down && r.Contains(fingerX, fingerY);
-            pen.Bar(r, primary ? Pen.Citrus : Pen.Fade(Pen.Ivory, held ? 0.26f : 0.13f));
-            pen.Text(label, r.X, r.CenterY - 8.2f, 12f, primary ? Pen.Graphite : Pen.Ivory, true, Align.Center, r.W);
+            if (primary) pen.Plate(r, held);
+            else pen.Slant(r.X, r.Y + 3f, r.W - 9f, r.H - 6f, Pen.Fade(Pen.Ivory, held ? 0.3f : 0.15f));
+            pen.Display(label, r.X, r.CenterY - 14.5f, 23f, primary ? Pen.Graphite : Pen.Ivory, true, Align.Center, r.W);
             pressable.Add(new Button(r, click));
         }
 
@@ -164,7 +187,7 @@ namespace Angkot3D
             foreach (Violation v in Enum.GetValues(typeof(Violation)))
                 if (s.Law.Count(v) > 0 && RuleEngine.Info(v).Reference.Length > 0) Line(RuleEngine.Info(v).Text + ": " + RuleEngine.Info(v).Reference, 9f, Pen.Ivory, 24f);
             Half(1, false, "Pengaturan", () => Show(DrawSettings));
-            Half(1, true, "Menu utama", Home);
+            Half(1, true, "Ke garasi", Home);
             Press(0, "Lanjutkan", () => Leave(Resume), true);
         }
 
@@ -255,7 +278,7 @@ namespace Angkot3D
                 case ShiftPhase.DayDone:
                     Begin("Hari ke-" + s.Day + " selesai", s.Career.Title);
                     Result(s);
-                    Press(1, "Garasi", () => Show(DrawGarage));
+                    Press(1, "Garasi", Home);
                     Press(0, "Hari berikutnya", () => Do(() => s.NextDay()), true);
                     break;
             }

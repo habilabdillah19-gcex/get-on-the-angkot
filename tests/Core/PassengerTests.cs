@@ -67,16 +67,15 @@ namespace Angkot3D.Tests
         }
 
         [Test]
-        public void T04_DoorOpensOnlyWhenStoppedAtALegalStop()
+        public void T04_DoorOpensOnlyWhenStoppedAtTheKerb()
         {
             Shift s = Fixture.Empty();
-            Assert.That(s.ToggleDoor(), Is.False, "not at a stop");
+            s.Car.Place(-1.55f, Fixture.Quiet, 0f);
+            Assert.That(s.ToggleDoor(), Is.False, "in the right lane");
             Fixture.PutAt(s, "KATEDRAL");
             s.Car.Speed = 2f;
             Assert.That(s.ToggleDoor(), Is.False, "moving");
             s.Car.Speed = 0f;
-            Fixture.PutAt(s, "LARANGAN");
-            Assert.That(s.ToggleDoor(), Is.False, "no waiting zone");
             Fixture.PutAt(s, "SPBU");
             Assert.That(s.ToggleDoor(), Is.False, "fuel station");
             Fixture.PutAt(s, "KATEDRAL");

@@ -93,8 +93,9 @@ namespace Angkot3D
             wish["entries"] = left.Length > 1 ? left[1] : "";
             pages.Jump(int.Parse(left[0]));
             wish["shot"] = wish["base"].Replace(".png", left[0] + ".png");
-            shotIn = 0.001f;
-            Flat();
+            shotIn = 0.25f;
+            garage.Snap();
+            if (wish.ContainsKey("flat")) Flat();
             still = 0;
             return true;
         }

@@ -10,7 +10,7 @@ namespace Angkot3D
 
         public int schemaVersion = CurrentVersion;
         public string time = "";
-        public int rit, day, reputation, openingCash, condition, repairEstimate, collisions, nextPassenger, passengersServed;
+        public int rit, day, reputation, openingCash, condition, repairEstimate, collisions, nextPassenger, passengersServed, taken, rivalTaken;
         public uint random;
         public float x, z, heading, fuel, roadPressure, signalTime;
         public float[] damageZones = new float[4];

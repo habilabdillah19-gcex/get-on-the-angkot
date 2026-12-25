@@ -21,7 +21,7 @@ namespace Angkot3D
         readonly OmniLight3D[] shops = new OmniLight3D[ShopLights];
         readonly GpuParticles3D rain;
         float applied = -1f, sinceLamps = 1f;
-        bool raining;
+        bool raining, indoors;
 
         public Atmosphere(Materials materials, Street street)
         {
@@ -87,19 +87,39 @@ namespace Angkot3D
 
         public bool Shadows { set { sun.ShadowEnabled = value; } }
 
+        /// <summary>In the garage there is no sky, no fog and no street lamp.</summary>
+        public bool Indoors
+        {
+            set
+            {
+                if (indoors == value) return;
+                indoors = value;
+                applied = -1f;
+                sun.Visible = !value;
+                rain.Visible = raining && !value;
+                env.FogEnabled = !value;
+                env.BackgroundMode = value ? Godot.Environment.BGMode.Color : Godot.Environment.BGMode.Sky;
+                env.BackgroundColor = new Color(0.02f, 0.022f, 0.026f);
+                env.ReflectedLightSource = value ? Godot.Environment.ReflectionSource.Disabled : Godot.Environment.ReflectionSource.Sky;
+                foreach (SpotLight3D l in lamps) l.Visible = false;
+                foreach (OmniLight3D l in shops) l.Visible = false;
+            }
+        }
+
         public void Rain(bool falls)
         {
             applied = -1f;
             raining = falls;
             materials.SetWet(raining ? 1f : 0f);
             rain.Emitting = raining;
-            rain.Visible = raining;
+            rain.Visible = raining && !indoors;
         }
 
         public void Refresh(float night, Transform3D car, AngkotView angkot, float dt)
         {
             rain.Position = car * Space.At(0f, 9f, 6f);
             if (Mathf.Abs(night - applied) > 0.004f || applied < 0f) Apply(night, angkot);
+            if (indoors) return;
             sinceLamps += dt;
             if (sinceLamps < 0.15f) return;
             sinceLamps = 0f;
@@ -111,6 +131,15 @@ namespace Angkot3D
         void Apply(float night, AngkotView angkot)
         {
             applied = night;
+            if (indoors)
+            {
+                env.AmbientLightColor = new Color(0.45f, 0.52f, 0.6f);
+                env.AmbientLightEnergy = 0.38f;
+                env.TonemapExposure = 1.25f;
+                materials.SetNight(1f);
+                angkot.SetNight(0.12f);
+                return;
+            }
             float n = Space.Smooth(night);
             sky.SetShaderParameter("night_share", n);
             sky.SetShaderParameter("overcast", raining ? 1f : 0f);

@@ -11,7 +11,9 @@ namespace Angkot3D.Tests
     {
         readonly Shift s;
         readonly List<string> served = new List<string>();
-        public bool WantsFuel;
+        /// <summary>Also stops between the stops, for people who wave or call out.</summary>
+        public bool WantsFuel, Everywhere;
+        StopZone roadside;
         float wait, atStop;
         string last;
 
@@ -37,7 +39,7 @@ namespace Angkot3D.Tests
             if (s.Phase != ShiftPhase.Driving) return new DriverInput(0f, 0f, 1f);
 
             string goal = Goal();
-            StopZone stop = s.Map.Stop(goal);
+            StopZone stop = roadside ?? s.Map.Stop(goal);
             VehicleModel car = s.Car;
             bool fuelStop = stop.Kind == StopKind.Fuel, end = stop.Kind == StopKind.End;
             float toStop = stop.z - car.Z, front = car.Z + VehicleModel.Length / 2f;
@@ -82,7 +84,27 @@ namespace Angkot3D.Tests
 
         string Goal()
         {
-            if (s.DoorOpen) return s.Zone.id;
+            if (s.DoorOpen) return roadside != null ? roadside.id : s.Zone.id;
+            roadside = null;
+            string next = NextStop();
+            if (!Everywhere) return next;
+            float at = 0f;
+            string who = "";
+            foreach (Passenger p in s.Passengers.All)
+            {
+                float z = p.Inside && p.dropZ > 0f && !p.missed ? p.dropZ : p.Roadside && p.AtStop && s.Passengers.SeatsTaken < s.Rules.capacity ? p.z : 0f;
+                float brake = s.Car.Speed * s.Car.Speed / 3.4f;
+                if (z < s.Car.Z + brake - 1f || z > s.Car.Z + 60f || at > 0f && z > at || served.Contains("R" + p.id + p.Inside)) continue;
+                at = z;
+                who = "R" + p.id + p.Inside;
+            }
+            if (at <= 0f || s.Map.Stop(next).z < at) return next;
+            roadside = new StopZone { id = who, kind = "Halte", x = -4.25f, z = at, halfX = 1.15f, halfZ = 5.5f };
+            return who;
+        }
+
+        string NextStop()
+        {
             foreach (StopZone z in s.Map.stops)
             {
                 if (served.Contains(z.id) || z.z < s.Car.Z - 1f) continue;
@@ -114,10 +136,10 @@ namespace Angkot3D.Tests
                 atStop = 0f;
             }
             if (s.DoorOpen) atStop += 0.4f;
-            bool boarding = atStop < 20f && s.Passengers.SeatsTaken < s.Rules.capacity && !end && s.Passengers.WaitingAt(goal) > 0;
+            bool boarding = atStop < 20f && s.Passengers.SeatsTaken < s.Rules.capacity && !end && (roadside != null ? s.Passengers.InReach(s.Car) : s.Passengers.WaitingAt(goal)) > 0;
             bool walking = s.Passengers.SeatsTaken > s.Passengers.OnBoard;
             if (atStop > 24f && !s.DoorClosing && s.DoorOpen) s.ToggleDoor();
-            bool busy = s.DoorClosing || s.Passengers.DoorBusy || walking || boarding || (end ? s.Passengers.SeatsTaken > 0 : s.Passengers.LeavingAt(goal) > 0);
+            bool busy = s.DoorClosing || s.Passengers.DoorBusy || walking || boarding || (end ? s.Passengers.SeatsTaken > 0 : roadside != null ? s.Passengers.Caller != null && Math.Abs(s.Passengers.Caller.dropZ - s.Car.Z) < 30f : s.Passengers.LeavingAt(goal) > 0);
             if (!s.DoorOpen && busy && atStop <= 24f) s.ToggleDoor();
             else if (s.DoorOpen && !busy)
             {
@@ -146,6 +168,7 @@ namespace Angkot3D.Tests
                 return toStop > 15f ? new Pt(Math.Max(-4.3f, x - 1.6f), z) : new Pt(-10.4f, car.Z + 4.2f);
             }
             if (car.X < -5.6f) return car.Z < Pumps + 5f ? new Pt(-10.4f, car.Z + 4f) : new Pt(lane, car.Z + 4f);
+            if (toStop > -1f && toStop < 26f && !fuelStop && roadside != null && toStop > 12f && s.Signals.State != TurnSignal.Left) s.PressSignal(TurnSignal.Left);
             if (toStop > -1f && toStop < 26f && !fuelStop) return new Pt(stop.x + 0.1f, z);
             // away from the kerb only when the lane beside is free
             if (car.X < lane - 0.8f && (s.Signals.State != TurnSignal.Right || s.Signals.OnFor < 0.8f || !LaneOpen(lane))) return new Pt(car.X, z);

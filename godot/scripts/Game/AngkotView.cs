@@ -50,11 +50,16 @@ namespace Angkot3D
 
         /// <summary>The mirrors show the road behind. That costs a second small picture.</summary>
         public bool Mirrors = true;
+        /// <summary>Stands in the garage instead of on the road. Door and steering wheel can be moved there for show.</summary>
+        public Transform3D? Place;
+        public float? DoorShown, SteerShown;
+        /// <summary>In the garage nobody holds the wheel, except while the driver's seat is shown.</summary>
+        public bool ArmsAway;
 
         public Vector3 Eye { get { return Transform * eye; } }
         public Transform3D Seat(int index) { return Transform * new Transform3D(Basis.Identity, seats[index].Origin); }
         /// <summary>Seen from outside. The driver sits there unless they are out on the street.</summary>
-        public bool Exterior { set { driver.Visible = value && !shift.DriverOut; } }
+        public bool Exterior { set { driver.Visible = value && !shift.DriverOut && !Place.HasValue; } }
 
         public AngkotView(Models models)
         {
@@ -68,10 +73,10 @@ namespace Angkot3D
             door = new Part(frame, "ANGKOT_SlidingDoor");
             charm = new Part(frame, "ANGKOT_Charm");
             wheels = new[] { new Part(frame, "ANGKOT_Wheel_FL"), new Part(frame, "ANGKOT_Wheel_FR"), new Part(frame, "ANGKOT_Wheel_RL"), new Part(frame, "ANGKOT_Wheel_RR") };
-            steeringAxis = Flip(Place("SteeringAxis") - steering.Rest);
+            steeringAxis = Flip(Spot("SteeringAxis") - steering.Rest);
             float lean = Mathf.DegToRad(DialLean);
             dialAxis = new Vector3(0f, Mathf.Cos(lean), -Mathf.Sin(lean));
-            eye = Place("EyePoint");
+            eye = Spot("EyePoint");
 
             arms = Mesh("ANGKOT_DriverArms");
             armShapes = Array.ConvertAll(new[] { "SteerLeft30", "SteerLeft60", "SteerRight30", "SteerRight60" }, n => Shape(arms, n));
@@ -91,7 +96,7 @@ namespace Angkot3D
             for (int i = 0; i < seats.Length; i++) seats[i] = Models.Within(frame, Models.Find<Node3D>(frame, "PassengerSeat_" + (i + 1).ToString("00")));
 
             AddChild(driver = models.New("Driver"));
-            driver.Position = Place("DriverSeat");
+            driver.Position = Spot("DriverSeat");
             driver.Visible = false;
             AddChild(headLeft = Head(-0.6f));
             AddChild(headRight = Head(0.6f));
@@ -112,7 +117,7 @@ namespace Angkot3D
         }
 
         static Vector3 Flip(Vector3 v) { return new Vector3(v.X, v.Y, -v.Z); }
-        Vector3 Place(string name) { return Models.Within(frame, Models.Find<Node3D>(frame, name)).Origin; }
+        Vector3 Spot(string name) { return Models.Within(frame, Models.Find<Node3D>(frame, name)).Origin; }
         MeshInstance3D Mesh(string name) { return Models.Find<MeshInstance3D>(frame, name); }
 
         /// <summary>Index of a shape, or -1. Some files put the mesh name in front.</summary>
@@ -138,12 +143,12 @@ namespace Angkot3D
 
         public void Refresh(float dt, float share, bool inside)
         {
-            Transform = from.InterpolateWith(to, share);
+            Transform = Place ?? from.InterpolateWith(to, share);
             VehicleModel car = shift.Car;
 
-            float steer = Mathf.Clamp(Mathf.RadToDeg(car.WheelAngle) / WheelLock, -1f, 1f) * WheelTurn;
+            float steer = SteerShown ?? Mathf.Clamp(Mathf.RadToDeg(car.WheelAngle) / WheelLock, -1f, 1f) * WheelTurn;
             steering.Turn(Space.Around(steer, steeringAxis));
-            arms.Visible = !shift.DriverOut;
+            arms.Visible = !shift.DriverOut && !(Place.HasValue && ArmsAway);
             float a = Mathf.Abs(steer);
             for (int side = 0; side < 2; side++)
             {
@@ -159,7 +164,7 @@ namespace Angkot3D
             spin = Mathf.PosMod(spin + Mathf.RadToDeg(car.Speed * dt / VehicleModel.WheelRadius), 360f);
             for (int i = 0; i < wheels.Length; i++) wheels[i].Turn(Space.Turn(spin, i < 2 ? Mathf.RadToDeg(car.WheelAngle) : 0f));
 
-            float open = shift.DoorPosition;
+            float open = DoorShown ?? shift.DoorPosition;
             door.Turn(Basis.Identity, Space.At(-0.07f * Mathf.Min(1f, open * 5f), 0f, -0.74f * open));
 
             // the charm swings against the acceleration of the car

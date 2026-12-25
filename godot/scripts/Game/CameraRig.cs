@@ -14,12 +14,15 @@ namespace Angkot3D
         readonly FastNoiseLite noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.Perlin, Frequency = 1f };
         Shift shift;
         bool outside;
-        float stroll, rearYaw, blend, glance, wide, roll, pitch, shake, seed;
+        float rearYaw, blend, glance, wide, roll, pitch, shake, seed;
 
         public CameraView View { get; private set; }
         public float ShakeScale = 1f;
-        /// <summary>The menu is open: walks slowly around the front of the angkot.</summary>
-        public bool Outside;
+        /// <summary>Set while the garage is open: it moves the camera itself, except in the driver's seat.</summary>
+        public Garage Garage;
+        public Spot Spot;
+        /// <summary>Shown in the seat when a setting is tried: a look aside in degrees and a shake.</summary>
+        public float ShowYaw, ShowShake;
         /// <summary>Where the player turned the head of the driver.</summary>
         public readonly HeadTurn Head = new HeadTurn();
 
@@ -58,9 +61,11 @@ namespace Angkot3D
             VehicleModel m = shift.Car;
             blend = Mathf.MoveToward(blend, View == CameraView.Rear ? 1f : 0f, dt / GlideTime);
             float t = Space.Smooth(blend);
-            if (Outside)
+            if (Garage != null)
             {
-                Stroll(dt, size);
+                angkot.Exterior = false;
+                if (Spot == Spot.Cockpit) Seat(size, dt);
+                else Garage.Refresh(this, Spot, size, dt, ShakeScale == 0f);
                 return;
             }
             if (shift.DriverOut)
@@ -107,19 +112,17 @@ namespace Angkot3D
             angkot.Exterior = !within;
         }
 
-        void Stroll(float dt, Vector2 size)
+        /// <summary>Behind the wheel in the garage, with the dashboard in the upper part of the picture.</summary>
+        void Seat(Vector2 size, float dt)
         {
-            stroll += dt;
             bool upright = size.Y > size.X;
-            // never as far to the side as the hedge between the lanes; upright the angkot stands above the list, sideways next to it
-            float angle = 20f + 4f * Mathf.Sin(stroll * 0.18f), far = upright ? 9.5f : 9.2f;
+            Garage.Refresh(this, Spot, size, dt, ShakeScale == 0f);
+            seed += dt * 24f;
+            Vector3 rattle = new Vector3(noise.GetNoise2D(seed, 0f), noise.GetNoise2D(seed, 70f), 0f) * (ShowShake * 0.06f);
             Transform3D car = angkot.Transform;
-            Vector3 from = car * (Space.Yaw(angle) * Space.At(0f, 1.9f, far)), at = car * Space.At(0f, upright ? -0.25f : 0.05f, 0f);
-            Transform = new Transform3D(Basis.LookingAt(at - from), from).TranslatedLocal(new Vector3(upright ? 0.3f : -0.2f, 0f, 0f));
-            Fov = upright ? 46f : 34f;
-            Near = 0.15f;
-            outside = false;
-            angkot.Exterior = true;
+            Transform = new Transform3D(car.Basis * Space.Turn(upright ? 61f : 24f, (upright ? 0f : -26f) + ShowYaw), angkot.Eye + car.Basis * (rattle + Space.At(0f, 0.05f, -0.12f)));
+            Fov = upright ? 78f : 60f;
+            Near = 0.05f;
         }
 
         /// <summary>The driver is on foot: a camera at eye height that shows both people.</summary>

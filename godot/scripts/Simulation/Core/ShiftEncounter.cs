@@ -298,7 +298,7 @@ namespace Angkot3D
             string words = Passengers.Words(cause);
             if (words == null) return;
             lastWords = time;
-            Say("\u201c" + words + "\u201d", Tone.Warn, cause == Cause.Slow || cause == Cause.Ran ? "Penumpang kesal" : "Penumpang takut");
+            Say("\u201c" + words + "\u201d", Tone.Warn, cause == Cause.Slow || cause == Cause.Ran || cause == Cause.Missed ? "Penumpang kesal" : "Penumpang takut");
         }
 
         void HornHeard()
@@ -309,7 +309,7 @@ namespace Angkot3D
             if (effect == HornEffect.MadeWay) Say("Motor di depan memberi jalan", Tone.Good, "");
             else if (people > 0) Say("Penyeberang melihat Anda", Tone.Info, "Tetap beri mereka jalan");
             else if (effect == HornEffect.Hurried) Say("Kendaraan di depan mulai jalan", Tone.Good, "");
-            else if (calmed > 0) Say("Calon penumpang melambai", Tone.Good, calmed + " orang menunggu di halte depan");
+            else if (calmed > 0) Say("Calon penumpang melambai", Tone.Good, calmed + " orang menunggu di depan");
         }
     }
 }

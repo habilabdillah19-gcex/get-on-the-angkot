@@ -17,6 +17,9 @@ namespace Angkot3D
         TrafficView traffic;
         PeopleView people;
         CameraRig rig;
+        Garage garage;
+        string tried = "";
+        float triedFor;
         Screen screen;
         Hud hud;
         Pages pages;
@@ -79,10 +82,11 @@ namespace Angkot3D
             AddChild(people = new PeopleView(models, angkot, map));
             AddChild(atmosphere = new Atmosphere(models.Materials, street));
             AddChild(rig = new CameraRig(angkot));
+            AddChild(garage = new Garage(models, angkot));
 
             var picture = new MapPicture(map);
             hud = new Hud(picture);
-            pages = new Pages(screen.Pen, picture, settings, () => Shift) { Resume = Resume, NewGame = () => Use(Fresh()), SettingsChanged = ApplySettings };
+            pages = new Pages(screen.Pen, picture, settings, () => Shift) { Resume = Resume, NewGame = () => Use(Fresh()), SettingsChanged = ApplySettings, Project = p => rig.UnprojectPosition(p), Tried = name => { tried = name; triedFor = 1.6f; if (name == "Getaran" && !settings.noVibration) Input.VibrateHandheld(80); } };
             screen.Paint = Paint;
 
             SaveData saved = store.Read();
@@ -317,10 +321,32 @@ namespace Angkot3D
             traffic.Refresh(share);
             people.Sync(Shift, dt);
             street.Lights(Shift.Lights);
+            Indoors(dt);
             atmosphere.Refresh(Shift.Clock.Night, angkot.Transform, angkot, dt);
-            rig.Outside = pages.AtHome;
             rig.Refresh(dt);
             Drawn();
+        }
+
+        /// <summary>The garage instead of the street while its page is open, and the answer of the cockpit to a setting.</summary>
+        void Indoors(float dt)
+        {
+            bool inside = pages.AtHome;
+            if (inside != garage.Visible)
+            {
+                if (inside) garage.Enter();
+                else garage.Exit();
+                street.Visible = traffic.Visible = people.Visible = !inside;
+                atmosphere.Indoors = inside;
+                rig.Garage = inside ? garage : null;
+            }
+            rig.Spot = pages.Spot;
+            garage.Turned += pages.Turn;
+            pages.Turn = 0f;
+            triedFor = Mathf.Max(0f, triedFor - dt);
+            float wave = Mathf.Sin(triedFor / 1.6f * Mathf.Tau) * (triedFor > 0f ? 1f : 0f);
+            angkot.SteerShown = inside && tried == "Setir" ? wave * (settings.steering == 0 ? 18f : settings.steering == 1 ? 34f : 58f) : (float?)null;
+            rig.ShowYaw = tried == "Menengok" ? wave * 38f : 0f;
+            rig.ShowShake = tried == "Goyangan" && !settings.reducedMotion ? triedFor / 1.6f : 0f;
         }
 
         void Play(float dt)

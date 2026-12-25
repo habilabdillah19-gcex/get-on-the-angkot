@@ -41,6 +41,7 @@ namespace Angkot3D
         public readonly Strollers Strollers;
         public readonly Passengers Passengers;
         public readonly Patrol Patrol;
+        public readonly Rivals Rivals;
         public readonly RuleEngine Law = new RuleEngine();
         public readonly Career Career;
         public VehicleDamage Damage { get; private set; }
@@ -104,6 +105,8 @@ namespace Angkot3D
             Strollers = new Strollers(map, new Rng(rng.State ^ 0x1b873593));
             Passengers = new Passengers(rules, map, rng);
             Patrol = new Patrol(map);
+            Rivals = new Rivals(map, new Rng(rng.State ^ 0x7f4a7c15));
+            Compete();
             Patrol.Ordered += again =>
             {
                 Law.Watch(Violation.RestrictedStop, true);
@@ -117,16 +120,26 @@ namespace Angkot3D
                 Say("\u201c" + words + "\u201d", Tone.Bad, (car.Kind == CarKind.Motor ? "Pengendara motor" : car.Kind == CarKind.Angkot ? "Sopir angkot lain" : car.Kind == CarKind.Truck ? "Sopir truk" : "Pengemudi mobil") + " marah");
             };
             Passengers.Arrived += Pay;
-            Passengers.Boarded += p => Say("Penumpang " + Passengers.OnBoard + "/" + rules.capacity, Tone.Info, "Tujuan " + StopName(p.destinationStopId));
+            Passengers.Boarded += p =>
+            {
+                Taken++;
+                Say("Penumpang " + Passengers.OnBoard + "/" + rules.capacity, Tone.Info, p.dropZ > 0f ? "Turun di pinggir jalan sebelum " + StopName(p.destinationStopId) : "Tujuan " + StopName(p.destinationStopId));
+            };
             Passengers.Refused += p => Say("Angkot penuh", Tone.Warn, "Penumpang menunggu angkot berikutnya");
             Passengers.LeftAngry += p =>
             {
                 if (p.askedToLeaveEarly && time - lastAsked > 20f)
                 {
                     lastAsked = time;
-                    Say("Penumpang minta turun", Tone.Warn, "Berhenti di halte berikutnya");
+                    Say("Penumpang minta turun", Tone.Warn, "Menepi begitu ada tempat");
                 }
                 Lose(p.askedToLeaveEarly ? 3 : 1);
+            };
+            Passengers.CallsOut += p => Say("\u201cKiri, Bang!\u201d", Tone.Info, "Penumpang turun di pinggir jalan, " + (int)Math.Max(0f, p.dropZ - Car.Z) + " m lagi");
+            Passengers.Missed += p =>
+            {
+                Lose(1);
+                Complain(Cause.Missed, true);
             };
             Law.Raised += r =>
             {
@@ -140,7 +153,7 @@ namespace Angkot3D
         public StopZone Zone { get { return Map.ZoneAt(Car.X, Car.Z); } }
         public bool RoadWorthy { get { return Damage.Drivable && Phase == ShiftPhase.Driving; } }
         public bool CanDrive { get { return RoadWorthy && EngineOn && !DoorOpen && !Fuel.Empty; } }
-        public bool CanOpenDoor { get { StopZone z = Zone; return Phase == ShiftPhase.Driving && Car.Stopped && z != null && z.Boarding; } }
+        public bool CanOpenDoor { get { return Phase == ShiftPhase.Driving && Car.Stopped && (AtStop || AtKerb); } }
         public int RemainingSetoran { get { return Math.Max(0, Rules.setoranTargetRp - Ledger.Revenue); } }
         public float RouteProgress { get { return Map.Progress(Car.Z); } }
         public float RangeKm { get { return Fuel.RangeKm(Demand.Congestion); } }
@@ -157,7 +170,7 @@ namespace Angkot3D
         /// <summary>The one station of the route that lies on the side of the angkot.</summary>
         FuelStation Pumps { get { return Array.Find(Stations.stations, s => s.Modeled); } }
 
-        public string StopName(string id) { return Map.Stop(id).label; }
+        public string StopName(string id) { return id == StopZone.Anywhere ? StopZone.Kerb.label : Map.Stop(id).label; }
 
         /// <summary>Fuel stations with road distance. Only the modeled one can be chosen as a goal.</summary>
         public List<StationOption> FuelOptions()
@@ -255,8 +268,9 @@ namespace Angkot3D
             StopZone zone = Zone;
             if (!Car.Stopped) return Refuse("Pintu terkunci saat jalan", "Berhenti dulu");
             if (Phase != ShiftPhase.Driving) return Refuse("Periksa kendaraan dulu", "");
-            if (zone == null || !zone.Boarding) return Refuse("Bukan tempat naik turun", "Buka pintu di halte");
+            if (zone != null && zone.Kind == StopKind.Fuel || !AtStop && !AtKerb) return Refuse("Belum di tepi kiri", "Menepi dulu, baru buka pintu");
             DoorOpen = true;
+            if (!AtStop) StoppedAnywhere();
             stoppedInZone = 0f;
             return true;
         }
@@ -344,6 +358,7 @@ namespace Angkot3D
         {
             if (Phase != ShiftPhase.Driving || !AtEnd || !Car.Stopped || DoorOpen || Passengers.SeatsTaken > 0) return false;
             EngineOn = false;
+            Judge();
             Enter(ShiftPhase.RitDone);
             return true;
         }
@@ -412,6 +427,7 @@ namespace Angkot3D
             RoadPressure = 0f;
             Encounter = null;
             Traffic.OnFoot = null;
+            Compete();
             Enter(ShiftPhase.Driving);
         }
 
@@ -432,20 +448,22 @@ namespace Angkot3D
             if (!CanDrive) input.Gas = 0f;
             if (DoorOpen || Phase != ShiftPhase.Driving) input.Brake = 1f;
             float grip = Demand.Weather == Weather.Rain ? 0.72f : 1f;
-            float handling = Mathx.Clamp01(Damage.Handling + (Career.brakes ? 0.15f : 0f));
+            float handling = Damage.Handling + (Career.brakes ? 0.15f : 0f);
             Car.Drive(dt, input, Rules.maxSpeedKmh / 3.6f, grip, handling);
+            if (Signals.State == TurnSignal.Left) lastLeft = time;
             Signals.Step(dt, Car);
             DoorPosition = Mathx.Toward(DoorPosition, DoorOpen ? 1f : 0f, dt / 0.7f);
             BurnFuel(dt);
 
             StopZone zone = Zone;
-            StopZone open = DoorOpen && !DoorClosing && DoorPosition > 0.98f ? zone : null;
+            StopZone open = DoorOpen && !DoorClosing && DoorPosition > 0.98f ? AtStop ? zone : StopZone.Kerb : null;
             Passengers.Appeal = 0.5f + 0.5f * Reputation / 100f;
             Passengers.Step(dt, Demand, Car, open, Mood(zone));
             if (stoppedInZone > Rules.ngetemSec) Complain(Cause.Slow);
             Comfort(dt);
             if (DoorClosing && !Passengers.DoorBusy) CloseDoor();
-            Traffic.Step(dt, Lights, Car, Signals, People, Demand.Congestion);
+            Traffic.Step(dt, Lights, Car, Signals, People, Demand.Congestion * Level.Density);
+            Rivals.Step(dt, Traffic, Passengers, Car);
             People.Step(dt, Lights, Car, Traffic.Cars);
             Strollers.Step(dt, Car, Clock.Night);
             StepEncounter(dt);
@@ -549,7 +567,8 @@ namespace Angkot3D
             bool blocks = standing && Traffic.PlayerBlocks;
             blockingFor = blocks ? blockingFor + dt : 0f;
             RoadPressure = Mathx.Clamp(RoadPressure + (blocks ? 5f : -4f) * dt, 0f, 100f);
-            Law.Watch(Violation.Blocking, blockingFor > Rules.blockingGraceSec + 8f && (zone == null || !zone.Boarding));
+            // away from a stop nobody understands why the angkot stands here
+            Law.Watch(Violation.Blocking, blockingFor > Rules.blockingGraceSec + (DoorOpen && !AtStop ? 4f : 8f) && (zone == null || !zone.Boarding));
 
             WatchOtherSide(dt, onMain && street.Kind != StreetKind.OneWay && Car.X > 1f && Math.Cos(Car.Heading) > 0.5 && Car.Speed > 1f);
             Law.Watch(Violation.OffRoute, Car.Z > Map.endZ + 90f);
@@ -574,7 +593,7 @@ namespace Angkot3D
                 wrongFor = 0f;
                 toPass.Clear();
                 foreach (TrafficCar c in Traffic.Cars)
-                    if (c.X < 0f && c.X > -Map.roadHalfWidth && c.Z > Car.Z - 2f && c.Z < Car.Z + 30f) toPass.Add(c);
+                    if (!c.Parked && c.X < 0f && c.X > -Map.roadHalfWidth && c.Z > Car.Z - 2f && c.Z < Car.Z + 30f) toPass.Add(c);
             }
             if (passing)
             {
@@ -740,7 +759,7 @@ namespace Angkot3D
             {
                 time = Clock.Now.ToString("s", CultureInfo.InvariantCulture), rit = Rit, day = Day, reputation = Reputation, openingCash = Ledger.OpeningCash,
                 condition = Damage.Condition, repairEstimate = Damage.RepairEstimate, collisions = Damage.Collisions, damageZones = Damage.Zones,
-                nextPassenger = Passengers.NextId, passengersServed = PassengersServed, random = rng.State, x = Car.X, z = Car.Z, heading = Car.Heading,
+                nextPassenger = Passengers.NextId, passengersServed = PassengersServed, taken = Taken, rivalTaken = RivalTaken, random = rng.State, x = Car.X, z = Car.Z, heading = Car.Heading,
                 fuel = Fuel.Liters, roadPressure = RoadPressure, signalTime = Lights.Time, violations = Law.Counts, rain = Demand.Weather == Weather.Rain,
                 doorOpen = DoorOpen, engineOn = EngineOn, mustInspect = Phase == ShiftPhase.MustInspect || Phase == ShiftPhase.OnFoot || Phase == ShiftPhase.Settling || Phase == ShiftPhase.Inspecting,
                 phase = Phase.ToString(), ledger = entries.ToArray(), passengers = people.ToArray(), career = Career
@@ -754,7 +773,7 @@ namespace Angkot3D
             DateTime now = DateTime.ParseExact(s.time, "s", CultureInfo.InvariantCulture);
             var shift = new Shift(rules, map, stations, holidays, now, new Rng(s.random), s.rain ? Weather.Rain : Weather.Clear, s.career)
             {
-                Rit = s.rit, Day = s.day, Reputation = s.reputation, PassengersServed = s.passengersServed, RoadPressure = s.roadPressure,
+                Rit = s.rit, Day = s.day, Reputation = s.reputation, PassengersServed = s.passengersServed, Taken = s.taken, RivalTaken = s.rivalTaken, RoadPressure = s.roadPressure,
                 DoorOpen = s.doorOpen, DoorPosition = s.doorOpen ? 1f : 0f, EngineOn = s.engineOn,
                 Damage = new VehicleDamage(rules, s.condition, s.repairEstimate, s.collisions, s.damageZones), Ledger = new Ledger(s.openingCash, s.ledger)
             };

@@ -17,9 +17,10 @@ namespace Angkot3D
         public static readonly Color Graphite = new Color("111315"), Charcoal = new Color("242627"), Ivory = new Color("FBF7E5"), Citrus = new Color("C2EB5D"), Amber = new Color("FFD064"), Red = new Color("FF6B5D");
 
         readonly CanvasItem on;
-        readonly Font normal = GD.Load<Font>("res://art/fonts/Manrope-SemiBold.ttf"), heavy = GD.Load<Font>("res://art/fonts/Manrope-ExtraBold.ttf");
+        readonly Font display = GD.Load<Font>("res://art/fonts/BarlowCondensed-ExtraBoldItalic.ttf"), light = GD.Load<Font>("res://art/fonts/BarlowCondensed-SemiBoldItalic.ttf"), normal = GD.Load<Font>("res://art/fonts/Manrope-SemiBold.ttf"), heavy = GD.Load<Font>("res://art/fonts/Manrope-ExtraBold.ttf");
         readonly Texture2D icons = GD.Load<Texture2D>("res://art/ui/Icons.png");
         readonly ImageTexture shade, side;
+        readonly StyleBoxFlat metal = Rounded(true), rim = Rounded(false);
         readonly StyleBoxFlat capsule = new StyleBoxFlat { CornerDetail = 12 };
 
         /// <summary>Pixels per dp, and the corner of the safe area in pixels.</summary>
@@ -36,11 +37,52 @@ namespace Angkot3D
             side = ImageTexture.CreateFromImage(image);
         }
 
+        static StyleBoxFlat Rounded(bool filled)
+        {
+            var box = new StyleBoxFlat { DrawCenter = filled, BorderColor = new Color(Graphite, 0.8f) };
+            box.SetCornerRadiusAll(filled ? 14 : 9);
+            return box;
+        }
+
         public static Color Of(Tone tone) { return tone == Tone.Good ? Citrus : tone == Tone.Warn ? Amber : tone == Tone.Bad ? Red : Ivory; }
         public static Color Fade(Color c, float a) { return new Color(c.R, c.G, c.B, a); }
 
         public Vector2 At(float x, float y) { return Corner + new Vector2(x, y) * Scale; }
         Rect2 Box(DpRect r) { return new Rect2(At(r.X, r.Y), new Vector2(r.W, r.H) * Scale); }
+
+        /// <summary>Large leaning letters of the garage, like the stickers on an angkot. Tells how wide they are.</summary>
+        public float Display(string text, float x, float top, float size, Color color, bool bold = true, Align align = Align.Left, float width = 0f)
+        {
+            Font font = bold ? display : light;
+            int pixels = Mathf.Max(1, Mathf.RoundToInt(size * Scale));
+            float wide = font.GetStringSize(text, HorizontalAlignment.Left, -1f, pixels).X;
+            Vector2 at = At(x, top);
+            if (align != Align.Left) at.X += (width * Scale - wide) * (align == Align.Center ? 0.5f : 1f);
+            on.DrawString(font, (at + new Vector2(0f, font.GetAscent(pixels))).Round(), text, HorizontalAlignment.Left, -1f, pixels, color);
+            return wide / Scale;
+        }
+
+        public float Measure(string text, float size) { return display.GetStringSize(text, HorizontalAlignment.Left, -1f, Mathf.Max(1, Mathf.RoundToInt(size * Scale))).X / Scale; }
+        /// <summary>Time since the last picture, for things that slide.</summary>
+        public float Seconds { get { return Mathf.Min(0.1f, (float)on.GetProcessDeltaTime()); } }
+
+        /// <summary>A bar that leans like the letters.</summary>
+        public void Slant(float x, float y, float w, float h, Color color)
+        {
+            float lean = h * 0.22f;
+            on.DrawColoredPolygon(new[] { At(x + lean, y), At(x + w + lean, y), At(x + w, y + h), At(x, y + h) }, color);
+        }
+
+        /// <summary>The yellow number plate of an angkot: pressed metal with two screws.</summary>
+        public void Plate(DpRect r, bool held)
+        {
+            Rect2 box = Box(r);
+            metal.BgColor = held ? Amber.Darkened(0.12f) : Amber;
+            on.DrawStyleBox(metal, box);
+            rim.SetBorderWidthAll(Mathf.Max(1, Mathf.RoundToInt(1.4f * Scale)));
+            on.DrawStyleBox(rim, box.Grow(-3.5f * Scale));
+            foreach (float x in new[] { r.X + 12f, r.X + r.W - 12f }) Disc(x, r.CenterY, 2.4f, Fade(Graphite, 0.75f));
+        }
 
         public void Text(string text, float x, float top, float size, Color color, bool bold = false, Align align = Align.Left, float width = 0f)
         {

@@ -136,9 +136,17 @@ namespace Angkot3D
             if (s.Encounter != null && s.Encounter.Fault) { tone = Tone.Bad; return s.Car.Stopped ? "Turun dan minta maaf" : "Berhenti, ada yang terserempet"; }
             if (s.Speeding) { tone = Tone.Bad; return "Kurangi kecepatan, batas " + s.SpeedLimit + " km/jam"; }
             StopZone zone = s.Zone;
+            Passenger caller = s.Passengers.Caller;
             if (s.DoorOpen) return s.Passengers.DoorBusy ? "Penumpang naik turun" : "Tutup pintu sebelum jalan";
             if (zone != null && zone.Kind == StopKind.Restricted) { tone = Tone.Warn; return "Dilarang ngetem di sini"; }
             if (zone != null && zone.Kind == StopKind.Fuel) return s.EngineOn ? "Berhenti dan matikan mesin" : "Pilih jumlah bensin";
+            if (s.Car.Stopped && s.AtKerb && !s.AtStop && s.Passengers.InReach(s.Car) > 0) return "Buka pintu, ada penumpang";
+            if (caller != null)
+            {
+                float left = caller.dropZ - s.Car.Z;
+                if (left > 30f) return "\u201cKiri, Bang!\u201d Menepi dalam " + Metres(left);
+                return s.Car.Stopped && s.CanOpenDoor ? "Buka pintu, penumpang turun" : "Sein kiri, menepi, lalu berhenti";
+            }
             foreach (StopZone stop in s.Map.stops)
             {
                 if (!stop.Boarding) continue;

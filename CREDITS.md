@@ -7,6 +7,7 @@
 | Batang dan daun pohon | Poly Haven: jacaranda_tree | CC0 |
 | Bentuk dasar tubuh manusia | [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh | CC0 |
 | Font Manrope | [Manrope](https://github.com/sharanda/manrope), The Manrope Project Authors | [OFL 1.1](godot/art/fonts) |
+| Font Barlow Condensed | [Barlow](https://github.com/jpt/barlow), The Barlow Project Authors | [OFL 1.1](godot/art/fonts) |
 | Mesin game | [Godot Engine](https://godotengine.org/license), © Juan Linietsky, Ariel Manzur, dan kontributor Godot | MIT |
 | .NET runtime di dalam APK | [.NET](https://github.com/dotnet/runtime), © .NET Foundation dan kontributor | MIT |
 
