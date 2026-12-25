@@ -131,7 +131,7 @@ namespace Angkot3D.Tests
         {
             Shift s = AtA(5);
             float patience = s.Passengers.AveragePatience;
-            s.Traffic.Add("north_left", CarKind.Mpv, 78f, 5f);
+            s.Traffic.Add("north_left", CarKind.Mpv, s.Traffic.Along("north_left", -4f, -42f), 5f);
             s.Car.Place(-4f, -20f, 0f);
             Fixture.Run(s, 8f);
             Assert.That(s.RoadPressure, Is.GreaterThan(0f));

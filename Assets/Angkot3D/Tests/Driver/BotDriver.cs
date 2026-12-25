@@ -46,6 +46,7 @@ namespace Angkot3D.Tests
             bool mustHold = s.Lights.Main != Light.Green && line > -1.5f || s.People.OnRoad && line > -2.5f;
             if (mustHold && line < 40f) target = Math.Min(target, Allowed(line));
             if (car.Z > 128f) target = Math.Min(target, 5.5f);
+            if (car.X > 20f && car.Z < 163.6f && !s.SideClear(TurnSignal.Left)) target = Math.Min(target, Allowed(52f - car.X));
             if (fuelStop && car.Z > 80f) target = Math.Min(target, 4f);
             float ahead = GapAhead();
             target = Math.Min(target, Allowed(ahead - 3f));
@@ -120,6 +121,14 @@ namespace Angkot3D.Tests
             VehicleModel car = s.Car;
             float look = 5f + car.Speed * 0.5f, z = car.Z + look;
             float left = -s.Map.laneCentres[0], right = -s.Map.laneCentres[1];
+            // on Juanda: the stop is at the left kerb, so signal and wait for a gap in the lane beside
+            if (car.Z > 146f && car.X > 7f)
+            {
+                float at = car.X + 6f;
+                if (car.Z > 163.6f) return new Pt(at, 164.75f);
+                if (s.Signals.State != TurnSignal.Left) s.PressSignal(TurnSignal.Left);
+                return new Pt(at, s.Signals.OnFor > 0.8f && s.SideClear(TurnSignal.Left) ? 164.75f : 162.3f);
+            }
             if (car.Z > 146f)
             {
                 float side, at = s.Graph.Route.Project(car.Position, out side), h;

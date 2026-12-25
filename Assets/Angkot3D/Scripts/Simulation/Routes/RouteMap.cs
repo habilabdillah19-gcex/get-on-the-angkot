@@ -13,7 +13,8 @@ namespace Angkot3D
     [Serializable] public sealed class MapNode { public string id = ""; public float x, z; public Pt Point { get { return new Pt(x, z); } } }
     [Serializable] public sealed class MapEdge { public string from = "", to = ""; }
     [Serializable] public sealed class MapSignal { public string id = ""; public float x, z, crossingZ, crossingHalf; }
-    [Serializable] public sealed class StretchPoint { public float source, z; }
+    /// <summary>A real place or street, for the map page.</summary>
+    [Serializable] public sealed class Landmark { public string id = "", label = ""; public float x, z; }
     [Serializable] public sealed class TrafficPath
     {
         public string id = "", signal = "";
@@ -37,13 +38,12 @@ namespace Angkot3D
 
     /// <summary>
     /// The one map: gameplay, the 3D scene, the minimap and the tests all read route_map.json.
-    /// Metres in Unity XZ, illustrative geometry, not GPS.
+    /// Metres in Unity XZ along the real Jalan Kapten Muslihat, see tools/map.
     /// </summary>
     [Serializable]
     public sealed class RouteMap
     {
         public string version = "", routeId = "", name = "", direction = "", provenance = "";
-        public StretchPoint[] stretch = new StretchPoint[0];
         public MapRect[] roads = new MapRect[0], sidewalks = new MapRect[0], buildings = new MapRect[0], parks = new MapRect[0], forecourts = new MapRect[0], walls = new MapRect[0];
         public StopZone[] stops = new StopZone[0];
         public MapNode[] nodes = new MapNode[0];
@@ -51,7 +51,10 @@ namespace Angkot3D
         public string[] routeOrder = new string[0];
         public MapSignal[] signals = new MapSignal[0];
         public TrafficPath[] traffic = new TrafficPath[0];
-        public MapRect junction = new MapRect();
+        public Landmark[] landmarks = new Landmark[0];
+        /// <summary>Overtake: where the middle line is broken and the other side may be used to pass.</summary>
+        public MapRect junction = new MapRect(), rail = new MapRect(), overtake = new MapRect();
+        public float footbridgeZ;
         public float[] laneCentres = new float[0];
         public float roadHalfWidth;
         public MapNode start = new MapNode();
@@ -71,19 +74,6 @@ namespace Angkot3D
         {
             foreach (T item in all) if (match(item)) return item;
             throw new KeyNotFoundException("route_map.json has no '" + id + "'");
-        }
-
-        /// <summary>Handover Y to scene Z.</summary>
-        public float FromHandoverY(float y)
-        {
-            for (int i = 1; i < stretch.Length; i++)
-                if (y <= stretch[i].source)
-                {
-                    StretchPoint a = stretch[i - 1], b = stretch[i];
-                    return a.z + (y - a.source) * (b.z - a.z) / (b.source - a.source);
-                }
-            StretchPoint last = stretch[stretch.Length - 1];
-            return last.z + y - last.source;
         }
     }
 

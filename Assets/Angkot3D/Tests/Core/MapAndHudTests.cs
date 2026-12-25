@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,14 +10,21 @@ namespace Angkot3D.Tests
     public sealed class MapTests
     {
         [Test]
-        public void T05_PlacesKeepTheOrderAndPositionsOfTheHandover()
+        public void T05_PlacesLieWhereTheyAreInBogor()
         {
             RouteMap map = Fixture.Map();
-            Assert.That(map.FromHandoverY(-5.8f), Is.EqualTo(map.Stop("A").z).Within(0.01f));
-            Assert.That(map.FromHandoverY(8.8f), Is.EqualTo(map.Stop("B").z).Within(0.01f));
-            Assert.That(map.FromHandoverY(21.8f), Is.EqualTo(map.Stop("C").z).Within(0.01f));
-            Assert.That(map.FromHandoverY(24.95f), Is.EqualTo(map.Signal("main").z).Within(0.01f));
-            float[] z = { map.start.z, map.Stop("A").z, map.Stop("B").z, map.Stop("LARANGAN").z, map.Stop("C").z, map.Signal("main").z };
+            // metres along Jalan Kapten Muslihat from Jalan Paledang, OpenStreetMap data, see tools/map/kapten_muslihat.json
+            float juanda = (map.Road("cross_street").minZ + map.Road("cross_street").maxZ) / 2f, zero = juanda - 440f;
+            Func<string, float> along = id => (map.Road(id).minZ + map.Road(id).maxZ) / 2f - zero;
+            Assert.That(along("mayor_oking"), Is.EqualTo(-21f).Within(1f));
+            Assert.That(along("paledang"), Is.EqualTo(1f).Within(1f));
+            Assert.That(along("dewi_sartika"), Is.EqualTo(210f).Within(1f));
+            Assert.That(map.footbridgeZ - zero, Is.EqualTo(89f).Within(1f));
+            Assert.That(map.rail.minZ - zero, Is.EqualTo(94.4f).Within(1f));
+            MapRect park = Array.Find(map.parks, p => p.id == "alun_alun");
+            Assert.That(park.minZ - zero, Is.EqualTo(130f).Within(1f));
+            Assert.That(park.maxZ, Is.LessThan(map.Road("dewi_sartika").minZ));
+            float[] z = { map.start.z, map.Stop("A").z, map.footbridgeZ, map.Stop("LARANGAN").z, map.Stop("B").z, map.Stop("C").z, map.Signal("main").z };
             Assert.That(z, Is.Ordered);
         }
 
@@ -65,8 +73,8 @@ namespace Angkot3D.Tests
         public void T05_DistancesFollowTheRoadNetwork()
         {
             var graph = new RouteGraph(Fixture.Map());
-            Assert.That(graph.DistanceTo("B", -4f, -26f), Is.EqualTo(66f).Within(1f));
-            Assert.That(graph.DistanceTo("A", -4f, 40f), Is.EqualTo(-1f), "behind on a one way route");
+            Assert.That(graph.DistanceTo("B", -4f, -222f), Is.EqualTo(180f).Within(1f));
+            Assert.That(graph.DistanceTo("A", -4f, -42f), Is.EqualTo(-1f), "behind on a one way route");
             float direct = new Pt(70f + 1.4f, 164.6f - 140f).Length;
             Assert.That(graph.DistanceTo("END", -1.4f, 140f), Is.GreaterThan(direct));
         }

@@ -16,7 +16,7 @@ namespace Angkot3D
         public float minutesPerRealSecond, returnMinutes;
         public float hornCooldownSec, hornSpamWindowSec;
         public int hornSpamCount;
-        public float restrictedStopGraceSec, ngetemSec, blockingGraceSec;
+        public float ngetemSec, blockingGraceSec;
         public float collisionThresholdMps, damagePerMps, inspectionSec, maxSpeedKmh;
         public int repairRpPerPoint, minDrivableCondition;
         public float rescueLiters, rescueMinutes;

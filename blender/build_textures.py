@@ -2,7 +2,7 @@
 
 Raw Poly Haven maps (CC0) are read from ANGKOT_SOURCES/tex, Manrope (OFL) from ANGKOT_SOURCES/font.
 Colours in materials.json are linear. Blender previews and the Unity project builder both read that file."""
-import json, os
+import json, math, os, random
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -69,6 +69,15 @@ def surface(name, src, size=1024, gain=(1, 1, 1), gamma=1.0, puddle=0.0, normal=
         Image.fromarray(q.astype('uint8')).save(TEX / f'{name}_N.jpg', quality=90)
 
 
+def plates():
+    """Bogor numbers (F) with random digits: yellow for public vehicles, white or black for private ones."""
+    r = random.Random(1911)
+    look = dict(y=('#f0b70e', '#111315'), w=('#f3f3ef', '#111315'), b=('#141516', '#f3f3ef'))
+    return [(id, 'F %d %s' % (r.randint(1010, 9989), ''.join(r.choice('ABCDEFGHJKLMNPRSTUVW') for _ in range(2))), '%02d·%d' % (r.randint(1, 12), r.randint(27, 30)), *look[k], 3)
+            for id, k in (('plat', 'y'), ('plat_angkot', 'y'), ('plat_angkot02', 'y'), ('plat_truk', 'y'), ('plat_mpv', 'w'), ('plat_suv', 'w'), ('plat_sedan', 'b'), ('plat_motor_a', 'b'), ('plat_motor_b', 'w'), ('plat_motor_c', 'b'))]
+
+
+PLATES = plates()
 SIGNS = [  # id, text, small text, background, foreground, aspect
     ('kopi', 'WARUNG KOPI', 'KOPI TUBRUK  •  PISANG GORENG', '#5b2a17', '#ffe6b0', 5), ('sembako', 'TOKO SEMBAKO', 'BERAS  GULA  MINYAK', '#0c5a8a', '#ffffff', 5),
     ('fotokopi', 'FOTOKOPI', 'CETAK  JILID  LAMINASI', '#f2c21a', '#1b2a6b', 5), ('sotomie', 'SOTO MIE', 'NASI  ES TEH  KERUPUK', '#c3261b', '#fff3c9', 5),
@@ -77,17 +86,87 @@ SIGNS = [  # id, text, small text, background, foreground, aspect
     ('laundry', 'LAUNDRY KILOAN', 'CUCI  SETRIKA', '#1583a8', '#ffffff', 5), ('elektronik', 'ELEKTRONIK', 'SERVIS  KIPAS  LAMPU', '#20242a', '#ff9d2e', 5),
     ('roti', 'TOKO ROTI', 'HANGAT SETIAP PAGI', '#e8b04a', '#4a2410', 5), ('sepatu', 'TOKO SEPATU', 'SANDAL  TAS', '#e8e2d2', '#a02018', 5),
     ('bengkel', 'BENGKEL', 'CAT  KETOK  MESIN', '#1d2226', '#C2EB5D', 5), ('stasiun', 'STASIUN BOGOR', '', '#143a5c', '#ffffff', 7),
-    ('jalan', 'JL. KAPTEN MUSLIHAT', '', '#0d5d38', '#ffffff', 6), ('halteA', 'HALTE LATIHAN A', 'TRAYEK 03', '#12507a', '#ffffff', 5), ('halteB', 'HALTE LATIHAN B', 'TRAYEK 03', '#12507a', '#ffffff', 5),
+    ('jalan', 'JL. KAPTEN MUSLIHAT', '', '#0d5d38', '#ffffff', 6), ('halteA', 'STASIUN BOGOR', 'HALTE TRAYEK 03', '#12507a', '#ffffff', 5), ('halteB', 'DEWI SARTIKA', 'HALTE TRAYEK 03', '#12507a', '#ffffff', 5),
     ('ngetem', 'DILARANG NGETEM', 'NAIK TURUN DI HALTE', '#c3261b', '#ffffff', 4), ('spbu', 'SPBU VETERAN', '', '#b3231c', '#ffffff', 6), ('alunalun', 'ALUN-ALUN', '', '#0d5d38', '#ffffff', 6),
-    ('baranangsiang', 'BARANANGSIANG', 'BELOK KANAN  →', '#0d5d38', '#ffffff', 4), ('trayek', '03', '', '#fbf7e5', '#111315', 2), ('plat', 'DEMO 01', '', '#f0b70e', '#111315', 3),
+    ('trayek', '03', '', '#fbf7e5', '#111315', 2), *PLATES,
     ('rute', 'BUBULAK - BARANANGSIANG', '', '#111315', '#C2EB5D', 9), ('pump', 'BBM', 'ISI PENUH ATAU ECERAN', '#f3f3ef', '#b3231c', 2), ('masuk', 'MASUK', '', '#143a5c', '#ffffff', 4),
     ('spanduk', 'BUBULAK - BR. SIANG', '', '#f3f3ef', '#1b2a6b', 10), ('atap', '03', '', '#b81f1c', '#ffffff', 2), ('stiker', '03', '', '#f3f3ef', '#c3261b', 2),
     ('atap02', '02', '', '#b81f1c', '#ffffff', 2), ('stiker02', '02', '', '#f3f3ef', '#c3261b', 2), ('spanduk02', 'SUKASARI - BUBULAK', '', '#f3f3ef', '#1b2a6b', 10),
+    ('jl_dewi_sartika', 'JL. DEWI SARTIKA', '', '#0d5d38', '#ffffff', 6), ('jl_juanda', 'JL. IR. H. JUANDA', '', '#0d5d38', '#ffffff', 6), ('jl_paledang', 'JL. PALEDANG', '', '#0d5d38', '#ffffff', 6),
+    ('jl_mayor_oking', 'JL. MAYOR OKING', '', '#0d5d38', '#ffffff', 6), ('jl_polisi_1', 'JL. POLISI 1', '', '#0d5d38', '#ffffff', 6), ('jpo', 'JPO STASIUN BOGOR', '', '#12507a', '#ffffff', 7),
+    ('satpol', 'SATPOL PP', 'KOTA BOGOR', '#3b3a24', '#f4e9b8', 4),
 ]
+# direction boards: rows of (arrow, place, second line)
+BOARDS = {
+    'arah_stasiun': [('left', 'Stasiun Bogor', ''), ('up', 'Kebun Raya', 'Baranangsiang')],
+    'arah_sartika': [('left', 'Pasar Anyar', 'Jl. Dewi Sartika'), ('up', 'Kebun Raya', 'Baranangsiang')],
+    'arah_juanda': [('right', 'Baranangsiang', 'Jl. Ir. H. Juanda'), ('right', 'Kebun Raya', 'Ciawi')],
+}
+# upright plates with a round or square symbol: symbol, first line, second line
+PANELS = {
+    'larang_berhenti': ('nostop', 'DILARANG', 'BERHENTI'), 'wajib_kanan': ('right', 'BELOK', 'KANAN'), 'zebra': ('walk', 'DAHULUKAN', 'PENYEBERANG'),
+    'kereta': ('train', 'AWAS', 'KERETA API'), 'pelan': ('forty', 'BATAS', 'KECEPATAN'),
+}
+
+
+def arrow(d, cx, cy, r, turn, fill):
+    """Road sign arrow in a square of half size r. turn: up, left or right."""
+    q = [(-.16, 1), (-.16, -.15), (-.62, -.15), (0, -1), (.62, -.15), (.16, -.15), (.16, 1)]
+    a = dict(up=0, left=-90, right=90)[turn] * math.pi / 180
+    d.polygon([(cx + r * (x * math.cos(a) - y * math.sin(a)), cy + r * (x * math.sin(a) + y * math.cos(a))) for x, y in q], fill=fill)
+
+
+def board(im, x, y, w, h, rows):
+    """Green direction board with one row per direction."""
+    d = ImageDraw.Draw(im)
+    d.rectangle([x, y, x + w, y + h], fill='#00613a')
+    d.rounded_rectangle([x + 12, y + 12, x + w - 12, y + h - 12], 26, outline='#ffffff', width=8)
+    rh = (h - 24) / len(rows)
+    for i, (turn, big, small) in enumerate(rows):
+        cy = y + 12 + rh * (i + .5)
+        if i:
+            d.rectangle([x + 16, cy - rh / 2 - 3, x + w - 16, cy - rh / 2 + 3], fill='#ffffff')
+        arrow(d, x + 105, cy, 66, turn, '#ffffff')
+        d.text((x + 205, cy - (30 if small else 0)), big, font=ImageFont.truetype(FONT['ExtraBold'], 82), fill='#ffffff', anchor='lm')
+        if small:
+            d.text((x + 205, cy + 48), small, font=ImageFont.truetype(FONT['SemiBold'], 54), fill='#ffffff', anchor='lm')
+
+
+def panel(im, x, y, w, h, symbol, one, two):
+    d = ImageDraw.Draw(im)
+    d.rectangle([x, y, x + w, y + h], fill='#f4f4f0')
+    cx, cy, r = x + w / 2, y + w * .5, w * .41
+    disc = lambda k, c: d.ellipse([cx - r * k, cy - r * k, cx + r * k, cy + r * k], fill=c)
+    font = lambda s: ImageFont.truetype(FONT['ExtraBold'], s)
+    if symbol == 'nostop':
+        disc(1, '#c3261b'), disc(.80, '#f4f4f0')
+        d.text((cx, cy), 'S', font=font(150), fill='#111315', anchor='mm')
+        d.line([cx - r * .62, cy - r * .62, cx + r * .62, cy + r * .62], fill='#c3261b', width=24)
+    elif symbol == 'forty':
+        disc(1, '#c3261b'), disc(.80, '#f4f4f0')
+        d.text((cx, cy), '40', font=font(120), fill='#111315', anchor='mm')
+    elif symbol == 'right':
+        disc(1, '#0d58a6'), arrow(d, cx, cy, r * .72, 'right', '#ffffff')
+    elif symbol == 'walk':
+        d.rounded_rectangle([cx - r, cy - r, cx + r, cy + r], 18, fill='#0d58a6')
+        d.polygon([(cx, cy - r * .86), (cx + r * .92, cy + r * .74), (cx - r * .92, cy + r * .74)], fill='#ffffff')
+        d.ellipse([cx - 13, cy - 52, cx + 13, cy - 26], fill='#111315')
+        for q in ((cx, cy - 22, cx - 4, cy + 22), (cx - 4, cy + 22, cx - 30, cy + 62), (cx - 4, cy + 22, cx + 26, cy + 62), (cx, cy - 12, cx - 28, cy + 12), (cx, cy - 12, cx + 28, cy + 8)):
+            d.line(q, fill='#111315', width=15)
+    else:
+        d.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], fill='#f2c21a', outline='#111315', width=8)
+        d.rounded_rectangle([cx - 40, cy - 46, cx + 40, cy + 34], 14, fill='#111315')
+        d.rectangle([cx - 28, cy - 32, cx + 28, cy - 4], fill='#f2c21a')
+        d.line([cx - 26, cy + 38, cx - 44, cy + 58], fill='#111315', width=9), d.line([cx + 26, cy + 38, cx + 44, cy + 58], fill='#111315', width=9)
+    for i, t in enumerate((one, two)):
+        s = 46
+        while d.textlength(t, font=font(s)) > w * .90:
+            s -= 1
+        d.text((cx, y + h * (.77 + .13 * i)), t, font=font(s), fill='#111315', anchor='mm')
 
 
 def signs():
-    W, H = 2048, 2048
+    W, H = 4096, 2048
     im = Image.new('RGB', (W, H), '#808080')
     d = ImageDraw.Draw(im)
     rects, x, y, h = {}, 8, 8, 152
@@ -107,6 +186,8 @@ def signs():
             size *= .96
         cy = y + hh * (.40 if small else .5)
         d.text((x + w / 2, cy), text, font=f, fill=fg, anchor='mm')
+        if small and id.startswith('plat'):
+            d.rectangle([x + 4, y + 4, x + w - 4, y + hh - 4], outline=fg, width=4)
         if small:
             s = hh * .16
             while d.textlength(small, font=ImageFont.truetype(FONT['SemiBold'], int(s))) > w * .9:
@@ -114,11 +195,24 @@ def signs():
             d.text((x + w / 2, y + hh * .80), small, font=ImageFont.truetype(FONT['SemiBold'], int(s)), fill=fg, anchor='mm')
         rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + hh - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [ar]
         x += w + 8
-    n = noise(2048, 24, 3)
+    y += h + 8
+    x = 8
+    for id, rows in BOARDS.items():
+        w, hh = 860, 430
+        board(im, x, y, w, hh, rows)
+        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + hh - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [2]
+        x += w + 8
+    for id, spec in PANELS.items():
+        w, hh = 280, 420
+        panel(im, x, y, w, hh, *spec)
+        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + hh - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [w / hh]
+        x += w + 8
+    assert x < W and y + 430 < H, (x, y)
+    n = np.tile(noise(2048, 24, 3), (1, 2))
     a = np.asarray(im).astype(float) * (.80 + .28 * n[..., None])
     Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(TEX / 'Signs.png')
     (ROOT / 'blender/signs.json').write_text(json.dumps(rects, indent=1))
-    print('signs use', y + h, 'of', H)
+    print('signs use', y + 430, 'of', H)
 
 
 def small_maps():
@@ -160,6 +254,13 @@ def small_maps():
     a = np.full((128, 128, 4), 255, 'uint8')
     a[..., 3] = g * 255
     Image.fromarray(a).save(TEX / 'Glow.png')
+    # splashed dirt: thick at the lower edge, uneven towards the top
+    r = noise(256, 8, 21)
+    v = np.linspace(0, 1, 256)[:, None]                  # 0 at the top of the picture
+    a = np.zeros((256, 256, 4))
+    a[..., :3] = 255
+    a[..., 3] = np.clip(v ** 1.6 * 1.15 - (r - .35) * .9 * (1 - v * .5), 0, 1) * 255
+    Image.fromarray(a.astype('uint8')).save(TEX / 'Dirt.png')
     # window front with goods, seen through a lit shop
     r = np.random.default_rng(11)
     im = Image.new('RGB', (1024, 512), '#c9a86c')
@@ -283,6 +384,7 @@ def table():
     add('Trim stone', (.72, .66, .54), .3)
     add('Signs', (1, 1, 1), .45, albedo='Signs.png', emission=.10, night=.75)
     # metal, lamps, general
+    add('Letters', (1, .98, .90), .5, emission=.35, night=2.2)
     add('Steel', (.48, .50, .52), .62, .9)
     add('Dark steel', (.06, .065, .07), .5, .6)
     add('Pole green', (.02, .10, .06), .5, .2)
@@ -298,10 +400,11 @@ def table():
     add('Wood', (.30, .15, .07), .3)
     add('Clock face', (.85, .82, .72), .5, emission=.3, night=1.2)
     # angkot
-    add('Angkot green', (.15, .62, .045), .90, .05)
+    add('Angkot green', (.13, .55, .05), .80, .05)
     add('Angkot green inside', (.12, .46, .05), .62)
-    add('Angkot blue', (.02, .30, .78), .90, .05)      # skirt of route 03
+    add('Angkot blue', (.02, .27, .72), .78, .05)      # skirt of route 03
     add('Angkot orange', (.86, .17, .012), .90, .05)    # skirt of route 02
+    add('Road dirt', (.10, .075, .05), .1, albedo='Dirt.png', alpha=.80)
     add('Angkot cream', (.74, .70, .56), .85)
     add('Headliner', (.40, .38, .33), .1, normal='Fabric_N.jpg')
     add('Dash', (.052, .058, .062), .38, normal='Leather_N.jpg')
@@ -310,6 +413,7 @@ def table():
     add('Vinyl accent', (.20, .32, .10), .46, normal='Leather_N.jpg')
     add('Floor mat', (.022, .022, .024), .25, normal='Fabric_N.jpg')
     add('Wheel rim leather', (.045, .047, .050), .5, normal='Leather_N.jpg')
+    add('Grip band', (.62, .50, .10), .5, normal='Leather_N.jpg')
     add('Clear glass', (.10, .14, .13), .96, alpha=.10)
     add('Mirror', (.80, .84, .86), .985, 1)
     add('Dial speed', (1, 1, 1), .5, albedo='Dial_Speed.png', emission=.35, night=1.1)

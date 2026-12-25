@@ -149,7 +149,7 @@ namespace Angkot3D.Tests
             Shift s = Quiet();
             s.Car.Place(-4f, 0f, 0f);
             Play(s, x => new DriverInput(0f, 0.8f, 0f));
-            s.Traffic.Add("north_left", CarKind.Sedan, 140f, 0f).HeldFor = 60f;
+            s.Traffic.Add("north_left", CarKind.Sedan, s.Traffic.Along("north_left", -4f, 20f), 0f).HeldFor = 60f;
             yield return Until(() => s.Damage.Collisions > 0, 15f, "the contact");
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(1, s.Damage.Collisions);

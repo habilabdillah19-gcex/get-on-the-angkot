@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Angkot3D
 {
     public enum Violation { RedLight, RestrictedStop, Ngetem, HornSpam, LaneChangeWithoutSignal, WrongSide, OffRoute, Blocking }
-    public enum Authority { None, Dishub, Polisi }
+    public enum Authority { None, Dishub, Polisi, SatpolPp }
 
     public sealed class RuleInfo
     {
@@ -33,11 +33,11 @@ namespace Angkot3D
         static readonly RuleInfo[] Rules =
         {
             new RuleInfo(Violation.RedLight, Authority.Polisi, 8, "Menerobos lampu merah", "Berhenti sebelum garis henti", "UU 22/2009 Pasal 106 ayat (4)"),
-            new RuleInfo(Violation.RestrictedStop, Authority.Dishub, 5, "Lokasi dilarang ngetem", "Petugas Dishub meminta Anda pindah", "Perda Kota Bogor 8/2023 Pasal 79"),
+            new RuleInfo(Violation.RestrictedStop, Authority.SatpolPp, 5, "Satpol PP: jangan ngetem di sini!", "Jalan sekarang, cari halte", "Perda Kota Bogor 8/2023 Pasal 79"),
             new RuleInfo(Violation.Ngetem, Authority.Dishub, 3, "Terlalu lama ngetem", "Tutup pintu dan jalan", "Perda Kota Bogor 8/2023 Pasal 79"),
             new RuleInfo(Violation.HornSpam, Authority.None, 3, "Klakson berlebihan", "Penumpang dan warga terganggu", ""),
             new RuleInfo(Violation.LaneChangeWithoutSignal, Authority.None, 2, "Pindah lajur tanpa sein", "Pengemudi lain tidak tahu arah Anda", "UU 22/2009 Pasal 112 ayat (2)"),
-            new RuleInfo(Violation.WrongSide, Authority.Polisi, 6, "Melawan arus", "Kembali ke lajur kiri", "UU 22/2009 Pasal 106 ayat (4)"),
+            new RuleInfo(Violation.WrongSide, Authority.Polisi, 6, "Melawan arus", "Ada kendaraan di depan, kembali ke kiri", "UU 22/2009 Pasal 106 ayat (4)"),
             new RuleInfo(Violation.OffRoute, Authority.Dishub, 5, "Keluar dari trayek 03", "Belok kanan ke arah Baranangsiang", "Perda Kota Bogor 8/2023 Pasal 79"),
             new RuleInfo(Violation.Blocking, Authority.None, 2, "Menghalangi lajur", "Kendaraan di belakang tertahan", ""),
         };

@@ -82,7 +82,7 @@ namespace Angkot3D.Tests
             Shift s = Fixture.Empty(seed);
             s.Car.Place(-4f, -40f, 0f);
             s.Car.Speed = 5f;
-            s.Traffic.Add("north_right", CarKind.Suv, 80f - behind, speedBehind);
+            s.Traffic.Add("north_right", CarKind.Suv, s.Traffic.Along("north_right", -1.4f, -40f - behind), speedBehind);
             if (signal) s.PressSignal(TurnSignal.Right);
             Fixture.Run(s, 1.5f, new DriverInput(0f, 0.3f, 0f));
             for (int i = 0; i < 250; i++)
@@ -132,7 +132,7 @@ namespace Angkot3D.Tests
             Shift s = Fixture.Empty();
             s.Car.Place(-4f, 0f, 0f);
             while (s.Lights.Main != Light.Red || s.Lights.MainRedFor > 0.5f) s.Lights.Step(0.1f);
-            TrafficCar npc = s.Traffic.Add("north_right", CarKind.Sedan, 230f, 9f);
+            TrafficCar npc = s.Traffic.Add("north_right", CarKind.Sedan, s.Traffic.Along("north_right", -1.4f, 110f), 9f);
             Fixture.Run(s, 14f, Brake);
             Assert.That(npc.Z + npc.Length / 2f, Is.LessThan(150.3f).And.GreaterThan(140f));
             Fixture.Run(s, 14f, Brake);
@@ -147,7 +147,7 @@ namespace Angkot3D.Tests
             while (s.Lights.Main != Light.Green || s.Lights.Time > 0.5f) s.Lights.Step(0.1f);
             Pedestrian p = s.People.Add(true);
             p.X = -3.4f;
-            TrafficCar npc = s.Traffic.Add("north_right", CarKind.Sedan, 255f, 6f);
+            TrafficCar npc = s.Traffic.Add("north_right", CarKind.Sedan, s.Traffic.Along("north_right", -1.4f, 135f), 6f);
             bool hit = false;
             Pt push;
             for (int i = 0; i < 400; i++)
@@ -189,8 +189,8 @@ namespace Angkot3D.Tests
             Shift s = Fixture.Empty();
             Fixture.PutAt(s, "LARANGAN");
             Fixture.Run(s, 60f, Brake);
-            Assert.That(s.Law.Count(Violation.RestrictedStop), Is.EqualTo(1).Or.EqualTo(2), "a red light in between ends the episode");
-            Assert.That(RuleEngine.Info(Violation.RestrictedStop).Authority, Is.EqualTo(Authority.Dishub));
+            Assert.That(s.Law.Count(Violation.RestrictedStop), Is.EqualTo(1));
+            Assert.That(RuleEngine.Info(Violation.RestrictedStop).Authority, Is.EqualTo(Authority.SatpolPp));
             Assert.That(RuleEngine.Info(Violation.RedLight).Authority, Is.EqualTo(Authority.Polisi));
         }
 
@@ -219,7 +219,7 @@ namespace Angkot3D.Tests
             Shift s = Fixture.Empty();
             s.Car.Place(-4f, 0f, 0f);
             s.Car.Speed = 7f;
-            TrafficCar ahead = s.Traffic.Add("north_left", CarKind.Sedan, 130f, 0f);
+            TrafficCar ahead = s.Traffic.Add("north_left", CarKind.Sedan, s.Traffic.Along("north_left", -4f, 10f), 0f);
             ahead.HeldFor = 60f;
             Fixture.Run(s, 3f, new DriverInput(0f, 0.6f, 0f));
             Assert.That(s.Damage.Collisions, Is.EqualTo(1));
@@ -228,7 +228,7 @@ namespace Angkot3D.Tests
 
             Shift t = Fixture.Empty();
             t.Car.Place(-4f, 0f, 0f);
-            TrafficCar behind = t.Traffic.Add("north_left", CarKind.Mpv, 113f, 9f);
+            TrafficCar behind = t.Traffic.Add("north_left", CarKind.Mpv, t.Traffic.Along("north_left", -4f, -7f), 9f);
             Fixture.Run(t, 2f, new DriverInput(0f, 0f, 1f));
             Assert.That(t.Damage.Collisions, Is.EqualTo(1), "too close and too fast to stop");
             Assert.That(t.LastImpact, Is.EqualTo(ImpactZone.Rear));
@@ -240,7 +240,7 @@ namespace Angkot3D.Tests
         {
             Shift s = Fixture.Empty();
             s.Car.Place(-4f, 0f, 0f);
-            s.Traffic.Add("north_right", CarKind.Motor, 100f, 9f);
+            s.Traffic.Add("north_right", CarKind.Motor, s.Traffic.Along("north_right", -1.4f, -20f), 9f);
             Fixture.Run(s, 5f, new DriverInput(0f, 0f, 1f));
             Assert.That(s.Damage.Condition, Is.EqualTo(100));
         }
@@ -252,12 +252,12 @@ namespace Angkot3D.Tests
             s.Car.Place(-4.25f, 0f, 0f);
             for (int i = 1; i < 8; i++) // the player stands in place 0
             {
-                TrafficCar car = s.Traffic.Add(i < 4 ? "north_left" : "north_right", CarKind.Sedan, 120f + i % 4 * 7f, 0f);
+                TrafficCar car = s.Traffic.Add(i < 4 ? "north_left" : "north_right", CarKind.Sedan, s.Traffic.Along(i < 4 ? "north_left" : "north_right", -2.7f, i % 4 * 7f), 0f);
                 car.HeldFor = 60f;
                 car.Lateral = car.LateralTarget = car.Keep = i < 4 ? -0.16f : 0.16f;
                 car.Locate();
             }
-            TrafficCar motor = s.Traffic.Add("north_left", CarKind.Motor, 85f, 8f);
+            TrafficCar motor = s.Traffic.Add("north_left", CarKind.Motor, s.Traffic.Along("north_left", -4f, -35f), 8f);
             bool between = false;
             for (int i = 0; i < 900; i++)
             {

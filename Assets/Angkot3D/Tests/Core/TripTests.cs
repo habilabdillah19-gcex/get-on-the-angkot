@@ -14,7 +14,7 @@ namespace Angkot3D.Tests
             Shift s = Fixture.Shift(seed);
             var visited = new HashSet<string>();
             var log = new List<string>();
-            new BotDriver(s) { WantsFuel = true }.Drive(420f, () =>
+            new BotDriver(s) { WantsFuel = true }.Drive(600f, () =>
             {
                 if (s.Zone != null && s.Car.Stopped) visited.Add(s.Zone.id);
                 ShiftEvent e;

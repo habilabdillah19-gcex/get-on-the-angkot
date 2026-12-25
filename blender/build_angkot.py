@@ -83,7 +83,7 @@ Z = [.24, .28, .34, .39, .44, .49, .54, .60, .66, .72, .78, .84, .90, .96, 1.02,
 zi = lambda z: min(range(len(Z)), key=lambda i: abs(Z[i] - z))
 # windows as (first station, last station, bottom, top, corner radius, sides)
 WIN = {'Windscreen': (0, I_ARC + 3, 1.07, 1.70, .06), 'FrontDoor': (I_SIDE + 1, I_Y, 1.07, 1.66, .05), 'Mid': (iy(.34), iy(-.26), 1.07, 1.62, .06), 'RearA': (iy(-.42), iy(-1.10), 1.07, 1.62, .06),
-       'RearB': (iy(-1.18), iy(-1.84), 1.07, 1.62, .06), 'Tail': (I_RC + 4 + 1, NH - 1, 1.02, 1.66, .07)}
+       'RearB': (iy(-1.18), iy(-1.84), 1.07, 1.62, .06), 'Tail': (I_RC + 4 + 1, NH - 1, 1.02, 1.66, .10)}
 DOOR_I = (iy(DOOR[0]), iy(DOOR[1]))
 DOOR_Z = (zi(.34), zi(1.70))
 
@@ -310,6 +310,14 @@ def exterior(root):
             if n == 'Mid' and s < 0:
                 continue
             window(m, glass, n, s)
+    # splashes of road dirt on the skirt
+    for sts in ([-I_RC + (2 * I_RC) * 0 + i * (I_RC - I_SIDE + 5) / 60 for i in range(61)], [I_SIDE - 5 + i * (I_RC - I_SIDE + 5) / 60 for i in range(61)]):
+        zs = [.26, .34, .42, .50, .58, .66]
+        P = [[S(a, z) + out(a, z) * .003 for a in sts] for z in zs]
+        ok = lambda i, j: None if any(math.hypot(P[a][b].y - y, P[a][b].z - WR - .01) < ARCH + .015 for y in (WB, -WB) for a in (i, i + 1) for b in (j, j + 1)) else 'Road dirt'
+        dirt = Mesh()
+        dirt.grid(P, ok, uv=lambda i, j: (j / 20, i / 5), flip=True)
+        m.add(dirt, Matrix.Identity(4))
     # panel gaps, stripe borders, handles
     G = .008
     B, D0, D1 = I_Y + .3, DOOR_I[0], DOOR_I[1]
@@ -317,7 +325,11 @@ def exterior(root):
         ribbon(m, [(s * (I_SIDE + .6), 1.07), (s * (I_SIDE + .55), .80)], G, 'Black plastic')
         ribbon(m, [(s * B, 1.68), (s * B, .36), (s * (I_Y - 3.2), .36)], G, 'Black plastic')
         ribbon(m, [(s * (I_SIDE + .4), 1.68), (s * B, 1.68)], G, 'Black plastic')
-        ribbon(m, [(s * (I_SIDE + 1), 1.035), (s * (I_RC + 1), 1.035)], .016, 'Black plastic', .006)
+        m.tube([S(s * a, 1.030) + out(s * a, 1.030) * .001 for a in [I_SIDE + .8 + i * (I_RC + .8 - I_SIDE) / 40 for i in range(41)]], .007, 'Angkot green', 6)     # pressed crease
+        for w in ('RearA', 'RearB') if s > 0 else ('RearA', 'RearB'):                     # sliding panes
+            a = (WIN[w][0] + WIN[w][1]) / 2
+            ribbon(m, [(s * a, 1.08), (s * a, 1.61)], .022, 'Black plastic', -.008)
+            ribbon(m, [(s * (WIN[w][0] + .4), 1.10), (s * (WIN[w][1] - .4), 1.10)], .016, 'Black plastic', -.008)
         patch(m, *sorted((s * (I_Y - 1.7), s * (I_Y - .5))), .895, .945, 'Black plastic', .003, .5)
         h = [S(s * (I_Y - t), .925) + out(s * (I_Y - t), .925) * e for t, e in ((1.65, .006), (1.45, .030), (.75, .030), (.55, .006))]
         m.tube(h, .010, 'Chrome', 8)
@@ -335,10 +347,14 @@ def exterior(root):
         pts = [S(s * st, z) + out(s * st, z) * .005 for st, z in ((b, .865), (a, .865), (a, .975), (b, .975))]
         m.sign(pts if s > 0 else [pts[1], pts[0], pts[3], pts[2]], 'stiker')
     q = lambda x, z, d=.012: Vector((x, -R(z) - .012 - d, z))
-    m.box((0, -R(.80) - .020, .80), (.56, .030, .205), 'Chrome')
-    m.box((0, -R(.80) - .030, .80), (.50, .024, .160), 'Black plastic')
+    m.box((0, -R(.80) - .020, .80), (.66, .030, .235), 'Chrome')
+    m.box((0, -R(.80) - .030, .80), (.60, .024, .190), 'Black plastic')
     y = -R(.80) - .046
-    m.sign([Vector((x, y, z)) for x, z in ((-.215, .735), (.215, .735), (.215, .865), (-.215, .865))], 'plat')
+    m.sign([Vector((x, y, z)) for x, z in ((-.24, .72), (.24, .72), (.24, .88), (-.24, .88))], 'plat')
+    for x in (-.14, .14):                                # plate lamps
+        m.box((x, y - .012, .905), (.07, .03, .018), 'Black plastic')
+    m.tube([q(.0, .985, .02), q(.0, .985, .035), q(.13, .985, .035), q(.13, .985, .02)], .009, 'Black plastic', 6)       # tailgate handle
+    m.tube([q(-.05, 1.045, .015), q(-.02, 1.06, .03), q(.42, 1.12, .012)], .006, 'Black plastic', 6)
     m.sign([q(-.40, 1.555, .004), q(.40, 1.555, .004), q(.40, 1.635, .004), q(-.40, 1.635, .004)], 'spanduk')
     m.sign([q(.30, 1.10, .004), q(.46, 1.10, .004), q(.46, 1.18, .004), q(.30, 1.18, .004)], 'stiker')
     # spoiler over the tailgate
@@ -354,40 +370,60 @@ def exterior(root):
                 a = math.radians(-6 + 192 * i / 24)
                 z = WR + .01 + ARCH * math.sin(a)
                 pts.append(Vector((s * (W(z) + .002), y + ARCH * math.cos(a), z)))
-            m.tube([p for p in pts if p.z > .27], .013, 'Trim', 8)
+            m.tube([p for p in pts if p.z > .27], .021, 'Angkot blue', 8)
+            f = Vector((s * .74, y - ARCH - .035, .20))
+            m.box(f, (.20, .012, .22), 'Rubber', Matrix.Rotation(-.10, 3, 'X'))            # mud flap
+            m.box(f + Vector((0, -.009, .02)), (.13, .004, .05), 'Kerb white', Matrix.Rotation(-.10, 3, 'X'))
             back = [p + Vector((-s * .26, 0, 0)) for p in pts]
             m.grid([pts, back], 'Trim', flip=s < 0)
             m.face([Vector((s * .60, y + ARCH * math.cos(t), WR + .01 + ARCH * math.sin(t))) for t in (math.pi * j / 14 for j in range(15))][::s], 'Trim')
     # bumpers
     for sts in ([-(I_ARC + 6.5) + i * (2 * I_ARC + 13) / 40 for i in range(41)], [I_RC - 1.5 + i * (NH - 1 - I_RC + 1.5) / 20 for i in range(21)] + [-(NH - 1) + i * (NH - 1 - I_RC + 1.5) / 20 for i in range(1, 21)]):
         rows = []
-        for z, d in ((.265, .0), (.275, .045), (.30, .062), (.40, .066), (.47, .060), (.50, .040), (.508, .0)):
+        for z, d in ((.215, .0), (.222, .050), (.245, .078), (.33, .088), (.44, .092), (.505, .088), (.545, .070), (.562, .035), (.566, .0)):
             rows.append([S(t, z) + out(t, .45) * d for t in sts])
         e1, e2 = rows[3][1] - rows[3][0], rows[4][0] - rows[3][0]
         m.grid(rows, 'Angkot blue', flip=e1.cross(e2).dot(out(sts[1], .45)) < 0)
+        m.tube([S(t, .385) + out(t, .45) * .092 for t in sts[2:-2]], .007, 'Trim', 6)
         for i in (0, -1):
             m.face([r[i] for r in rows][::1 if i else -1], 'Angkot blue')
     # nose: grille, lamps, plate, badge line, wipers
-    patch(m, -3.3, 3.3, .655, .825, 'Alloy', .008, .16)
+    patch(m, -3.3, 3.3, .650, .830, 'Steel', .008, .08)
+    for s in (1, -1):
+        lo, hi = sorted((s * 2.6, s * (I_ARC + 1.2)))
+        rows = [[S(lo + (hi - lo) * i / 8, z) + out(lo + (hi - lo) * i / 8, .45) * .096 for i in range(9)] for z in (.425, .495)]
+        m.grid(rows, 'Indicator lamp', flip=(rows[0][1] - rows[0][0]).cross(rows[1][0] - rows[0][0]).dot(out(s * I_ARC, .45)) < 0)
+    rows = [[S(t, z) + out(t, .45) * .094 for t in (-2.2, -1.1, 0, 1.1, 2.2)] for z in (.270, .335)]
+    m.grid(rows, 'Black plastic', flip=True)
+    ribbon(m, [(-(I_ARC + 2.4), 1.050), (I_ARC + 2.4, 1.050)], .030, 'Black plastic', .004)       # cowl under the windscreen
     for i in range(5):
         z = .680 + i * .030
         m.tube([S(t, z) + out(t, z) * .009 for t in (-3.1, -1.5, 0, 1.5, 3.1)], .0055, 'Trim', 6)
     for s in (1, -1):
         lo, hi = sorted((s * (I_ARC - .75), s * (I_ARC + 2.6)))
-        patch(m, lo, hi, .625, .835, 'Black plastic', .004, .35)
+        patch(m, lo, hi, .625, .838, 'Black plastic', .006, .10)
         lo, hi = sorted((s * (I_ARC - .65), s * (I_ARC + 1.5)))
-        patch(m, lo, hi, .640, .820, 'Head lamp', .014, .45, bulge=.022)
+        patch(m, lo, hi, .640, .824, 'Chrome', .010, .12, bulge=.002)
+        patch(m, lo + .10, hi - .10, .652, .812, 'Head lamp', .014, .12, bulge=.007)
+        for i in range(1, 6):                            # fluted lens
+            a = lo + .10 + (hi - lo - .20) * i / 6
+            ribbon(m, [(a, .662), (a, .802)], .0035, 'Chrome', .0225)
         lo, hi = sorted((s * (I_ARC + 1.65), s * (I_ARC + 2.5)))
-        patch(m, lo, hi, .640, .820, 'Indicator lamp', .012, .35, bulge=.008)
+        patch(m, lo, hi, .640, .824, 'Indicator lamp', .012, .12, bulge=.004)
         # tail clusters
-        a, b = sorted((s * (I_RC + 2.3), s * (I_RC + 4.9)))
-        patch(m, a, b, .60, 1.00, 'Black plastic', .004, .2)
-        a, b = sorted((s * (I_RC + 2.45), s * (I_RC + 4.75)))
-        patch(m, a, b, .885, .985, 'Indicator lamp', .013, .25, bulge=.006)
-        patch(m, a, b, .715, .880, 'Tail lamp', .013, .25, bulge=.006)
-        patch(m, a, b, .615, .708, 'Lamp glass', .013, .25, bulge=.006)
-    y = F(.40) + .074
-    m.sign([Vector((.20, y, .315)), Vector((-.20, y, .315)), Vector((-.20, y, .435)), Vector((.20, y, .435))], 'plat')
+        a, b = sorted((s * (I_RC + .9), s * (I_RC + 5.05)))
+        patch(m, a, b, .655, .960, 'Black plastic', .005, .08)
+        a, b = sorted((s * (I_RC + 1.0), s * (I_RC + 4.95)))
+        patch(m, a, b, .775, .950, 'Tail lamp', .014, .08, bulge=.005)
+        e = I_RC + 2.7
+        a, b = sorted((s * (I_RC + 1.0), s * e))
+        patch(m, a, b, .665, .768, 'Indicator lamp', .014, .10, bulge=.005)
+        a, b = sorted((s * e, s * (I_RC + 4.95)))
+        patch(m, a, b, .665, .768, 'Lamp glass', .014, .10, bulge=.005)
+        for z in (.818, .862, .906):                     # ribs of the lens
+            ribbon(m, [(s * (I_RC + 1.15), z), (s * (I_RC + 4.8), z)], .004, 'Black plastic', .0205)
+    y = F(.40) + .100
+    m.sign([Vector((.23, y, .285)), Vector((-.23, y, .285)), Vector((-.23, y, .438)), Vector((.23, y, .438))], 'plat')
     for x0, x1 in ((.56, .02), (-.02, -.56)):
         a, b = Vector((x0, F(1.05) + .02, 1.055)), Vector((x1 + .03, F(1.13) + .012, 1.115))
         m.tube([a + Vector((0, .01, -.02)), (a + b) / 2 + Vector((0, .02, .01)), b], .006, 'Black plastic', 6)
@@ -439,12 +475,12 @@ def exterior(root):
             patch(q, *a)
         return q.object(name, root)
     sg = lambda s, a, b: sorted((s * a, s * b))
-    lamps('Lamp_Head', [(*sg(s, I_ARC - .35, I_ARC + 1.2), .665, .795, 'Head lamp on', .040, .5) for s in (1, -1)])
-    lamps('Lamp_Tail', [(*sg(s, I_RC + 2.6, I_RC + 4.6), .73, .865, 'Tail glow', .022, .3) for s in (1, -1)])
-    lamps('Lamp_Brake', [(*sg(s, I_RC + 2.5, I_RC + 4.7), .72, .875, 'Brake lamp on', .024, .3) for s in (1, -1)])
-    lamps('Lamp_Reverse', [(*sg(s, I_RC + 2.6, I_RC + 4.6), .625, .70, 'Reverse lamp on', .022, .3) for s in (1, -1)])
+    lamps('Lamp_Head', [(*sg(s, I_ARC - .40, I_ARC + 1.25), .668, .796, 'Head lamp on', .024, .15) for s in (1, -1)])
+    lamps('Lamp_Tail', [(*sg(s, I_RC + 1.5, I_RC + 4.6), .795, .930, 'Tail glow', .022, .3) for s in (1, -1)])
+    lamps('Lamp_Brake', [(*sg(s, I_RC + 1.2, I_RC + 4.8), .782, .943, 'Brake lamp on', .024, .3) for s in (1, -1)])
+    lamps('Lamp_Reverse', [(*sg(s, I_RC + 2.9, I_RC + 4.8), .672, .760, 'Reverse lamp on', .022, .3) for s in (1, -1)])
     for s, n in ((1, 'Right'), (-1, 'Left')):
-        lamps('Lamp_Signal_' + n, [(*sg(s, I_ARC + 1.75, I_ARC + 2.4), .655, .805, 'Indicator on', .024, .35), (*sg(s, I_RC + 2.55, I_RC + 4.65), .895, .975, 'Indicator on', .024, .3)])
+        lamps('Lamp_Signal_' + n, [(*sg(s, I_ARC + 1.75, I_ARC + 2.4), .655, .805, 'Indicator on', .024, .35), (*sg(s, I_RC + 1.1, I_RC + 2.6), .672, .760, 'Indicator on', .024, .2)])
     # scratches on top of the dents
     for name, a, b, z0, z1 in (('DamageSide_Left', -iy(-1.55), -iy(-.35), .50, .99), ('DamageSide_Right', iy(-.25), iy(-1.45), .50, .99)):
         q = Mesh()
@@ -688,6 +724,9 @@ def cockpit(root):
     rim, tb = .182, .0135
     rows = [[P(a, rim + (tb + .0012 * math.cos(a * 60)) * math.cos(b), tb * math.sin(b)) for b in (2 * math.pi * j / 12 for j in range(12))] for a in (2 * math.pi * i / 72 for i in range(73))]
     g.grid(rows, 'Wheel rim leather', close=True)
+    for a, w in ((90, 11), (28, 4), (152, 4), (270, 7)):                          # bright grip bands
+        rows = [[P(math.radians(a - w + 2 * w * i / 8), rim + (tb + .0022) * math.cos(b), (tb + .0022) * math.sin(b)) for b in (2 * math.pi * j / 12 for j in range(12))] for i in range(9)]
+        g.grid(rows, 'Grip band', close=True)
     for a in (math.radians(200), math.radians(340), math.radians(270)):
         rows = []
         for r, w, h in ((.03, .030, -.030), (.08, .022, -.022), (.14, .016, -.010), (.176, .018, -.002)):
@@ -695,13 +734,23 @@ def cockpit(root):
             nn = B @ Vector((0, 0, 1))
             p = P(a, r, h)
             rows.append([p - t * w - nn * .004, p - t * w * .7 + nn * .005, p + t * w * .7 + nn * .005, p + t * w - nn * .004])
-        g.grid(rows, 'Dash light', close=True, flip=True)
+        g.grid(rows, 'Steel', close=True, flip=True)
     g.lathe((0, 0, 0), B @ Vector((0, 0, 1)), [(-.05, .050), (-.030, .062), (-.012, .060), (-.004, .045), (-.002, 0)], 'Dash light', 32)
     g.lathe(P(0, 0, -.002), B @ Vector((0, 0, 1)), [(0, .022), (.002, .020), (.0025, 0)], 'Angkot green', 24)
     o = g.object('ANGKOT_SteeringWheel', root, loc=hub)
     fix_normals(o)
     empty('SteeringAxis', hub + (B @ Vector((0, 0, 1))) * .2, root)
     return hub, B, rim
+
+
+def swap_sign(o, a, b):
+    """Moves the texture of one sign to another of the same shape."""
+    uv, p, q = o.data.uv_layers[0].data, SIGNS[a], SIGNS[b]
+    signs = [i for i, slot in enumerate(o.material_slots) if slot.material.name == 'Signs']
+    for f in o.data.polygons:
+        if f.material_index in signs and all(p[0] - .001 < uv[i].uv.x < p[2] + .001 and p[1] - .001 < uv[i].uv.y < p[3] + .001 for i in f.loop_indices):
+            for i in f.loop_indices:
+                uv[i].uv = uv[i].uv.x - p[0] + q[0], uv[i].uv.y - p[1] + q[1]
 
 
 def arms(root, hub, B, rim):
@@ -741,6 +790,7 @@ if __name__ == '__main__':
         o.data.transform(M)
         o.matrix_world = Matrix.Identity(4)
     one = join(keep, 'Car_Angkot_Mesh')
+    swap_sign(one, 'plat', 'plat_angkot')
     d = one.modifiers.new('d', 'DECIMATE')
     d.ratio = .32
     bpy.context.view_layer.objects.active = one
@@ -752,13 +802,7 @@ if __name__ == '__main__':
     for slot in one.material_slots:
         if slot.material.name == 'Angkot blue':
             slot.material = material('Angkot orange')
-    uv = one.data.uv_layers[0].data
-    signs = [i for i, slot in enumerate(one.material_slots) if slot.material.name == 'Signs']
-    for a, b in (('spanduk', 'spanduk02'), ('atap', 'atap02'), ('stiker', 'stiker02')):
-        p, q = SIGNS[a], SIGNS[b]
-        for f in one.data.polygons:
-            if f.material_index in signs and all(p[0] - .001 < uv[i].uv.x < p[2] + .001 and p[1] - .001 < uv[i].uv.y < p[3] + .001 for i in f.loop_indices):
-                for i in f.loop_indices:
-                    uv[i].uv = uv[i].uv.x - p[0] + q[0], uv[i].uv.y - p[1] + q[1]
+    for a, b in (('spanduk', 'spanduk02'), ('atap', 'atap02'), ('stiker', 'stiker02'), ('plat_angkot', 'plat_angkot02')):
+        swap_sign(one, a, b)
     npc.name = 'Car_Angkot_02'
     export('Car_Angkot_02', [npc])

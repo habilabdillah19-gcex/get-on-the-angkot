@@ -32,6 +32,9 @@ namespace Angkot3D
         internal bool SeesPlayer;
         /// <summary>A motorcycle riding between the two lanes.</summary>
         public bool Filtering;
+        /// <summary>Seconds this driver still shouts at the angkot: arm out of the window, lights flashing.</summary>
+        public float AngryFor;
+        internal float StuckFor;
 
         public TrafficCar(string id, CarKind kind, TrafficPath path, Polyline line, Rng rng)
         {
@@ -79,7 +82,7 @@ namespace Angkot3D
     /// </summary>
     public sealed class Traffic
     {
-        const float ComfortBrake = 2.6f, HardBrake = 5.8f, Accelerate = 1.5f, MinGap = 1.8f, LaneChange = 2.6f, Between = 1.23f, FilterSpeed = 5f, Patience = 9f;
+        const float ComfortBrake = 2.6f, HardBrake = 5.8f, Accelerate = 1.5f, MinGap = 1.8f, LaneChange = 2.6f, Between = 1.23f, FilterSpeed = 5f, Patience = 9f, ScoldEvery = 12f;
         readonly RouteMap map;
         readonly Rng rng;
         readonly List<TrafficCar> cars = new List<TrafficCar>();
@@ -88,8 +91,12 @@ namespace Angkot3D
         int nextId = 1;
         /// <summary>Tests switch this off to place cars by hand.</summary>
         public bool Spawning = true;
-        public int Limit = 32;
+        public int Limit = 56;
         bool filled;
+        float calm;
+
+        /// <summary>A driver who had to brake or wait for the angkot shouts. Who it was and what is said.</summary>
+        public event Action<TrafficCar, string> Scolded = delegate { };
 
         public IReadOnlyList<TrafficCar> Cars { get { return cars; } }
         /// <summary>True while somebody has to wait behind the angkot.</summary>
@@ -113,6 +120,13 @@ namespace Angkot3D
             return car;
         }
 
+        /// <summary>Metres along a path to the point of it nearest to here.</summary>
+        public float Along(string pathId, float x, float z)
+        {
+            float side;
+            return lines[pathId].Project(new Pt(x, z), out side);
+        }
+
         public TrafficCar Find(string id) { return cars.Find(c => c.Id == id); }
         public void Clear() { cars.Clear(); }
 
@@ -121,6 +135,7 @@ namespace Angkot3D
             if (Spawning && !filled) Fill(player, density);
             if (Spawning) Spawn(dt, player, density);
             PlayerBlocks = false;
+            calm -= dt;
             for (int i = cars.Count - 1; i >= 0; i--)
             {
                 TrafficCar car = cars[i];
@@ -150,9 +165,9 @@ namespace Angkot3D
             filled = true;
             foreach (TrafficPath path in map.traffic)
             {
-                if (path.signal == "cross" && !path.id.StartsWith("west_to_south", StringComparison.Ordinal)) continue;
+                if (path.signal == "cross" && !Oncoming(path)) continue;
                 Polyline line = lines[path.id];
-                bool south = path.signal == "cross";
+                bool south = Oncoming(path);
                 for (float s = rng.Range(4f, 16f); s < line.Length - 20f && cars.Count < Limit - 5; s += rng.Range(11f, 26f) / density)
                 {
                     float heading;
@@ -176,13 +191,26 @@ namespace Angkot3D
             car.Locate();
         }
 
+        /// <summary>Drives on the other side of Kapten Muslihat, towards the angkot.</summary>
+        static bool Oncoming(TrafficPath path) { return path.id.StartsWith("back_", StringComparison.Ordinal); }
+
+        /// <summary>Free metres until the nearest vehicle that comes towards the angkot on this side of the road.</summary>
+        public float OncomingDistance(VehicleModel player)
+        {
+            float best = 999f;
+            foreach (TrafficCar c in cars)
+                if (Oncoming(c.Path) && Math.Abs(c.X - player.X) < (c.Width + VehicleModel.Width) / 2f + 0.3f && c.Z > player.Z)
+                    best = Math.Min(best, c.Z - player.Z - (c.Length + VehicleModel.Length) / 2f);
+            return best;
+        }
+
         /// <summary>1 when the gap between the two lanes is on the right of this path, -1 on the left, 0 when there is none.</summary>
         static float GapSide(TrafficCar car)
         {
             switch (car.Path.id)
             {
-                case "north_left": case "west_to_south": return 1f;
-                case "north_right": case "west_to_south_right": return -1f;
+                case "north_left": case "back_left": return 1f;
+                case "north_right": case "back_right": return -1f;
                 default: return 0f;
             }
         }
@@ -253,6 +281,8 @@ namespace Angkot3D
             float wanted = MinGap + Math.Max(0f, v * car.Headway + v * dv / (2f * (float)Math.Sqrt(Accelerate * ComfortBrake)));
             float seen = Math.Max(0.1f, car.SeenGap);
             float top = car.Filtering ? Math.Min(FilterSpeed, car.WantedSpeed) : car.WantedSpeed;
+            // nobody shouts at full speed: the driver rolls past slowly
+            if (car.AngryFor > 0f && (car.Position - player.Position).Length < 11f) top = Math.Min(top, 2.4f);
             float a = Accelerate * (1f - (float)Math.Pow(v / top, 4) - wanted * wanted / (seen * seen));
             a = Mathx.Clamp(a, -HardBrake, Accelerate);
             car.Speed = Math.Max(0f, v + a * dt);
@@ -260,10 +290,31 @@ namespace Angkot3D
             car.State = car.Speed < 0.1f ? CarState.Wait : yields ? CarState.Yield : a < -1.5f ? CarState.Brake : car.SeenGap < 25f ? CarState.Follow : CarState.Cruise;
 
             if (car.Speed < 1f && car.SeesPlayer && signal.Main != Light.Red) PlayerBlocks = true;
+            Scold(car, dt, a, signal, player);
             if (car.Kind == CarKind.Motor) Filter(car, dt, standing, leaderSpeed, gap, player);
             else Overtake(car, dt, standing, player);
             car.S += car.Speed * dt;
             car.Locate();
+        }
+
+        /// <summary>Three reasons to shout: the angkot is on the wrong side, cuts in, or stands in the lane.</summary>
+        void Scold(TrafficCar car, float dt, float acceleration, SignalController signal, VehicleModel player)
+        {
+            car.AngryFor = Math.Max(0f, car.AngryFor - dt);
+            bool stuck = car.SeesPlayer && car.Speed < 0.5f && player.Stopped && signal.Main != Light.Red;
+            car.StuckFor = stuck ? car.StuckFor + dt : 0f;
+            if (calm > 0f || !car.SeesPlayer) return;
+            string words = null;
+            if (Oncoming(car.Path))
+            {
+                if (Math.Cos(player.Heading) > 0.5 && car.SeenGap < 16f) words = "Woi, ini jalur saya!";
+            }
+            else if (car.StuckFor > 6f) words = "Woi, jalan dong!";
+            else if (acceleration < -4.5f && player.Speed > 1f && car.SeenGap < 9f) words = "Lihat spion dong!";
+            if (words == null) return;
+            calm = ScoldEvery;
+            car.AngryFor = 6f;
+            Scolded(car, words);
         }
 
         /// <summary>Green alone is not enough: vehicles from the other street must have left the junction.</summary>
@@ -279,7 +330,7 @@ namespace Angkot3D
         void Overtake(TrafficCar car, float dt, bool standing, VehicleModel player)
         {
             if (car.Path.id != "north_left") return;
-            bool straight = car.Z < map.Signal("main").z - 25f;
+            bool straight = car.Z < map.Signal("main").z - 25f && car.Z > map.Road("kapten_muslihat").minZ + 6f;
             car.BlockedFor = car.Speed < 0.5f && !standing ? car.BlockedFor + dt : 0f;
             if (car.LateralTarget < 1f && straight && car.BlockedFor > 2.5f && Free(car, LaneChange, -9f, 12f, player)) car.LateralTarget = LaneChange;
             else if (car.LateralTarget > 1f && Free(car, car.Keep, -5f, 11f, player)) car.LateralTarget = car.Keep;
@@ -295,7 +346,7 @@ namespace Angkot3D
         void Filter(TrafficCar car, float dt, bool standing, float leaderSpeed, float gap, VehicleModel player)
         {
             float side = GapSide(car);
-            bool street = side != 0f && Math.Abs(car.X) < 6f && car.Z < map.Signal("main").z;
+            bool street = side != 0f && Math.Abs(car.X) < 6f && car.Z < map.Signal("main").z && car.Z > map.Road("kapten_muslihat").minZ + 6f;
             if (!street)
             {
                 if (car.Filtering && side != 0f && car.Z > map.Signal("main").z) car.LateralTarget = car.Keep;

@@ -37,6 +37,7 @@ namespace Angkot3D
         public readonly Traffic Traffic;
         public readonly Pedestrians People;
         public readonly Passengers Passengers;
+        public readonly Patrol Patrol;
         public readonly RuleEngine Law = new RuleEngine();
         public readonly Career Career;
         public VehicleDamage Damage { get; private set; }
@@ -46,8 +47,10 @@ namespace Angkot3D
         readonly Rng rng;
         readonly Queue<ShiftEvent> events = new Queue<ShiftEvent>();
         readonly List<float> horns = new List<float>();
-        float time, lastHorn = -99f, mirrorUntil = -1f, wantedOut, phaseTime, refuelLeft, stoppedInZone, blockingFor, unsafeUntil = -1f;
+        float time, lastHorn = -99f, mirrorUntil = -1f, wrongFor, phaseTime, refuelLeft, stoppedInZone, blockingFor, unsafeUntil = -1f;
         int refuelCost, transaction;
+        readonly List<TrafficCar> toPass = new List<TrafficCar>();
+        bool passing, passedBadly;
         bool lowAnnounced, reserveAnnounced;
         int lane = 1;
         float lastZ;
@@ -96,6 +99,19 @@ namespace Angkot3D
             Traffic = new Traffic(map, new Rng(rng.State ^ 0x5bd1e995));
             People = new Pedestrians(map, new Rng(rng.State ^ 0x2545f491));
             Passengers = new Passengers(rules, map, rng);
+            Patrol = new Patrol(map);
+            Patrol.Ordered += again =>
+            {
+                Law.Watch(Violation.RestrictedStop, true);
+                if (again) Say("Satpol PP: ayo, jalan!", Tone.Bad, "Petugas menunggu sampai Anda pergi");
+                Passengers.Upset(4f);
+            };
+            Traffic.Scolded += (car, words) =>
+            {
+                RoadPressure = Mathx.Clamp(RoadPressure + 8f, 0f, 100f);
+                Passengers.Upset(3f);
+                Say("\u201c" + words + "\u201d", Tone.Bad, (car.Kind == CarKind.Motor ? "Pengendara motor" : car.Kind == CarKind.Angkot ? "Sopir angkot lain" : car.Kind == CarKind.Truck ? "Sopir truk" : "Pengemudi mobil") + " marah");
+            };
             Passengers.Arrived += Pay;
             Passengers.Boarded += p => Say("Penumpang " + Passengers.OnBoard + "/" + rules.capacity, Tone.Info, "Tujuan " + StopName(p.destinationStopId));
             Passengers.Refused += p => Say("Angkot penuh", Tone.Warn, "Penumpang menunggu angkot berikutnya");
@@ -354,6 +370,7 @@ namespace Angkot3D
             Passengers.StartOnBoard(onBoard);
             Traffic.Clear();
             People.Clear();
+            Patrol.Reset();
             Signals.Off();
             Car.Place(Map.start.x, Map.start.z, 0f);
             lane = 1;
@@ -480,8 +497,10 @@ namespace Angkot3D
             if (onMain && Car.Speed > 0.2f && before <= line.z && front > line.z) Law.Watch(Violation.RedLight, Lights.Main == Light.Red);
 
             bool standing = Car.Stopped && Phase == ShiftPhase.Driving;
-            wantedOut = standing && zone != null && zone.Kind == StopKind.Restricted && Lights.Main == Light.Green ? wantedOut + dt : 0f;
-            Law.Watch(Violation.RestrictedStop, wantedOut > Rules.restrictedStopGraceSec);
+            bool waits = standing && zone != null && zone.Kind == StopKind.Restricted && !QueueAhead();
+            Patrol.Step(dt, Car, waits);
+            // the episode lasts as long as the angkot stays, so it counts once
+            if (waits && Patrol.State == PatrolState.Ordering) Law.Watch(Violation.RestrictedStop, true);
 
             bool ngetem = standing && DoorOpen && !Passengers.DoorBusy;
             stoppedInZone = DoorOpen ? stoppedInZone + (ngetem ? dt : 0f) : 0f;
@@ -492,10 +511,42 @@ namespace Angkot3D
             RoadPressure = Mathx.Clamp(RoadPressure + (blocks ? 5f : -4f) * dt, 0f, 100f);
             Law.Watch(Violation.Blocking, blockingFor > Rules.blockingGraceSec + 8f && (zone == null || !zone.Boarding));
 
-            Law.Watch(Violation.WrongSide, onMain && Car.X > 1f && Math.Cos(Car.Heading) > 0.5 && Car.Speed > 1f);
+            WatchOtherSide(dt, onMain && Car.X > 1f && Math.Cos(Car.Heading) > 0.5 && Car.Speed > 1f);
             Law.Watch(Violation.OffRoute, Car.X < -Map.roadHalfWidth - 6f && Car.Z > Map.Road("cross_street").minZ);
 
             if (onMain && Math.Cos(Car.Heading) > 0.8) WatchLane();
+        }
+
+        bool QueueAhead()
+        {
+            foreach (TrafficCar c in Traffic.Cars)
+                if (Math.Abs(c.X - Car.X) < 1.3f && c.Z > Car.Z && c.Z - Car.Z < 9f && c.Speed < 2f) return true;
+            return false;
+        }
+
+        /// <summary>Passing over the broken middle line is allowed while nobody comes. Staying there, or meeting somebody, is not.</summary>
+        void WatchOtherSide(float dt, bool over)
+        {
+            if (over && !passing)
+            {
+                passing = true;
+                passedBadly = false;
+                wrongFor = 0f;
+                toPass.Clear();
+                foreach (TrafficCar c in Traffic.Cars)
+                    if (c.X < 0f && c.X > -Map.roadHalfWidth && c.Z > Car.Z - 2f && c.Z < Car.Z + 30f) toPass.Add(c);
+            }
+            if (passing)
+            {
+                wrongFor += dt;
+                bool wrong = over && (!Map.overtake.Contains(Car.X, Car.Z) || wrongFor > 9f || Traffic.OncomingDistance(Car) < 24f);
+                passedBadly |= wrong;
+                Law.Watch(Violation.WrongSide, wrong);
+            }
+            if (!passing || Car.X > 0f) return;
+            passing = false;
+            int passed = toPass.FindAll(c => c.Z < Car.Z).Count;
+            if (passed > 0 && !passedBadly) Say("Berhasil menyalip", Tone.Good, passed + " kendaraan dilewati, jalur lawan kosong");
         }
 
         void WatchLane()

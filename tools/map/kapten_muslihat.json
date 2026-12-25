@@ -1,0 +1,19 @@
+{
+ "source": "Overture Maps 2026-12-16.0, theme transportation and places, from OpenStreetMap contributors (ODbL 1.0)",
+ "frame": "along: metres eastwards along Jalan Kapten Muslihat from Jalan Paledang; side: metres to the north of its eastbound carriageway",
+ "roads": [
+  {"id": "merdeka", "name": "Jalan Merdeka / Jalan Veteran", "along": -150, "side": "north"},
+  {"id": "mayor_oking", "name": "Jalan Mayor Oking Jayaatmaja", "along": -21, "side": "north"},
+  {"id": "paledang", "name": "Jalan Paledang", "along": 1, "side": "south"},
+  {"id": "nyi_raja_permas", "name": "Jalan Nyi Raja Permas", "along": 127, "side": "north"},
+  {"id": "polisi_1", "name": "Jalan Polisi 1", "along": 166, "side": "south"},
+  {"id": "dewi_sartika", "name": "Jalan Dewi Sartika", "along": 210, "side": "north"},
+  {"id": "juanda", "name": "Jalan Insinyur Haji Djuanda", "along": 440, "side": "both"}
+ ],
+ "places": [
+  {"id": "stasiun", "name": "Stasiun Bogor", "along": 60, "side": 45},
+  {"id": "jpo", "name": "Jembatan penyeberangan stasiun (beratap)", "along": 89, "side": 0},
+  {"id": "rel", "name": "Rel Jakarta Kota - Bogor - Padalarang", "along": 96, "side": 0},
+  {"id": "alun_alun", "name": "Alun-alun Kota Bogor", "from": 130, "to": 203, "side": 35}
+ ]
+}

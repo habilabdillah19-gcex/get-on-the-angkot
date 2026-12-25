@@ -31,7 +31,15 @@ def clone(h):
     return q
 
 
+MAP = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+
+
 class Stage:
+    here = None      # (x, z, reach): lamps further away than reach are left out, which saves time and noise
+
+    def lit(self, x, z):
+        return not self.here or math.hypot(x - self.here[0], z - self.here[1]) < self.here[2]
+
     def __init__(self, night):
         clear()
         common.NIGHT = night
@@ -60,7 +68,7 @@ class Stage:
         load('Street', self.turn)
         for p in json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json').read_text())['props']:
             o, parts = self.put(p['model'], p['x'], p['z'], p['yaw'], p['scale'])
-            if p['model'] == 'StreetLamp':
+            if p['model'] == 'StreetLamp' and self.lit(p['x'], p['z']):
                 self.lamp(o)
             if p.get('signal'):
                 show = {'main': self.main if hasattr(self, 'main') else 'Green', 'cross': 'Red'}[p['signal']]
@@ -193,16 +201,23 @@ def person(st, who, pose, M=None, parent=None, walk=None):
 
 
 def ambient(st):
-    # shop fronts and the station spill light at night
+    # shop fronts, station, square and pumps spill light at night
     n = st.night
-    for y in range(-100, 150, 18):
-        st.light('POINT', (-7.6, y, 2.7), 25 + 80 * n, (1, .78, .52), .5) if not 90 < y < 118 else None
-        st.light('POINT', (7.6, y, 2.7), 25 + 80 * n, (1, .80, .56), .5) if y < 34 else None
+    spill = lambda x, y, z, power, color, size: st.light('POINT', (x, y, z), power, color, size) if st.lit(x, y) else None
+    for b in MAP['buildings']:
+        if b['id'].startswith('shop_') and round(b['minZ'] / 7) % 3 == 0:
+            west = b['maxX'] < 0
+            spill(-7.6 if west else 7.6, (b['minZ'] + b['maxZ']) / 2, 2.7, 25 + 80 * n, (1, .78, .52), .5)
     for y in (-5, 0, 5):
-        st.light('POINT', (-9.4, 104 + y, 4.7), 40 + 170 * n, (.88, .95, 1), .5)
-        st.light('POINT', (-14.4, 104 + y, 4.7), 40 + 170 * n, (.88, .95, 1), .5)
-    for x in (-10, -7, -4.6, -2, 1):
-        st.light('POINT', (x, 167.6, 3.5), 20 + 110 * n, (1, .82, .58), .4)
+        spill(-9.4, 104 + y, 4.7, 40 + 170 * n, (.88, .95, 1), .5)
+        spill(-14.4, 104 + y, 4.7, 40 + 170 * n, (.88, .95, 1), .5)
+    for y in (-240, -227, -214):
+        spill(-27, y, 3.5, 40 + 160 * n, (1, .82, .58), .4)
+    for x, y, q in ((-13, -138, 1), (-13, -112.5, 1.2), (-13, -88, 1), (-25, -112.5, 1.5)):
+        spill(x, y, 3.6, (40 + 150 * n) * q, (1, .90, .72), .5)
+    for x in (-3, 3):
+        spill(x, MAP['footbridgeZ'], 7.3, 20 + 60 * n, (1, .85, .62), .4)
+        spill(x, MAP['footbridgeZ'] - 2.2, 4.6, 10 + 30 * n, (1, .92, .8), .3)
     sun = bpy.data.lights.new('sun', 'SUN')
     sun.energy, sun.color, sun.angle = 1.5 * (1 - n) ** 2 + .04, (1, .62, .42) if n < .6 else (.5, .6, 1), .06
     o = link(bpy.data.objects.new('sun', sun))
@@ -223,6 +238,7 @@ def settings(sc, view, W, H, spp):
 
 def shoot(shot, out, W, H, spp):
     Stage.main = shot.get('light', 'Green')
+    Stage.here = shot['player']['x'], shot['player']['z'], 110
     st = Stage(shot['night'])
     view = shot['view']
     p = shot['player']

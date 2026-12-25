@@ -44,7 +44,7 @@ if __name__ == '__main__':
         m.face(a if s > 0 else a[::-1], 'Trim')
     m.box((0, 2.80, .50), (1.84, .14, .22), 'Dash light')
     m.box((0, 2.795, .82), (1.02, .02, .16), 'Black plastic')
-    m.sign([Vector((.20, 2.875, .44)), Vector((-.20, 2.875, .44)), Vector((-.20, 2.875, .56)), Vector((.20, 2.875, .56))], 'plat')
+    m.sign([Vector((.20, 2.875, .44)), Vector((-.20, 2.875, .44)), Vector((-.20, 2.875, .56)), Vector((.20, 2.875, .56))], 'plat_truk')
     # cargo box with frame, ribs and rear doors
     m.box((0, -.88, 1.72), (1.88, 3.84, 1.96), 'Paint White')
     for s in (-1, 1):
@@ -56,7 +56,7 @@ if __name__ == '__main__':
         m.tube([(s * .30, -2.835, .82), (s * .30, -2.835, 2.6)], .014, 'Steel', 6)
         m.box((s * .47, -2.81, 1.72), (.82, .02, 1.80), 'Paint Silver')
     m.box((0, -2.80, .55), (1.80, .10, .10), 'Dark steel')
-    m.sign([Vector((-.20, -2.856, .49)), Vector((.20, -2.856, .49)), Vector((.20, -2.856, .61)), Vector((-.20, -2.856, .61))], 'plat')
+    m.sign([Vector((-.20, -2.856, .49)), Vector((.20, -2.856, .49)), Vector((.20, -2.856, .61)), Vector((-.20, -2.856, .61))], 'plat_truk')
     o = m.object('Car_Truck_Mesh', root)
     soft(o, 32)
     export('Car_Truck', [root])

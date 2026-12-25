@@ -1,4 +1,5 @@
-"""Kapten Muslihat block: ground, shops, station, SPBU Veteran, stops, park and street furniture.
+"""Jalan Kapten Muslihat from the station to Jalan Juanda: ground, shops, Stasiun Bogor, footbridge, railway,
+Alun-alun Kota Bogor, SPBU Veteran, stops, signs and street furniture.
 
 Everything is placed from route_map.json, so the picture, the colliders and the minimap agree.
 Repeated things (trees, lamps, signals, carts) go to props.json; the Unity builder and the previews read it."""
@@ -9,6 +10,16 @@ from common import *
 MAP = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
 STOP = {s['id']: s for s in MAP['stops']}
 KERB, H1 = .16, 3.3
+ROADS = {r['id']: r for r in MAP['roads']}
+WEST, JUANDA = ROADS['kapten_muslihat']['minZ'], (ROADS['cross_street']['minZ'], ROADS['cross_street']['maxZ'])
+MOUTHS = [r for r in MAP['roads'] if r['id'] in ('mayor_oking', 'dewi_sartika', 'paledang', 'polisi_1')]   # side streets
+SQUARE = next(p for p in MAP['parks'] if p['id'] == 'alun_alun')
+RAIL, JPO = MAP['rail'], MAP['footbridgeZ']
+
+
+def open_side(side, y, margin=0):
+    """True when the pavement on this side (-1 left, 1 right) is really there at y."""
+    return not any((r['maxX'] < 0) == (side < 0) and r['minZ'] - margin < y < r['maxZ'] + margin for r in MOUTHS + MAP['forecourts']) and not RAIL['minZ'] - margin < y < RAIL['maxZ'] + margin
 props = []
 
 
@@ -38,28 +49,30 @@ def ground():
     m = Mesh()
     E = MAP['roadHalfWidth']
     paint, z = 'Road paint', .012
-    # centre line, lane dashes, edges
-    for d in (-.10, .10):
-        flat(m, d - .05, -120, d + .05, 148.6, z, paint)
+    # middle line: broken where passing is allowed, double elsewhere; lane dashes
+    o = MAP['overtake']
+    for q0, q1 in ((WEST, o['minZ']), (o['maxZ'], 148.6)):
+        for d in (-.10, .10):
+            floor(m, d - .05, q0, d + .05, q1, z, paint, 40)
+    y = o['minZ']
+    while y < o['maxZ']:
+        flat(m, -.07, y, .07, y + 3, z, paint)
+        y += 6
     for s in (-1, 1):
-        y = -118
+        y = WEST + 2
         while y < 138:
             flat(m, s * 2.7 - .06, y, s * 2.7 + .06, y + 3, z, paint)
             y += 7
         flat(m, s * 2.7 - .06, 138, s * 2.7 + .06, 148.6, z, paint)
-    x = -88
-    while x < 88:
+    x = -138
+    while x < 138:                                       # three lines for the four lanes of one-way Juanda
         if not -8 < x < 9:
-            for yy in (158.55, 163.45):
+            for yy in (158.55, 161, 163.45):
                 flat(m, x, yy - .06, x + 3, yy + .06, z, paint)
         x += 7
-    for a, b in ((-90, -8.5), (9.5, 90)):
-        for d in (-.1, .1):
-            flat(m, a, 161 + d - .05, b, 161 + d + .05, z, paint)
     # stop lines and crossings
     flat(m, -5.2, 148.75, -.2, 149.15, z, paint)
-    flat(m, 8.6, 156.2, 8.95, 160.8, z, paint)
-    flat(m, -9.0, 161.2, -8.65, 165.8, z, paint)
+    flat(m, -9.0, 156.2, -8.65, 165.8, z, paint)
     c = MAP['signals'][0]
     k = -5.1
     while k < 5:
@@ -77,7 +90,11 @@ def ground():
             m.face([(x - .3, y + 1.6, z), (x + .3, y + 1.6, z), (x, y + 2.5, z)], paint)
     for y in (130, 142):
         arrow(-1.4, y, 1)
-        arrow(-4.0, y, -1)
+        arrow(-4.0, y, 1)
+    for x in (-60, -30, 30):                             # Juanda runs one way, to the right
+        for yy in (157.35, 159.7, 162.3, 164.65):
+            m.face([(x + 1.6, yy + .3, z), (x + 1.6, yy - .3, z), (x + 2.5, yy, z)], paint)
+            flat(m, x, yy - .07, x + 1.6, yy + .07, z, paint)
     # stop boxes: the same rectangles the rules use
     for id, mat in (('A', 'Zone green'), ('B', 'Zone green'), ('BENGKEL', 'Zone cyan'), ('LARANGAN', 'Zone red'), ('END', 'Zone green'), ('C', 'Zone cyan')):
         s = STOP[id]
@@ -88,7 +105,7 @@ def ground():
         for q in ((x0, y0, x1, y0 + w), (x0, y1 - w, x1, y1), (x0, y0, x0 + w, y1), (x1 - w, y0, x1, y1)):
             flat(m, *q, z + .002, mat)
         if id == 'LARANGAN':
-            n = 8
+            n = 14
             for i in range(n):
                 a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
                 p, q = (x0, x1) if i % 2 else (x1, x0)
@@ -121,26 +138,27 @@ def ground():
                 pts = [(at - s * .17, KERB + .005), (at - s * .02, KERB + .005), (at, KERB - .02), (at, 0)]
                 rows = [[(x, y, z) for y, z in pts] for x in (p, q)]
                 m.grid(rows, mat, smooth=False, flip=s < 0)
-    kerb('y', -E, -120, f0, 1)
-    kerb('y', -E, f1, 156, 1)
-    kerb('y', E, -120, 156, -1)
-    kerb('x', 156, -90, -E, 1)
-    kerb('x', 156, E, 90, 1)
-    kerb('x', 166, -90, 90, -1)
+    for w in MAP['sidewalks']:
+        if w['maxX'] - w['minX'] < 5:
+            kerb('y', -E if w['maxX'] < 0 else E, w['minZ'], w['maxZ'], 1 if w['maxX'] < 0 else -1)
+    j = ROADS['juanda_south']['minX']
+    kerb('x', 156, -150, -E, 1)
+    kerb('x', 156, E, 150, 1)
+    kerb('x', 166, -j, j, -1)
     v0, v1 = STOP['C']['z'] - 4, STOP['C']['z'] + 4
     floor(m, -E - .6, v0, -E, v1, KERB, 'Grass', 4)
     kerb('y', -E, v0, v1, 1)
     kerb('y', -E - .6, v0, v1, -1)
-    for y in range(-114, 150, 12):                      # drain grates
+    for y in range(int(WEST) + 6, 150, 12):             # drain grates
         for s in (-1, 1):
-            if s < 0 and f0 - 1 < y < f1 + 1:
+            if not open_side(s, y, 1):
                 continue
             flat(m, s * (E - .2) - .2, y, s * (E - .2) + .2, y + .6, .014, 'Dark steel')
     m.object('Pavement')
     # soil and grass around the block, so the horizon is never empty
     m = Mesh()
-    for q in ((-160, -200, -7.95, 153.45), (7.95, -200, 160, 38.6), (62, 38.6, 160, 153.45), (-160, 169, 160, 260), (-7.95, -200, 7.95, -120)):
-        floor(m, *q, -.02 if q[3] != 260 else .0, 'Grass', 30)
+    for q in ((-170, -480, -7.95, 153.45), (7.95, -480, 170, 153.45), (-140, 169, 140, 260), (-170, 166, -150, 260), (150, 166, 170, 260), (-7.95, -480, 7.95, -440)):
+        floor(m, *q, -.02 if q[1] < 160 else .0, 'Grass', 30)
     m.object('Land')
 
 
@@ -335,14 +353,14 @@ def workshop(w, depth, rnd):
 def shops():
     rnd = random.Random(3)
     chunks = {}
-    order = TRADES * 6
+    order = TRADES * 12
     k = 0
 
     def place(key, m, M):
         chunks.setdefault(key, Mesh()).add(m, M)
     face = lambda x, y, deg: Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(deg), 4, 'Z')
     for b in MAP['buildings']:
-        if b['id'] == 'stasiun':
+        if not b['id'].startswith('shop_'):
             continue
         west = b['maxX'] < 0
         w, d = b['maxZ'] - b['minZ'], b['maxX'] - b['minX']
@@ -352,51 +370,106 @@ def shops():
         m = workshop(w, d, rnd) if near else shop(w, d, rnd, order[k], floors, WALLS[(k * 5 + 1) % len(WALLS)], rnd.random() < .70)
         k += 1
         # local -y looks at the road: east for the west side
-        place(('W' if west else 'E') + str(int((mid + 120) // 56)), m, face(b['maxX'], b['minZ'], 90) if west else face(b['minX'], b['maxZ'], -90))
-    # rows along the cross street, only seen from the junction and after the turn
-    x = -88
-    while x < -25:
-        place('NW', shop(7, 7, rnd, order[k % 60], rnd.choice([1, 2, 2]), rnd.choice(WALLS), rnd.random() < .6), face(x, 169.3, 0))
-        k += 1
-        x += 7.1
-    x = 11
-    while x < 84:
-        place('NE' + str(int(x // 40)), shop(7, 7, rnd, order[k % 60], rnd.choice([1, 2, 2, 3]), rnd.choice(WALLS), rnd.random() < .7), face(x, 169.3, 0))
-        k += 1
-        x += 7.1
+        place(('W' if west else 'E') + str(int((mid + 448) // 56)), m, face(b['maxX'], b['minZ'], 90) if west else face(b['minX'], b['maxZ'], -90))
+    # rows along Juanda, only seen from the junction and after the turn; the palace side opposite is a hedge
     x = -18
     while x > -88:
         place('SW', shop(7, 7, rnd, order[k % 60], rnd.choice([1, 2]), rnd.choice(WALLS), rnd.random() < .6), face(x, 153.2, 180))
         k += 1
         x -= 7.1
-    x = 90
-    while x > 72:
-        place('SE', shop(7, 7, rnd, order[k % 60], rnd.choice([1, 2]), rnd.choice(WALLS), True), face(x, 153.2, 180))
+    x = 139
+    while x > 24:
+        place('SE' + str(int(x // 60)), shop(7, 7, rnd, order[k % 60], rnd.choice([1, 2]), rnd.choice(WALLS), True), face(x, 153.2, 180))
         k += 1
         x -= 7.1
     for key, m in chunks.items():
         m.object('Shops_' + key)
-    # far skyline: plain blocks with a few lit windows
+    # plain blocks with a few lit windows: houses in the side streets, the far west end and the skyline
     m = Mesh()
-    for i in range(46):
-        side = i % 4
-        w, d, h = rnd.uniform(9, 18), rnd.uniform(8, 14), rnd.uniform(6, 17)
-        x, y = ((rnd.uniform(-46, -24), rnd.uniform(-130, 140)), (rnd.uniform(24, 60), rnd.uniform(-130, 26)), (rnd.uniform(-110, 110), rnd.uniform(188, 230)), (rnd.choice([-1, 1]) * rnd.uniform(98, 125), rnd.uniform(140, 200)))[side]
+
+    def block(x0, y0, x1, y1, h, share=.75, step=2.4):
         mat = rnd.choice(WALLS)
+        x, y, w, d = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
         m.box((x, y, h / 2), (w, d, h), mat)
         m.box((x, y, h + .15), (w + .3, d + .3, .3), 'Concrete')
         for f in range(int(h // 3.2)):
-            for c in range(int(w // 2.4)):
-                if rnd.random() < .75:
-                    g = rnd.choices(['Window dark', 'Window lit', 'Window cool'], [6, 3, 1])[0]
-                    px, pz = x - w / 2 + 1.2 + 2.4 * c, 1.8 + 3.2 * f
-                    m.box((px, y - d / 2 - .01, pz), (1.2, .04, 1.3), g)
-                    m.box((px, y + d / 2 + .01, pz), (1.2, .04, 1.3), g)
-            for c in range(int(d // 2.4)):
-                g = rnd.choices(['Window dark', 'Window lit'], [6, 3])[0]
-                for s in (-1, 1):
-                    m.box((x + s * (w / 2 + .01), y - d / 2 + 1.2 + 2.4 * c, 1.8 + 3.2 * f), (.04, 1.2, 1.3), g)
+            z = 1.8 + 3.2 * f
+            for axis, n in ((0, int(w // step)), (1, int(d // step))):
+                for c in range(n):
+                    for s in (-1, 1):
+                        if rnd.random() > share:
+                            continue
+                        g = rnd.choices(['Window dark', 'Window lit', 'Window cool'], [6, 3, 1])[0]
+                        t = -(w, d)[axis] / 2 + step / 2 + step * c
+                        m.box((x + t, y + s * (d / 2 + .01), z) if axis == 0 else (x + s * (w / 2 + .01), y + t, z), (1.2, .04, 1.3) if axis == 0 else (.04, 1.2, 1.3), g)
+    for b in MAP['buildings']:
+        if b['id'].startswith(('far_', 'side_')):
+            block(b['minX'], b['minZ'], b['maxX'], b['maxZ'], rnd.choice([3.6, 6.8, 6.8, 10]))
+    for i in range(64):
+        side = i % 4
+        w, d, h = rnd.uniform(9, 18), rnd.uniform(8, 14), rnd.uniform(6, 17)
+        x, y = ((rnd.uniform(-48, -27), rnd.uniform(-420, 140)), (rnd.uniform(27, 60), rnd.uniform(-420, 140)), (rnd.uniform(27, 60), rnd.uniform(-420, 140)), (rnd.choice([-1, 1]) * rnd.uniform(172, 190), rnd.uniform(140, 200)))[side]
+        q = (x - w / 2, y - d / 2, x + w / 2, y + d / 2)
+        free = [*MOUTHS, RAIL, MAP['forecourts'][0], *MAP['parks'], *[b for b in MAP['buildings'] if not b['id'].startswith('shop_')]]
+        if not any(q[0] < r['maxX'] + 1 and q[2] > r['minX'] - 1 and q[1] < r['maxZ'] + 1 and q[3] > r['minZ'] - 1 for r in free):
+            block(*q, h)
     m.object('Skyline')
+
+
+# ---------------------------------------------------------------- side streets, railway, palace hedge
+def side_streets():
+    m = Mesh()
+    for r in MOUTHS:                                     # bollards: the game keeps to Kapten Muslihat
+        x = -5.7 if r['maxX'] < 0 else 5.7
+        n = int((r['maxZ'] - r['minZ']) / 1.3)
+        for i in range(1, n):
+            y = r['minZ'] + (r['maxZ'] - r['minZ']) * i / n
+            m.lathe((x, y, 0), (0, 0, 1), [(0, .10), (.62, .09), (.66, .05), (.66, 0)], 'Paint Yellow', 12)
+            m.lathe((x, y, .36), (0, 0, 1), [(0, .098), (.14, .096)], 'Kerb white', 12)
+    # rails in the road, planks, raised booms and the warning cross
+    y0, y1 = RAIL['minZ'], RAIL['maxZ']
+    c = (y0 + y1) / 2
+    for a, b in ((RAIL['minX'], -8), (8, RAIL['maxX'])):
+        floor(m, a, y0 - .6, b, y1 + .6, .02, 'Concrete', 6)
+        for i in range(int((b - a) / .7)):
+            m.box((a + .7 * i, c, .07), (.24, 2.5, .10), 'Wood')
+    floor(m, -8, y0 + .25, 8, y1 - .25, .012, 'Concrete', 3)
+    for d in (-.535, .535):
+        m.box((0, c + d, .012 if False else .02), (120, .07, .03), 'Steel')
+        for a, b in ((RAIL['minX'], -8), (8, RAIL['maxX'])):
+            m.box(((a + b) / 2, c + d, .14), (b - a, .07, .13), 'Steel')
+        for e in (-.10, .10):
+            m.box((0, c + d + e, .014), (16, .05, .012), 'Dark steel')
+    for s, y in ((-1, y0 - 1.5), (1, y1 + 1.5)):
+        x = s * 6.0
+        m.lathe((x, y, KERB), (0, 0, 1), [(0, .12), (3.4, .08), (3.4, 0)], 'Kerb white', 12)
+        m.box((x, y, KERB + 1.0), (.42, .5, .9), 'Paint Yellow')
+        for i in range(8):                               # boom, up
+            a = math.radians(82)
+            m.box((x - s * .35 * 0 + -s * math.cos(a) * (.4 + .62 * i), y - s * .28, 1.3 + math.sin(a) * (.4 + .62 * i)), (.10, .06, .62), 'Pump red' if i % 2 else 'Kerb white', Matrix.Rotation(-s * (math.pi / 2 - a), 3, 'Y'))
+        for k in (-1, 1):
+            m.box((x, y - s * -.10, 3.2), (1.25, .03, .17), 'Pump red', Matrix.Rotation(k * .7, 3, 'Y'))
+            m.lathe((x + k * .26, y + s * .06, 2.5), (0, s, 0), [(0, .13), (.05, .13), (.06, 0)], 'Black plastic', 16)
+            m.lathe((x + k * .26, y + s * .13, 2.5), (0, s, 0), [(0, .09), (.02, 0)], 'Signal off', 16)
+    m.object('Side_Streets')
+    # opposite the junction: fence and hedge of the palace garden
+    h = next(b for b in MAP['buildings'] if b['id'] == 'hedge_istana')
+    m = Mesh()
+    n = int((h['maxX'] - h['minX']) / 2.4)
+    for i in range(n):
+        x = h['minX'] + (h['maxX'] - h['minX']) * (i + .5) / n
+        m.ellipsoid((x, (h['minZ'] + h['maxZ']) / 2, 1.9), (1.45, .85, 1.95), 'Hedge', 10, 7)
+        if i % 2 == 0:
+            m.box((x, h['minZ'] - 1.3, 1.25), (.5, .5, 2.5), 'Wall white')
+            m.box((x, h['minZ'] - 1.3, 2.58), (.66, .66, .16), 'Trim stone')
+            m.ellipsoid((x, h['minZ'] - 1.3, 2.86), (.20, .20, .20), 'Lamp lens', 12, 8)
+    m.box(((h['minX'] + h['maxX']) / 2, (h['minZ'] + h['maxZ']) / 2, 1.5), (h['maxX'] - h['minX'], .5, 3.0), 'Hedge')
+    m.box(((h['minX'] + h['maxX']) / 2, h['minZ'] - 1.3, .30), (h['maxX'] - h['minX'], .30, .60), 'Wall white')
+    for z in (.9, 2.1):
+        m.box(((h['minX'] + h['maxX']) / 2, h['minZ'] - 1.3, z), (h['maxX'] - h['minX'], .04, .05), 'Dark steel')
+    for i in range(int((h['maxX'] - h['minX']) / .3)):
+        m.box((h['minX'] + .3 * i, h['minZ'] - 1.3, 1.4), (.025, .025, 1.7), 'Dark steel')
+    m.object('Palace_Hedge')
 
 
 # ---------------------------------------------------------------- station
@@ -450,8 +523,10 @@ def slope_uv(q, mat):
 
 def station():
     b = next(q for q in MAP['buildings'] if q['id'] == 'stasiun')
-    x0, x1, y0, y1 = b['minX'], b['maxX'], b['minZ'], b['maxZ']
-    c = (x0 + x1) / 2
+    # drawn looking to -y, then turned so that it faces the road
+    x0, x1, y0, y1 = -(b['maxZ'] - b['minZ']) / 2, (b['maxZ'] - b['minZ']) / 2, 0, b['maxX'] - b['minX']
+    turn = Matrix.Translation((b['maxX'], (b['minZ'] + b['maxZ']) / 2, 0)) @ Matrix.Rotation(math.pi / 2, 4, 'Z')
+    c = 0
     m = Mesh()
     W2, HW, HC = 4.7, 5.2, 8.6
     yc = y0 + .1
@@ -474,7 +549,7 @@ def station():
     hip(m, c + W2 - .6, x1, yc + .9, y1, HW, 2.3, 'Roof tile old')
     hip(m, c - W2, c + W2, yc, y1, HC, 3.0, 'Roof tile old', ridge=4.2)
     for s in (-1, 1):
-        for i in range(3):
+        for i in range(7):
             arch_window(m, c + s * (W2 + 1.7 + 2.45 * i), yc + .9, 1.35, 1.25, 2.9, 'Window lit')
     for i in (-1, 0, 1):
         arch_window(m, c + i * 2.7, yc, .20, 1.75, 3.5, 'Window lit', door=True)
@@ -508,7 +583,27 @@ def station():
             m.box((p[0], p[1], 3.46), (.22, .22, .05), 'Dark steel')
     for i in range(3):
         m.box((c, yc - .30 - .28 * (2 - i), .025 + .05 * i), (2 * W2 - .4, .28 + 1.2 * 0, .05 + .10 * i), 'Concrete')
-    m.object('Station')
+    n = Mesh()
+    n.add(m, turn)
+    n.object('Station')
+    # forecourt: paving, a low fence to the pavement with a wide gate, taxis' planters
+    p = next(q for q in MAP['parks'] if q['id'] == 'stasiun_plaza')
+    m = Mesh()
+    floor(m, p['minX'], p['minZ'], p['maxX'], p['maxZ'], KERB, 'Plaza', 8)
+    mid, x = (b['minZ'] + b['maxZ']) / 2, p['maxX'] - .3
+    for a, e in ((p['minZ'], mid - 7), (mid + 7, p['maxZ'])):
+        m.box((x, (a + e) / 2, KERB + .22), (.3, e - a, .44), 'Wall white')
+        for i in range(int((e - a) / .28) + 1):
+            m.box((x, a + .28 * i, KERB + .85), (.025, .025, .85), 'Pole green')
+        m.box((x, (a + e) / 2, KERB + 1.27), (.05, e - a, .05), 'Pole green')
+    for y in (mid - 7, mid + 7):                         # gate posts with the name across
+        m.box((x, y, KERB + 2.2), (.55, .55, 4.4), 'Wall cream')
+    m.box((x, mid, KERB + 4.7), (.35, 14.6, 1.25), 'Dark steel')
+    w = 8.0
+    for s in (1,):
+        a = x + .18 + .01
+        m.sign([(a, mid - w / 2, 4.32), (a, mid + w / 2, 4.32), (a, mid + w / 2, 5.42), (a, mid - w / 2, 5.42)], 'stasiun')
+    m.object('Station_Plaza')
 
 
 # ---------------------------------------------------------------- fuel station
@@ -626,13 +721,38 @@ def post_sign(m, x, y, id, w, z=2.7, towards=-1):
     m.box((x, y, z + h / 2), (w + .03, .07, h + .03), 'Steel')
 
 
-def no_stopping(m, x, y):
-    m.tube([(x, y, KERB), (x, y, 2.95)], .035, 'Steel', 10)
-    c = Vector((x, y - .05, 2.62))
-    m.lathe(c, (0, -1, 0), [(-.02, .34), (.0, .34), (.004, .33), (.004, 0)], 'Pump red', 32)
-    m.lathe(c, (0, -1, 0), [(.006, .27), (.0065, 0)], 'Paint Taxi', 32)
-    for a in (45, -45):
-        m.box(c + Vector((0, -.009, 0)), (.60, .004, .055), 'Pump red', Matrix.Rotation(math.radians(a), 3, 'Y'))
+def plate(m, x, y, id, h=1.25, z=2.05):
+    """Upright traffic sign on a pole, read by drivers going +y."""
+    w = h * SIGNS[id][4]
+    m.tube([(x, y + .04, KERB), (x, y + .04, z + h + .05)], .04, 'Steel', 10)
+    m.box((x, y, z + h / 2), (w + .04, .03, h + .04), 'Steel')
+    m.sign([(x - w / 2, y - .018, z), (x + w / 2, y - .018, z), (x + w / 2, y - .018, z + h), (x - w / 2, y - .018, z + h)], id)
+
+
+def street_name(m, x, y, id, w=2.5, z=2.75):
+    """Green name board at a corner, over the pavement, read from both sides."""
+    h, s = w / SIGNS[id][4], 1 if x < 0 else -1
+    m.tube([(x, y, KERB), (x, y, z + h + .15)], .045, 'Pole green', 10)
+    a, b = sorted((x - s * .05, x - s * (.05 + w)))
+    a, b = (a, b) if x < 0 else (a, b)
+    m.box(((a + b) / 2, y, z + h / 2), (w + .05, .05, h + .05), 'Steel')
+    m.sign([(a, y - .03, z), (b, y - .03, z), (b, y - .03, z + h), (a, y - .03, z + h)], id)
+    m.sign([(b, y + .03, z), (a, y + .03, z), (a, y + .03, z + h), (b, y + .03, z + h)], id)
+
+
+def gantry(m, y, id, w=4.3, z=5.0):
+    """Large green direction board on an arm over the left lanes."""
+    h, x = w / SIGNS[id][4], -6.1
+    m.lathe((x, y, KERB), (0, 0, 1), [(0, .30), (.12, .30), (.14, .16), (z + h * .9, .11), (z + h * .9, 0)], 'Steel', 16)
+    for q in (.28, .78):
+        m.tube([(x, y, z + h * q), (x + w + .9, y, z + h * q)], .06, 'Steel', 10)
+    a, b = x + .75, x + .75 + w
+    m.box(((a + b) / 2, y - .09, z + h / 2), (w + .06, .05, h + .06), 'Steel')
+    m.sign([(a, y - .12, z), (b, y - .12, z), (b, y - .12, z + h), (a, y - .12, z + h)], id)
+    m.box(((a + b) / 2, y - .75, z - .12), (w * .8, .10, .07), 'Dark steel')
+    m.box(((a + b) / 2, y - .74, z - .07), (w * .76, .08, .03), 'Neon white')
+    for q in (a + .4, b - .4):
+        m.tube([(q, y - .06, z - .02), (q, y - .75, z - .12)], .02, 'Dark steel', 6)
 
 
 def furniture():
@@ -640,16 +760,26 @@ def furniture():
     for id, sg in (('A', 'halteA'), ('B', 'halteB')):
         shelter(m, STOP[id]['waitX'], STOP[id]['z'], sg)
     s = STOP['LARANGAN']
-    for y in (s['z'] - s['halfZ'], s['z'] + s['halfZ']):
-        no_stopping(m, -5.75, y)
-    post_sign(m, -6.35, s['z'] - 2, 'ngetem', 1.5, 2.3)
-    post_sign(m, -6.3, -92, 'jalan', 2.2, 2.7)
-    post_sign(m, -6.5, 128, 'baranangsiang', 2.0, 2.9)
-    post_sign(m, 6.4, 34, 'alunalun', 1.9, 2.6)
+    for y in (s['z'] - s['halfZ'], s['z'] - 1, s['z'] + s['halfZ']):
+        plate(m, -5.85, y, 'larang_berhenti')
+    post_sign(m, -6.35, s['z'] - s['halfZ'] + 3, 'ngetem', 2.4, 2.3)
+    plate(m, -5.85, RAIL['minZ'] - 26, 'kereta')
+    plate(m, -5.85, -30, 'pelan')
+    plate(m, -5.85, 139, 'zebra')
+    plate(m, 5.85, 147, 'wajib_kanan')
+    street_name(m, -5.9, ROADS['mayor_oking']['maxZ'] + .8, 'jl_mayor_oking')
+    street_name(m, 5.9, ROADS['paledang']['maxZ'] + .8, 'jl_paledang')
+    street_name(m, 5.9, ROADS['polisi_1']['minZ'] - .8, 'jl_polisi_1')
+    street_name(m, -5.9, ROADS['dewi_sartika']['minZ'] - .8, 'jl_dewi_sartika')
+    street_name(m, 6.3, 148.6, 'jl_juanda')
+    street_name(m, -5.9, 60, 'jalan')
+    gantry(m, STOP['A']['z'] - 26, 'arah_stasiun')
+    gantry(m, ROADS['dewi_sartika']['minZ'] - 13, 'arah_sartika')
+    gantry(m, 124, 'arah_juanda')
     # benches, bins, planters
-    for y in range(-110, 150, 17):
+    for y in range(-292, 150, 17):
         for sd in (-1, 1):
-            if any(abs(y - STOP[q]['z']) < 9 for q in ('A', 'B', 'BENGKEL')) and sd < 0 or 86 < y < 122 and sd < 0:
+            if any(abs(y - STOP[q]['z']) < 9 for q in ('A', 'B', 'BENGKEL')) and sd < 0 or not open_side(sd, y, 2) or not open_side(sd, y + 1.3, 1) or JPO - 14 < y < JPO + 3:
                 continue
             x = sd * 7.35
             m.lathe((x, y, KERB), (0, 0, 1), [(0, .25), (.05, .30), (.42, .36), (.46, .36), (.46, .30), (.40, .30), (.40, 0)], 'Concrete', 18)
@@ -660,10 +790,10 @@ def furniture():
     m.object('Furniture')
     # power poles with sagging cables on the west side
     m = Mesh()
-    P = [y for y in range(-112, 150, 24) if not 92 < y < 116]
+    P = [y for y in range(-424, 150, 24) if open_side(-1, y, 1) and not SQUARE['minZ'] - 2 < y < SQUARE['maxZ'] + 2]
     tops = []
     for y in P:
-        x = -7.75
+        x = -7.8
         m.lathe((x, y, KERB), (0, 0, 1), [(0, .15), (8.8, .09), (8.8, 0)], 'Concrete', 12)
         for z, w in ((8.3, 1.6), (7.5, 1.1)):
             m.box((x, y, z), (w, .09, .10), 'Dark steel')
@@ -673,6 +803,8 @@ def furniture():
             m.lathe((x + .32, y, 6.2), (0, 0, 1), [(0, .0), (0, .26), (.75, .26), (.80, .2), (.80, 0)], 'Dark steel', 16)
         tops.append((x, y))
     for (xa, ya), (xb, yb) in zip(tops, tops[1:]):
+        if yb - ya > 60:                                 # no wires across the square
+            continue
         for z, k, sag, r in ((8.42, -.73, .55, .012), (8.42, .73, .60, .012), (7.62, -.5, .55, .011), (7.62, .5, .5, .011), (6.7, .08, .80, .026), (6.45, .12, .95, .020), (6.3, .10, .7, .016)):
             m.tube([(xa + k + (xb - xa) * t, ya + (yb - ya) * t, z - sag * 4 * t * (1 - t)) for t in (i / 8 for i in range(9))], r, 'Black plastic', 4, False)
     for (xa, ya) in tops[::2]:                          # house drops
@@ -680,8 +812,8 @@ def furniture():
     m.object('Cables')
 
 
-def footbridge(y=133.5):
-    """Roofed footbridge in front of the station. The real street has one there, next to the station gate."""
+def footbridge(y=JPO, D=-1):
+    """Roofed footbridge between the station and Paledang, beside the railway as in OpenStreetMap. Stairs go towards D."""
     m = Mesh()
     deck, end, half = 5.05, 6.95, .95
     m.box((0, y, deck - .06), (2 * end, 2 * half, .12), 'Concrete')
@@ -702,9 +834,14 @@ def footbridge(y=133.5):
     m.grid([[(a, b, c - .02) for a, b, c in r] for r in roof], 'Corrugated', flip=True)
     for i in range(5):
         m.box((-5.4 + 2.7 * i, y, deck + 2.55), (1.1, .09, .05), 'Lamp lens')
-    # name board towards the traffic
-    m.box((0, y - half - .07, deck - .28), (4.5, .06, .66), 'Dark steel')
-    m.sign([(-2.15, y - half - .105, deck - .56), (2.15, y - half - .105, deck - .56), (2.15, y - half - .105, deck), (-2.15, y - half - .105, deck)], 'stasiun')
+    # name boards towards both directions of traffic, lit from below
+    w, h = 4.6, 4.6 / SIGNS['jpo'][4]
+    for d in (-1, 1):
+        yy, z0 = y + d * (half + .11), deck + .05
+        m.box((0, y + d * (half + .07), z0 + h / 2 * 2), (2 * w + .2, .06, 2 * h + .14), 'Dark steel')
+        q = [(-w, yy, z0), (w, yy, z0), (w, yy, z0 + 2 * h), (-w, yy, z0 + 2 * h)]
+        m.sign(q if d < 0 else [q[1], q[0], q[3], q[2]], 'jpo')
+        m.box((0, yy + d * .30, z0 - .10), (2 * w, .05, .04), 'Neon white')
     for s in (-1, 1):
         x = s * 6.62
         for yy in (y - .75, y + .75):
@@ -713,8 +850,8 @@ def footbridge(y=133.5):
         n, run, w = 28, 9.2, 1.1
         for i in range(n):
             z = deck - (deck - KERB) * (i + 1) / n
-            m.box((x, y + half + run * (i + .5) / n, z + .03), (w, run / n + .03, .07), 'Concrete')
-        a, b = Vector((0, y + half, deck)), Vector((0, y + half + run, KERB))
+            m.box((x, y + D * (half + run * (i + .5) / n), z + .03), (w, run / n + .03, .07), 'Concrete')
+        a, b = Vector((0, y + D * half, deck)), Vector((0, y + D * (half + run), KERB))
         for e in (-1, 1):
             X = Vector((x + e * w / 2, 0, 0))
             m.tube([X + a - Vector((0, 0, .12)), X + b + Vector((0, 0, .02))], .09, 'Pole green', 6)
@@ -725,42 +862,94 @@ def footbridge(y=133.5):
     m.object('Footbridge')
 
 
+def big_letters(word, x, y, z, height, mat):
+    """Free standing letters along the pavement, read from the road on the +x side."""
+    o = text(word, (x, y, z), height, mat, (math.pi / 2, 0, math.pi / 2), name='Park_Letters', depth=.07)
+    return o
+
+
 def park():
-    p = MAP['parks'][0]
-    x0, y0, x1, y1 = p['minX'], p['minZ'], p['maxX'], p['maxZ']
+    """Alun-alun Kota Bogor: paved square between the station and Jalan Dewi Sartika, open to the street."""
+    p = next(q for q in MAP['parks'] if q['id'] == 'alun_alun')
+    x0, y0, x1, y1 = p['minX'], p['minZ'], p['maxX'], p['maxZ']           # x1 is the side of the road
     m = Mesh()
     floor(m, x0, y0, x1, y1, KERB, 'Plaza', 8)
-    cx, cy = (x0 + x1) / 2 - 6, (y0 + y1) / 2
-    # lawns inside low kerbs
-    for a, b, c, d in ((x0 + 1.4, y0 + 1.5, x0 + 15, cy - 12), (x0 + 1.4, cy + 12, x0 + 15, y1 - 3), (x0 + 19, y0 + 1.5, x1 - 2, cy - 12), (x0 + 19, cy + 12, x1 - 2, y1 - 3)):
+    cx, cy = -25, (y0 + y1) / 2
+    lawns = [(x1 - 13, y0 + 3, x1 - 2.2, y0 + 17), (x1 - 13, y1 - 17, x1 - 2.2, y1 - 3), (x0 + 3, y0 + 3, x1 - 17, y0 + 20), (x0 + 3, y1 - 20, x1 - 17, y1 - 3), (x0 + 3, y0 + 24, x0 + 16, y1 - 24)]
+    for a, b, c, d in lawns:                             # low kerbs, a flower row on the street side
         floor(m, a, b, c, d, KERB + .10, 'Grass', 5)
         for q in ((a, b, c, b), (c, b, c, d), (c, d, a, d), (a, d, a, b)):
-            m.box(((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, KERB + .08), (abs(q[2] - q[0]) + .16, abs(q[3] - q[1]) + .16, .16), 'Trim stone')
-    # hedge along the pavement with gaps at the paths
-    for a, b in ((y0 + 1.5, cy - 12), (cy + 12, y1 - 3)):
-        n = int((b - a) / 1.1)
+            m.box(((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, KERB + .10), (abs(q[2] - q[0]) + .24, abs(q[3] - q[1]) + .24, .20), 'Trim stone')
+        n = int((d - b) / .9)
         for i in range(n):
-            m.ellipsoid((x0 + .95, a + 1.1 * (i + .5), KERB + .45), (.42, .68, .46), 'Hedge', 10, 7)
-    # round basin and a plain monument
+            m.ellipsoid((c - .6, b + .9 * (i + .5), KERB + .36), (.34, .52, .34), ('Hedge', 'Cloth Pink', 'Hedge', 'Cloth Orange')[i % 4], 8, 6)
+    # wide steps of light: rings in the paving round the fountain
+    for q, w in ((7.6, .30), (10.4, .22)):
+        m.lathe((cx, cy, KERB + .004), (0, 0, 1), [(0, q), (.001, q + w)], 'Road paint', 56)
     m.lathe((cx, cy, KERB), (0, 0, 1), [(0, 5.2), (.45, 5.2), (.50, 5.1), (.50, 4.8), (.30, 4.75), (.30, 0)], 'Trim stone', 48)
-    m.lathe((cx, cy, KERB + .36), (0, 0, 1), [(0, 4.78), (.001, 0)], 'Window dark', 48)
-    m.lathe((cx, cy, KERB), (0, 0, 1), [(0, 1.3), (.9, 1.2), (1.0, .7), (3.4, .42), (3.5, .62), (3.7, .62), (3.8, .2), (4.6, .05), (4.6, 0)], 'Trim stone', 28)
-    # name wall at the corner
-    m.box((x0 + 3.2, cy - 9.8, KERB + .75), (4.6, .35, 1.3), 'Trim stone')
-    m.sign([(x0 + 1.1, cy - 9.99, KERB + .45), (x0 + 5.3, cy - 9.99, KERB + .45), (x0 + 5.3, cy - 9.99, KERB + 1.15), (x0 + 1.1, cy - 9.99, KERB + 1.15)], 'alunalun')
-    for y in range(int(y0) + 6, int(y1) - 4, 9):        # benches on the inner path
-        x = x0 + 16.4
-        m.box((x, y, KERB + .44), (.44, 1.7, .06), 'Wood')
-        m.box((x + .20, y, KERB + .72), (.05, 1.7, .34), 'Wood')
-        for s in (-.7, .7):
-            m.box((x, y + s, KERB + .21), (.40, .06, .42), 'Dark steel')
+    m.lathe((cx, cy, KERB + .36), (0, 0, 1), [(0, 4.78), (.001, 0)], 'Window cool', 48)
+    for k in range(13):                                  # jets of water
+        a = 2 * math.pi * k / 12
+        q = (cx, cy) if k == 12 else (cx + 3.2 * math.cos(a), cy + 3.2 * math.sin(a))
+        h = 3.2 if k == 12 else 1.5
+        m.lathe((*q, KERB + .36), (0, 0, 1), [(0, .05), (h * .6, .07), (h, .16), (h * 1.03, 0)], 'Pump white', 10)
+        m.lathe((*q, KERB + .37), (0, 0, 1), [(0, .30), (.02, 0)], 'Neon white', 12)
+    # low wall with the name, in the middle of the street front
+    wall = x1 - 3.0
+    m.box((wall - .1, cy, KERB + .45), (.9, 25, .9), 'Trim stone')
+    m.box((wall - .1, cy, KERB + .93), (1.0, 25.2, .08), 'Wall white')
+    m.box((wall + .42, cy, KERB + .06), (.06, 24.4, .05), 'Neon white')
+    # name again on a board further on, read from the driver's seat
+    for y in (y1 - 22,):
+        m.box((x1 - 1.0, y, KERB + 1.9), (.30, .36, 3.8), 'Wall white')
+        m.box((x1 - 4.6, y, KERB + 1.9), (.30, .36, 3.8), 'Wall white')
+        a, b, z = x1 - 5.0, x1 - .6, KERB + 2.55
+        h = (b - a) / SIGNS['alunalun'][4]
+        m.box(((a + b) / 2, y - .20, z + h / 2 + .12), (b - a + .12, .06, h + .36), 'Dark steel')
+        m.sign([(a, y - .24, z + .12), (b, y - .24, z + .12), (b, y - .24, z + h + .12), (a, y - .24, z + h + .12)], 'alunalun')
+    for i in range(9):                                   # benches and globe lamps along the front
+        y = y0 + 5 + i * (y1 - y0 - 10) / 8
+        if abs(y - cy) > 13:
+            m.box((x1 - 1.2, y, KERB + .44), (.44, 1.7, .06), 'Wood')
+            for s in (-.7, .7):
+                m.box((x1 - 1.2, y + s, KERB + .21), (.40, .06, .42), 'Dark steel')
+        for x in (x1 - 1.6, x1 - 15):
+            yy = y + 2.2
+            m.lathe((x, yy, KERB), (0, 0, 1), [(0, .10), (.3, .09), (.34, .045), (3.2, .04), (3.2, 0)], 'Pole green', 10)
+            m.ellipsoid((x, yy, KERB + 3.4), (.21, .21, .21), 'Lamp lens', 14, 10)
+    # open tent of the officers at the pavement
+    ty = STOP['LARANGAN']['z'] + 9
+    for x in (x1 - 2.6, x1 - .2):
+        for y in (ty - 1.2, ty + 1.2):
+            m.tube([(x, y, KERB), (x, y, 2.35)], .03, 'Steel', 8)
+    q = [(x1 - 2.8, ty - 1.4, 2.32), (x1, ty - 1.4, 2.32), (x1, ty + 1.4, 2.32), (x1 - 2.8, ty + 1.4, 2.32)]
+    top = (x1 - 1.4, ty, 3.1)
+    for i in range(4):
+        m.face([q[i], q[(i + 1) % 4], top], 'Awning green')
+        m.face([top, q[(i + 1) % 4], q[i]], 'Awning green')
+    m.box((x1 - 1.4, ty + .7, KERB + .74), (1.6, .6, .05), 'Wood')
+    w, h = 2.4, 2.4 / SIGNS['satpol'][4]
+    m.sign([(x1 - 1.4 - w / 2, ty - 1.42, 2.02), (x1 - 1.4 + w / 2, ty - 1.42, 2.02), (x1 - 1.4 + w / 2, ty - 1.42, 2.02 + h), (x1 - 1.4 - w / 2, ty - 1.42, 2.02 + h)], 'satpol')
+    m.sign([(x1 + .02, ty - w / 2, 2.02), (x1 + .02, ty + w / 2, 2.02), (x1 + .02, ty + w / 2, 2.02 + h), (x1 + .02, ty - w / 2, 2.02 + h)], 'satpol')
     m.object('Park')
+    # the same name on a frame at the first corner, towards the driver
+    q = Mesh()
+    ym = y0 + 1.6
+    for x in (x1 - 1.0, x1 - 9.4):
+        q.box((x, ym, KERB + 2.5), (.28, .28, 5.0), 'Wall white')
+    for z in (KERB + 1.0, KERB + 4.95):
+        q.box((x1 - 5.2, ym, z), (8.7, .20, .12), 'Wall white')
+    q.box((x1 - 5.2, ym - .25, KERB + .9), (8.2, .06, .05), 'Neon white')
+    q.object('Park_Frame')
+    text('ALUN-ALUN', (x1 - 5.2, ym, KERB + 3.75), 1.42, 'Letters', (math.pi / 2, 0, 0), name='Park_Letters_1', depth=.06)
+    text('KOTA BOGOR', (x1 - 5.2, ym, KERB + 1.95), 1.24, 'Letters', (math.pi / 2, 0, 0), name='Park_Letters_2', depth=.06)
+    big_letters('ALUN-ALUN KOTA BOGOR', wall, cy, KERB + 1.62, 1.75, 'Letters')
     rnd = random.Random(5)
-    for a, b, c, d, n in ((x0 + 2.5, y0 + 3, x0 + 14, cy - 13, 6), (x0 + 2.5, cy + 13, x0 + 14, y1 - 4, 6), (x0 + 20, y0 + 3, x1 - 3, cy - 13, 8), (x0 + 20, cy + 13, x1 - 3, y1 - 4, 8)):
+    for (a, b, c, d), n in zip(lawns, (3, 3, 9, 9, 6)):
         pts = []
         for _ in range(400):
-            q = (rnd.uniform(a, c), rnd.uniform(b, d))
-            if all(math.dist(q, r) > 6.2 for r in pts):
+            q = (rnd.uniform(a + 1, c - 4), rnd.uniform(b + 1, d - 1))
+            if all(math.dist(q, r) > 6.0 for r in pts):
                 pts.append(q)
             if len(pts) == n:
                 break
@@ -844,30 +1033,27 @@ def cart():
 
 
 def place_props():
-    E = MAP['roadHalfWidth']
-    for i, y in enumerate(range(-108, 148, 28)):
-        if not 91 < y < 117:
-            prop('StreetLamp', -5.85, y, 180)            # arm reaches over the road (+x)
-        prop('StreetLamp', 5.85, y + 14 if y + 14 < 150 else 148, 0)
-    for x in (-70, -42, 24, 48, 72):
+    # lamps on alternating sides, arms over the road; the far west end is only seen in the mirror
+    for i, y in enumerate(range(-416, 150, 28)):
+        for side, yy in ((-1, y), (1, min(y + 14, 148))):
+            if open_side(side, yy, 1) and not JPO - 12 < yy < JPO + 2:
+                prop('StreetLamp', side * 5.85, yy, 180 if side < 0 else 0)
+    for x in (-70, -42, 24, 48, 72, 98):
         prop('StreetLamp', x, 166.35, -90)
     prop('TrafficSignal', -5.8, 150.0, 0, signal='main')
     prop('TrafficSignal', 5.9, 153.2, 0, signal='main')
-    prop('TrafficSignal', 9.2, 155.6, -90, signal='cross')
     prop('TrafficSignal', -8.9, 166.5, 90, signal='cross')
+    prop('TrafficSignal', -9.2, 155.4, 90, signal='cross')
     rnd = random.Random(2)
-    for y in range(-104, 36, 28):
-        prop('Tree', 7.55, y, rnd.uniform(0, 360), rnd.uniform(.44, .55))
-    for y in (-96, -58, 58, 87):
-        prop('Tree', -7.6, y, rnd.uniform(0, 360), rnd.uniform(.40, .50))
-    for x in (-60, -30, 14, 36, 60, 80):
-        prop('Tree', x, 168.6, rnd.uniform(0, 360), rnd.uniform(.45, .6))
-    for x in range(-100, 110, 13):
-        prop('Tree', x + rnd.uniform(-4, 4), 184 + rnd.uniform(0, 8), rnd.uniform(0, 360), rnd.uniform(1.2, 1.7))
-    for x in range(-60, 61, 12):
-        if abs(x) > 6:
-            prop('Tree', x, -128 + rnd.uniform(-4, 4), rnd.uniform(0, 360), rnd.uniform(1.0, 1.5))
-    for x, y in ((-7.2, -44), (-7.2, 20), (7.0, -20), (7.2, 58)):
+    # small trees on the right pavement; the left one stays free, branches there would hang into the rear camera
+    for y in range(-250, 140, 26):
+        if open_side(1, y, 4) and not JPO - 14 < y < JPO + 6:
+            prop('Tree', 7.7, y, rnd.uniform(0, 360), rnd.uniform(.40, .50))
+    for y in (-246, -236, -219, -208):
+        prop('Tree', -14 + rnd.uniform(-2, 2), y, rnd.uniform(0, 360), rnd.uniform(.5, .62))
+    for x in range(-132, 136, 11):                       # the palace garden behind its hedge
+        prop('Tree', x + rnd.uniform(-3, 3), 181 + rnd.uniform(0, 9), rnd.uniform(0, 360), rnd.uniform(1.2, 1.7))
+    for x, y in ((-7.2, -58), (-7.2, 20), (7.0, -20), (7.2, 58), (-7.2, -170), (7.1, -146), (7.1, -215)):
         prop('FoodCart', x, y, 0 if x > 0 else 180)
 
 
@@ -877,12 +1063,13 @@ if __name__ == '__main__':
     shops()
     station()
     spbu()
+    side_streets()
     furniture()
     park()
     footbridge()
     roots = list(bpy.context.scene.objects)
     for o in roots:
-        if o.name.startswith(('Shops', 'Station', 'Fuel', 'Furn', 'Park', 'Cables', 'Foot')):
+        if o.name.startswith(('Shops', 'Station', 'Fuel', 'Furn', 'Park', 'Cables', 'Foot', 'Side', 'Palace')):
             soft(o, 30)
     export('Street', roots)
     bpy.ops.wm.save_as_mainfile(filepath='/tmp/street.blend')
