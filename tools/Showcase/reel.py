@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
-SCRIPTS = HERE.parents[1] / 'Assets/Angkot3D/Scripts'
+SCRIPTS = HERE.parents[1] / 'godot/scripts'
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'blender')]
 import plan
 from hud_overlay import AMBER, CHARCOAL, CITRUS, IVORY, K, MAP, RED, RES, bare, control, disc, icon, minimap, rgb, text
@@ -34,7 +34,7 @@ def shade(top, bottom, W=W, FULL=FULL, BAR=BAR):
 
 
 def width(s, size):
-    return ImageFont.truetype(str(RES / 'Fonts/Manrope-ExtraBold.ttf'), size * K).getlength(s) / K
+    return ImageFont.truetype(str(RES / 'art/fonts/Manrope-ExtraBold.ttf'), size * K).getlength(s) / K
 
 
 def bar(im, x, y, w, color, alpha, h=4):
@@ -121,7 +121,7 @@ def begin(im, title, sub):
 
 def row(d, y, name, value, color=IVORY):
     text(d, 28, y, name, 11)
-    f = ImageFont.truetype(str(RES / 'Fonts/Manrope-ExtraBold.ttf'), 11 * K)
+    f = ImageFont.truetype(str(RES / 'art/fonts/Manrope-ExtraBold.ttf'), 11 * K)
     text(d, 332 - d.textlength(value, f) / K, y, value, 11, color, True)
 
 
@@ -150,7 +150,7 @@ def page_map(im, f, run, pressed):
     for m in MAP['landmarks']:
         a, b = at(m['x'], m['z'])
         bold = not m['label'].startswith('Jl.')
-        font = ImageFont.truetype(str(RES / 'Fonts' / ('Manrope-ExtraBold.ttf' if bold else 'Manrope-SemiBold.ttf')), 8 * K)
+        font = ImageFont.truetype(str(RES / 'art/fonts' / ('Manrope-ExtraBold.ttf' if bold else 'Manrope-SemiBold.ttf')), 8 * K)
         text(d, a / K - (d.textlength(m['label'], font) / K if m['x'] < 0 else 0), b / K - 5.5, m['label'], 8, bold=bold)
     for s in MAP['stops']:
         a, b = at(s['x'], s['z'])

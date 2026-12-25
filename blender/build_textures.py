@@ -8,9 +8,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-ART = ROOT / 'Assets/Angkot3D/Art'
-TEX = ART / 'Textures'
-FONTS = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Fonts'
+ART = ROOT / 'godot/art'
+TEX = ART / 'textures'
+FONTS = ROOT / 'godot/art/fonts'
 SRC = Path(os.environ.get('ANGKOT_SOURCES', '/tmp/src'))
 FONT = {}
 
@@ -59,9 +59,7 @@ def surface(name, src, size=1024, gain=(1, 1, 1), gamma=1.0, puddle=0.0, normal=
         x *= (1 - .45 * wet)[..., None]
         s = s * (1 - wet) + .93 * wet
     Image.fromarray((np.clip(x, 0, 1) * 255).astype('uint8')).save(TEX / f'{name}.jpg', quality=88)
-    m = np.zeros((size // 2, size // 2, 4), 'uint8')
-    m[..., 3] = np.asarray(Image.fromarray((np.clip(s, 0, 1) * 255).astype('uint8')).resize((size // 2, size // 2)))
-    Image.fromarray(m).save(TEX / f'{name}_M.png')
+    Image.fromarray((np.clip(1 - s, 0, 1) * 255).astype('uint8')).resize((size // 2, size // 2)).save(TEX / f'{name}_R.png')
     if normal:
         q = np.asarray(Image.open(SRC / 'tex' / f'{src}_nor_gl.jpg').convert('RGB').resize((size, size), Image.LANCZOS)).astype(float)
         if puddle:
@@ -368,7 +366,7 @@ ROUTE_BOARDS = {
 def route_signs():
     """Boards of the whole route: stops, streets and public places as they are in the map data."""
     W = H = 4096
-    m = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+    m = json.loads((ROOT / 'godot/data/route_map.json').read_text())
     im = Image.new('RGB', (W, H), '#808080')
     d = ImageDraw.Draw(im)
     rects, at = {}, [8, 8]
@@ -568,7 +566,7 @@ def icons():
         cell = Image.new('RGBA', (S * 2, S * 2), (255, 255, 255, 0))
         cell.putalpha(im)
         sheet.paste(cell, (n % 4 * S * 2, n // 4 * S * 2))
-    out = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/UI'
+    out = ROOT / 'godot/art/ui'
     out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / 'Icons.png')
 
@@ -577,7 +575,7 @@ def table():
     M = []
 
     def add(name, color=(1, 1, 1), smooth=.3, metal=0.0, tex=None, normal=None, **k):
-        M.append(dict(name=name, color=list(color), smoothness=smooth, metallic=metal, **({'albedo': tex + '.jpg', 'mask': tex + '_M.png', 'normal': tex + '_N.jpg'} if tex else {}), **({'normal': normal} if normal else {}), **k))
+        M.append(dict(name=name, color=list(color), smoothness=smooth, metallic=metal, **({'albedo': tex + '.jpg', 'roughness': tex + '_R.png', 'normal': tex + '_N.jpg'} if tex else {}), **({'normal': normal} if normal else {}), **k))
     # ground
     add('Asphalt', (1, 1, 1), 1, tex='Asphalt', wet=True)
     add('Zebra', (3.4, 3.4, 3.3), 1, tex='Asphalt', wet=True)
@@ -689,7 +687,7 @@ def table():
     for n, c in (('Green', (.03, .22, .07)), ('Black', (.022, .022, .025)), ('Denim', (.055, .085, .16)), ('Khaki', (.30, .25, .17)), ('Olive', (.19, .155, .085)), ('White', (.72, .72, .70)), ('Maroon', (.22, .025, .03)), ('Orange', (.62, .17, .03)), ('Blue', (.04, .12, .34)),
                  ('Grey', (.17, .17, .18)), ('Batik', (.28, .12, .04)), ('Teal', (.02, .20, .20)), ('Pink', (.55, .16, .20)), ('School', (.36, .38, .40))):
         add('Cloth ' + n, c, .18, normal='Fabric_N.jpg')
-    json.dump(dict(materials=M), open(ART / 'Materials/materials.json', 'w'), indent=1)
+    json.dump(dict(materials=M), open(ART / 'materials.json', 'w'), indent=1)
     print(len(M), 'materials')
 
 

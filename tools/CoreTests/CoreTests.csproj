@@ -8,9 +8,9 @@
     <DefineConstants>HEADLESS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/Angkot3D/Scripts/Simulation/**/*.cs" />
-    <Compile Include="../../Assets/Angkot3D/Tests/Core/**/*.cs" />
-    <Compile Include="../../Assets/Angkot3D/Tests/Driver/**/*.cs" />
+    <Compile Include="../../godot/scripts/Simulation/**/*.cs" />
+    <Compile Include="../../tests/Core/**/*.cs" />
+    <Compile Include="../../tests/Driver/**/*.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />

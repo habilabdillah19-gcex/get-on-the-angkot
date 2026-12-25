@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REAL = json.loads(Path(__file__).with_name('route_03.json').read_text())
-OUT = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json'
+OUT = ROOT / 'godot/data/route_map.json'
 
 ROAD, WALK, START, END, FIRST, LAST = 5.4, 2.55, 100, 8847, -160, 9160
 KM = 2520                                                    # z of Kapten Muslihat scenery: z = KM - its own z

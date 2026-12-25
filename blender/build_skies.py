@@ -4,7 +4,7 @@ import numpy as np
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEX = ROOT / 'Assets/Angkot3D/Art/Textures'
+TEX = ROOT / 'godot/art/textures'
 SRC = Path(os.environ.get('ANGKOT_SOURCES', '/tmp/src'))
 im = bpy.data.images.load(str(SRC / 'hdri/belfast_sunset_puresky.hdr'))
 w, h = im.size

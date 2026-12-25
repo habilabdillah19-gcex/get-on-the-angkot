@@ -9,9 +9,9 @@ from mathutils import Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-ART = ROOT / 'Assets/Angkot3D/Art'
-TEXTURES, MODELS = ART / 'Textures', ART / 'Models'
-SPECS = {m['name']: m for m in json.loads((ART / 'Materials/materials.json').read_text())['materials']}
+ART = ROOT / 'godot/art'
+TEXTURES, MODELS = ART / 'textures', ART / 'models'
+SPECS = {m['name']: m for m in json.loads((ART / 'materials.json').read_text())['materials']}
 SIGNS = {**json.loads((HERE / 'signs.json').read_text()), **json.loads((HERE / 'signs_route.json').read_text())}
 NIGHT = 0.0      # previews set this between 0 (dusk) and 1 (night)
 # metres covered by one repeat of a texture
@@ -72,13 +72,12 @@ def material(name):
             l.new(k.outputs[0], b.inputs['Alpha'])
     elif s.get('alpha'):
         b.inputs['Alpha'].default_value = s['alpha']
-    if s.get('mask'):
-        im = image(s['mask'], True)
-        im.image.alpha_mode = 'CHANNEL_PACKED'
+    if s.get('roughness'):
+        im = image(s['roughness'], True)
         inv = n.new('ShaderNodeMath')
-        inv.operation = 'MULTIPLY_ADD'
-        inv.inputs[1].default_value, inv.inputs[2].default_value = -s['smoothness'], 1
-        l.new(im.outputs['Alpha'], inv.inputs[0])
+        inv.operation = 'MULTIPLY_ADD'                     # 1 - smoothness * (1 - roughness)
+        inv.inputs[1].default_value, inv.inputs[2].default_value = s['smoothness'], 1 - s['smoothness']
+        l.new(im.outputs['Color'], inv.inputs[0])
         l.new(inv.outputs[0], b.inputs['Roughness'])
     if s.get('normal'):
         q = n.new('ShaderNodeNormalMap')
@@ -240,7 +239,7 @@ def fix_normals(o):
 
 def text(body, loc, size, mat, rot, parent=None, name='Text', depth=0):
     cu = bpy.data.curves.new('t', 'FONT')
-    cu.font = bpy.data.fonts.load(str(ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Fonts/Manrope-ExtraBold.ttf'), check_existing=True)
+    cu.font = bpy.data.fonts.load(str(ROOT / 'godot/art/fonts/Manrope-ExtraBold.ttf'), check_existing=True)
     cu.body, cu.size, cu.align_x, cu.align_y, cu.resolution_u, cu.extrude = body, size, 'CENTER', 'CENTER', 2, depth
     o = link(bpy.data.objects.new('t', cu))
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))

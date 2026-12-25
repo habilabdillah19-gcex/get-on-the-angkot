@@ -27,3 +27,6 @@ TestResults/
 *.aab
 *.jks
 .env
+.godot/
+.mono/
+/build/

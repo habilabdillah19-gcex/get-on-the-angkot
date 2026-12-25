@@ -31,7 +31,7 @@ def clone(h):
     return q
 
 
-MAP = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+MAP = json.loads((ROOT / 'godot/data/route_map.json').read_text())
 
 
 class Stage:
@@ -77,7 +77,7 @@ class Stage:
                 y = [(o.matrix_world @ Vector(c)).y for c in o.bound_box]
                 if not self.near(min(y), max(y)):
                     bpy.data.objects.remove(o)
-        for p in json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json').read_text())['props']:
+        for p in json.loads((ROOT / 'godot/data/props.json').read_text())['props']:
             if not self.near(p['z'], p['z']):
                 continue
             o, parts = self.put(p['model'], p['x'], p['z'], p['yaw'], p['scale'])
@@ -219,10 +219,10 @@ def ambient(st):
     # shop fronts, station, square and pumps spill light at night
     n = st.night
     spill = lambda x, y, z, power, color, size: st.light('POINT', (x, y, z), power, color, size) if st.lit(x, y) else None
-    for p in json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json').read_text())['props']:
+    for p in json.loads((ROOT / 'godot/data/props.json').read_text())['props']:
         if p['model'].startswith(('Kit_Shop', 'Kit_Row')) and round(p['z']) % 3 == 0:
             spill(p['x'] - math.copysign(1.3, p['x']), p['z'], 2.7, 25 + 80 * n, (1, .78, .52), .5)
-    for q in json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json').read_text())['floods']:
+    for q in json.loads((ROOT / 'godot/data/props.json').read_text())['floods']:
         spill(q['x'], q['z'], q['y'], 60 + 260 * n, (.88, .95, 1) if q['cool'] else (1, .84, .6), .4)
     for x in (-3, 3):
         spill(x, MAP['footbridgeZ'], 7.3, 20 + 60 * n, (1, .85, .62), .4)

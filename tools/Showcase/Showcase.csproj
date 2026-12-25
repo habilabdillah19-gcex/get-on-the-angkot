@@ -11,8 +11,8 @@
     <Compile Include="Recorder.cs" />
     <Compile Include="Thumbs.cs" />
     <Compile Include="Story.cs" />
-    <Compile Include="../../Assets/Angkot3D/Scripts/Simulation/**/*.cs" />
-    <Compile Include="../../Assets/Angkot3D/Tests/Driver/**/*.cs" />
-    <Compile Include="../../Assets/Angkot3D/Tests/Core/Fixture.cs" />
+    <Compile Include="../../godot/scripts/Simulation/**/*.cs" />
+    <Compile Include="../../tests/Driver/**/*.cs" />
+    <Compile Include="../../tests/Core/Fixture.cs" />
   </ItemGroup>
 </Project>

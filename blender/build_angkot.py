@@ -234,7 +234,7 @@ def window(m, glass, name, side):
 def letters(m, word, side, y, z, height):
     """Black lettering laid on the side panel, centred on y."""
     c = bpy.data.curves.new('letters', 'FONT')
-    c.font = bpy.data.fonts.load(str(ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Fonts/Manrope-ExtraBold.ttf'), check_existing=True)
+    c.font = bpy.data.fonts.load(str(ROOT / 'godot/art/fonts/Manrope-ExtraBold.ttf'), check_existing=True)
     c.body, c.size, c.align_x, c.resolution_u = word, height, 'CENTER', 2
     o = link(bpy.data.objects.new('letters', c))
     bpy.context.view_layer.update()

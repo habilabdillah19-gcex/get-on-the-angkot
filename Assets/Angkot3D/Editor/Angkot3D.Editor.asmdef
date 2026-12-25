@@ -1,7 +1,0 @@
-{
-  "name": "Angkot3D.Editor",
-  "rootNamespace": "Angkot3D.Editor",
-  "references": ["Angkot3D.Simulation", "Angkot3D.Game", "UnityEngine.TestRunner", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Core.Editor", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.Editor"],
-  "includePlatforms": ["Editor"],
-  "autoReferenced": false
-}

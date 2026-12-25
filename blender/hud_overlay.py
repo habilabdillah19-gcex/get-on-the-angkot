@@ -7,19 +7,19 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-RES = ROOT / 'Assets/Angkot3D/Resources/Angkot3D'
-MAP = json.loads((RES / 'Data/route_map.json').read_text())
+RES = ROOT / 'godot'
+MAP = json.loads((RES / 'data/route_map.json').read_text())
 IVORY, CITRUS, AMBER, RED, CHARCOAL = '#FBF7E5', '#C2EB5D', '#FFD064', '#FF6B5D', '#242627'
 ICONS = 'Steer Gas Brake Horn Left Right Mirror Camera Pause Door Engine Reverse Inspect Fuel Wrench Flag Walk Sorry Pay Refuse Happy Calm Scared Angry Go'.split()
 K, H = 3, 640
-sheet = Image.open(RES / 'UI/Icons.png').convert('RGBA')
+sheet = Image.open(RES / 'art/ui/Icons.png').convert('RGBA')
 
 
 def rgb(c): return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
 
 
 def text(d, x, y, s, size, color=IVORY, bold=False, middle=None):
-    f = ImageFont.truetype(str(RES / 'Fonts' / f'Manrope-{"ExtraBold" if bold else "SemiBold"}.ttf'), round(size * K))
+    f = ImageFont.truetype(str(RES / 'art/fonts' / f'Manrope-{"ExtraBold" if bold else "SemiBold"}.ttf'), round(size * K))
     if middle is not None:
         x += (middle - d.textlength(s, f) / K) / 2
     d.text((x * K, y * K), s, font=f, fill=color)

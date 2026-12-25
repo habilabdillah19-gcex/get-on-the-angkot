@@ -13,7 +13,7 @@ import build_street as B
 from build_street import decal, flat, floor, shop, workshop, prop, props, plate, street_name, gantry, post_sign, arch_window, hip, soft, H1, KERB
 from common import *
 
-MAP = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+MAP = json.loads((ROOT / 'godot/data/route_map.json').read_text())
 STOP = {s['id']: s for s in MAP['stops']}
 E, WALK = MAP['roadHalfWidth'], 2.55
 EDGE = E + WALK
@@ -1132,7 +1132,7 @@ if __name__ == '__main__':
     export('Route_Ground', road.objects() + skyline().objects())
     clear()
     B.lamp(), B.signal(), B.cart()
-    out = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json'
+    out = ROOT / 'godot/data/props.json'
     out.write_text(json.dumps(dict(props=props, floods=FLOODS), separators=(',', ':')).replace('},{', '},\n{'))
     from collections import Counter
     print(len(props), 'props', Counter(p['model'].split('_')[0] for p in props), len(FLOODS), 'lamps')

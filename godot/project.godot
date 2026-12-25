@@ -1,0 +1,27 @@
+config_version=5
+
+[application]
+
+config/name="Get On The Angkot"
+config/version="0.6.0"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.8", "C#", "Mobile")
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/handheld/orientation=1
+
+[dotnet]
+
+project/assembly_name="GetOnTheAngkot"
+
+[physics]
+
+common/physics_ticks_per_second=50
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

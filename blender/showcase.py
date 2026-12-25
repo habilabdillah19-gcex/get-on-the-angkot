@@ -13,7 +13,7 @@ STRIDE = 1.35
 # hips of the driver who shouts from the right front window, as in ProjectBuilder.cs
 WINDOW = {'Car_Taxi': (.64, .05, .70), 'Car_Mpv': (.68, .10, .84), 'Car_Suv': (.70, .10, .94), 'Car_Angkot': (.54, .60, .96), 'Car_Angkot_02': (.54, .60, .96), 'Car_Truck': (.80, 1.75, 1.32)}
 KIND = {'Sedan': 'Car_Taxi', 'Mpv': 'Car_Mpv', 'Suv': 'Car_Suv', 'Truck': 'Car_Truck'}
-ROADS = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+ROADS = json.loads((ROOT / 'godot/data/route_map.json').read_text())
 
 LEAN = math.radians(24)
 
