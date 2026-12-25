@@ -10,15 +10,52 @@ namespace Angkot3D
         public bool Contains(float x, float z) { return x >= minX && x <= maxX && z >= minZ && z <= maxZ; }
         public Box Box { get { return new Box(new Pt((minX + maxX) / 2f, (minZ + maxZ) / 2f), 0f, maxZ - minZ, maxX - minX); } }
     }
-    [Serializable] public sealed class MapNode { public string id = ""; public float x, z; public Pt Point { get { return new Pt(x, z); } } }
-    [Serializable] public sealed class MapEdge { public string from = "", to = ""; }
-    [Serializable] public sealed class MapSignal { public string id = ""; public float x, z, crossingZ, crossingHalf; }
-    /// <summary>A real place or street, for the map page.</summary>
+    /// <summary>A traffic light: stop lines at z for the route and at farZ for the other direction.</summary>
+    [Serializable] public sealed class MapSignal
+    {
+        public string id = "";
+        public float x, z, farZ, crossingZ, crossingHalf, offset;
+        /// <summary>False when the light only protects people who cross.</summary>
+        public bool cross;
+        public bool Inside(float px, float pz) { return pz > z + 0.6f && pz < farZ - 0.6f && Math.Abs(px) < 6.4f; }
+    }
+    /// <summary>A place where people cross the whole road. No signal: cars have to let them pass.</summary>
+    [Serializable] public sealed class Crossing { public float z, half, rate; public string signal = ""; }
+    /// <summary>A real place, for the map page.</summary>
     [Serializable] public sealed class Landmark { public string id = "", label = ""; public float x, z; }
+    [Serializable] public sealed class SideStreet { public string id = "", label = ""; public float z, width; public int side; }
+    /// <summary>Point of the true, winding route: s metres driven, x east and z north of the origin in metres.</summary>
+    [Serializable] public sealed class ShapePoint { public float s, x, z; }
+
+    public enum StreetKind { OneWay, Dual, TwoWay }
+
+    /// <summary>One street of the route with its lanes, from the left kerb to the middle.</summary>
+    [Serializable] public sealed class Section
+    {
+        public string id = "", name = "", kind = "";
+        public float minZ, maxZ;
+        public float[] own = new float[0], back = new float[0];
+        /// <summary>How fast people drive here, 1 is normal.</summary>
+        public float flow = 1f;
+        public StreetKind Kind { get { return (StreetKind)Enum.Parse(typeof(StreetKind), kind); } }
+
+        /// <summary>Lane the driver is in, 0 at the left kerb.</summary>
+        public int Lane(float x)
+        {
+            int best = 0;
+            for (int i = 1; i < own.Length; i++) if (Math.Abs(own[i] - x) < Math.Abs(own[best] - x)) best = i;
+            return best;
+        }
+    }
+
+    /// <summary>Stop line on a traffic path, with the light it obeys.</summary>
+    [Serializable] public sealed class Halt { public string signal = ""; public bool cross; public float x, z; }
     [Serializable] public sealed class TrafficPath
     {
-        public string id = "", signal = "";
-        public float stopX, stopZ;
+        public string id = "";
+        /// <summary>1 along the route, -1 against it.</summary>
+        public int way;
+        public Halt[] halts = new Halt[0];
         public Pt[] points = new Pt[0];
     }
 
@@ -37,32 +74,37 @@ namespace Angkot3D
     }
 
     /// <summary>
-    /// The one map: gameplay, the 3D scene, the minimap and the tests all read route_map.json.
-    /// Metres in Unity XZ along the real Jalan Kapten Muslihat, see tools/map.
+    /// The one map: gameplay, the 3D scene, the minimap and the tests all read route_map.json. The whole route 03 is
+    /// drawn as a straight road: z is the distance driven in metres, x is metres to the right of the middle. See tools/map.
     /// </summary>
     [Serializable]
     public sealed class RouteMap
     {
         public string version = "", routeId = "", name = "", direction = "", provenance = "";
-        public MapRect[] roads = new MapRect[0], sidewalks = new MapRect[0], buildings = new MapRect[0], parks = new MapRect[0], forecourts = new MapRect[0], walls = new MapRect[0];
+        public Section[] sections = new Section[0];
+        public ShapePoint[] shape = new ShapePoint[0];
+        public MapRect[] roads = new MapRect[0], sidewalks = new MapRect[0], buildings = new MapRect[0], parks = new MapRect[0], forecourts = new MapRect[0], walls = new MapRect[0], bridges = new MapRect[0];
+        /// <summary>Where the middle line is broken and the other side may be used to pass.</summary>
+        public MapRect[] overtake = new MapRect[0];
+        public SideStreet[] streets = new SideStreet[0];
         public StopZone[] stops = new StopZone[0];
-        public MapNode[] nodes = new MapNode[0];
-        public MapEdge[] edges = new MapEdge[0];
-        public string[] routeOrder = new string[0];
+        public Crossing[] crossings = new Crossing[0];
         public MapSignal[] signals = new MapSignal[0];
         public TrafficPath[] traffic = new TrafficPath[0];
         public Landmark[] landmarks = new Landmark[0];
-        /// <summary>Overtake: where the middle line is broken and the other side may be used to pass.</summary>
-        public MapRect junction = new MapRect(), rail = new MapRect(), overtake = new MapRect();
-        public float footbridgeZ;
-        public float[] laneCentres = new float[0];
-        public float roadHalfWidth;
-        public MapNode start = new MapNode();
+        public MapRect rail = new MapRect();
+        public float footbridgeZ, roadHalfWidth, startX, startZ, endZ;
 
         public StopZone Stop(string id) { return Find(stops, s => s.id == id, id); }
-        public MapNode Node(string id) { return Find(nodes, n => n.id == id, id); }
-        public MapRect Road(string id) { return Find(roads, r => r.id == id, id); }
         public MapSignal Signal(string id) { return Find(signals, s => s.id == id, id); }
+        public StopZone First(StopKind kind) { return Find(stops, s => s.Kind == kind, kind.ToString()); }
+        public float RouteLength { get { return endZ - startZ; } }
+
+        public Section Section(float z)
+        {
+            foreach (Section s in sections) if (z < s.maxZ) return s;
+            return sections[sections.Length - 1];
+        }
 
         public StopZone ZoneAt(float x, float z)
         {
@@ -70,82 +112,44 @@ namespace Angkot3D
             return null;
         }
 
+        public bool MayOvertake(float x, float z)
+        {
+            foreach (MapRect r in overtake) if (r.Contains(x, z)) return true;
+            return false;
+        }
+
+        /// <summary>The next traffic light on the route, or null.</summary>
+        public MapSignal SignalAhead(float z, float within)
+        {
+            foreach (MapSignal s in signals) if (s.z > z && s.z - z < within) return s;
+            return null;
+        }
+
+        /// <summary>0 at the start, 1 at the terminal at the end.</summary>
+        public float Progress(float z) { return Mathx.Clamp01((z - startZ) / RouteLength); }
+
+        /// <summary>Metres along the route to a stop, 0 inside it, or -1 when it lies behind on this one way trip.</summary>
+        public float DistanceTo(string stop, float x, float z)
+        {
+            StopZone zone = Stop(stop);
+            return zone.Contains(x, z) ? 0f : zone.z < z ? -1f : zone.z - z;
+        }
+
+        /// <summary>Where the angkot really is after s metres: metres east (x) and north (z) of the origin of the map data.</summary>
+        public Pt TruePlace(float s, out float heading)
+        {
+            int i = 1;
+            while (i < shape.Length - 1 && shape[i].s < s) i++;
+            ShapePoint a = shape[i - 1], b = shape[i];
+            float t = Mathx.Clamp01((s - a.s) / Math.Max(0.1f, b.s - a.s));
+            heading = (float)Math.Atan2(b.x - a.x, b.z - a.z);
+            return new Pt(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t);
+        }
+
         static T Find<T>(T[] all, Predicate<T> match, string id)
         {
             foreach (T item in all) if (match(item)) return item;
             throw new KeyNotFoundException("route_map.json has no '" + id + "'");
-        }
-    }
-
-    /// <summary>Road network distances and progress along the player's route.</summary>
-    public sealed class RouteGraph
-    {
-        readonly RouteMap map;
-        readonly Dictionary<string, List<KeyValuePair<string, float>>> links = new Dictionary<string, List<KeyValuePair<string, float>>>();
-        public Polyline Route { get; }
-
-        public RouteGraph(RouteMap map)
-        {
-            this.map = map;
-            foreach (MapNode n in map.nodes) links.Add(n.id, new List<KeyValuePair<string, float>>());
-            foreach (MapEdge e in map.edges)
-                links[e.from].Add(new KeyValuePair<string, float>(e.to, (map.Node(e.to).Point - map.Node(e.from).Point).Length));
-            Route = new Polyline(Array.ConvertAll(map.routeOrder, id => map.Node(id).Point));
-        }
-
-        public float Progress(float x, float z)
-        {
-            float side;
-            return Route.Project(new Pt(x, z), out side);
-        }
-
-        /// <summary>0 at the start, 1 at the end of the segment.</summary>
-        public float NodeProgress(string id)
-        {
-            MapNode n = map.Node(id);
-            return Progress(n.x, n.z) / Route.Length;
-        }
-
-        /// <summary>Metres along one-way roads to a node, or -1 when it can no longer be reached.</summary>
-        public float DistanceTo(string target, float x, float z)
-        {
-            StopZone zone = Array.Find(map.stops, s => s.id == target);
-            if (zone != null && zone.Contains(x, z)) return 0f;
-            // Snap to the nearest road piece, then follow the network from its far end.
-            var here = new Pt(x, z);
-            float nearest = float.MaxValue, best = -1f;
-            foreach (MapEdge e in map.edges)
-            {
-                Pt a = map.Node(e.from).Point, d = map.Node(e.to).Point - a;
-                float length = d.Length, t = Mathx.Clamp((here - a).Dot(d) / length, 0f, length);
-                float off = (here - a - d * (t / length)).Length;
-                if (off >= nearest - 0.01f) continue;
-                nearest = off;
-                float rest = Shortest(e.to, target);
-                best = rest < 0f ? -1f : length - t + rest;
-            }
-            return best;
-        }
-
-        float Shortest(string from, string to)
-        {
-            var cost = new Dictionary<string, float> { { from, 0f } };
-            var open = new List<string> { from };
-            while (open.Count > 0)
-            {
-                open.Sort((a, b) => cost[a].CompareTo(cost[b]));
-                string id = open[0];
-                open.RemoveAt(0);
-                if (id == to) return cost[id];
-                foreach (KeyValuePair<string, float> link in links[id])
-                {
-                    float c = cost[id] + link.Value, old;
-                    if (cost.TryGetValue(link.Key, out old) && old <= c) continue;
-                    cost[link.Key] = c;
-                    if (!open.Contains(link.Key)) open.Add(link.Key);
-                }
-            }
-            return -1f;
         }
     }
 }

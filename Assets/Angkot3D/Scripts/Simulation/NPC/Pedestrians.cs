@@ -8,96 +8,202 @@ namespace Angkot3D
         public string Id = "";
         public float X, Z, Heading, Speed;
         public bool Walking;
+        /// <summary>On the road, or about to step on it, with a hand held out towards the traffic.</summary>
+        public bool Hand;
         public int Look;
+        public Crossing At;
+        /// <summary>Seconds this person still waits at the kerb, at least.</summary>
+        public float Wait;
+        public bool Started;
+        /// <summary>-1 walks to the left side of the road, 1 to the right.</summary>
+        internal float Side { get { return Math.Sin(Heading) < 0.0 ? -1f : 1f; } }
     }
 
     /// <summary>
-    /// People on the zebra crossing. They start while Kapten Muslihat is red. Now and then somebody is
-    /// still on the road when the light turns green, so green is never a promise that the way is clear.
+    /// People who cross the road along the whole route. At a traffic light they start while it is red for the cars.
+    /// At a zebra crossing, a market or a school they wait at the kerb for a gap that is long enough to stop in,
+    /// hold out a hand and walk; the cars let them pass. Green is never a promise that the way is clear.
     /// </summary>
     public sealed class Pedestrians
     {
         public const float Radius = 0.28f;
-        readonly MapSignal crossing;
+        const float Ahead = 230f, Behind = 60f, EasyBrake = 2.2f, Hidden = 120f;
+        /// <summary>A car whose nose is this far over the crossing drives on, and the person waits until it is gone.</summary>
+        const float Passed = 0.3f;
+        readonly RouteMap map;
         readonly float kerb;
         readonly Rng rng;
         readonly List<Pedestrian> people = new List<Pedestrian>();
-        readonly List<float> starts = new List<float>();
+        readonly Dictionary<Crossing, float> next = new Dictionary<Crossing, float>();
         int nextId = 1;
-        bool planned;
         public bool Spawning = true;
 
         public IReadOnlyList<Pedestrian> People { get { return people; } }
 
         public Pedestrians(RouteMap map, Rng rng)
         {
-            crossing = map.Signal("main");
+            this.map = map;
             kerb = map.roadHalfWidth + 0.7f;
             this.rng = rng;
         }
 
-        public Pedestrian Add(bool fromWest)
+        /// <summary>Somebody at the kerb of a crossing.</summary>
+        public Pedestrian Add(Crossing at, bool fromLeft)
         {
             var p = new Pedestrian
             {
-                Id = "W" + nextId++, X = fromWest ? -kerb : kerb, Z = crossing.crossingZ + rng.Range(-0.8f, 0.8f),
-                Heading = (fromWest ? 0.5f : -0.5f) * (float)Math.PI, Speed = rng.Range(1.15f, 1.5f), Walking = true, Look = rng.Below(6)
+                Id = "W" + nextId++, X = fromLeft ? -kerb : kerb, Z = at.z + rng.Range(-0.7f, 0.7f) * Math.Max(1f, at.half - 0.6f), At = at,
+                Heading = (fromLeft ? 0.5f : -0.5f) * (float)Math.PI, Speed = rng.Range(1.15f, 1.5f), Look = rng.Below(8), Wait = rng.Range(0.6f, 2.5f)
             };
             people.Add(p);
             return p;
         }
 
-        public void Clear() { people.Clear(); }
-        public bool OnRoad { get { foreach (Pedestrian p in people) if (Math.Abs(p.X) < kerb - 0.4f) return true; return false; } }
-
-        public void Step(float dt, SignalController signal, VehicleModel player)
+        public void Clear()
         {
-            float red = signal.MainRedFor;
-            if (red < 0f) planned = false;
-            else if (!planned && Spawning)
-            {
-                planned = true;
-                starts.Clear();
-                for (int i = 1 + rng.Below(4); i > 0; i--) starts.Add(rng.Range(1.5f, 6f));
-                if (rng.Chance(0.3f)) starts.Add(rng.Range(12f, 14f));
-            }
-            for (int i = starts.Count - 1; i >= 0; i--)
-                if (red >= starts[i])
-                {
-                    Add(rng.Chance(0.5f));
-                    starts.RemoveAt(i);
-                }
-            if (red < 0f) starts.Clear();
+            people.Clear();
+            next.Clear();
+        }
 
+        bool OnRoad(Pedestrian p) { return Math.Abs(p.X) < kerb - 0.4f; }
+
+        /// <summary>Metres from z to the nearest crossing ahead with somebody on the road, 999 when all are free.</summary>
+        public float OccupiedAhead(float z)
+        {
+            float best = 999f;
+            foreach (Pedestrian p in people) if (OnRoad(p) && p.Z > z) best = Math.Min(best, p.Z - z);
+            return best;
+        }
+
+        public void Step(float dt, SignalController lights, VehicleModel player, IReadOnlyList<TrafficCar> cars)
+        {
+            if (Spawning) Spawn(dt, player);
             for (int i = people.Count - 1; i >= 0; i--)
             {
                 Pedestrian p = people[i];
-                float side = Math.Sign(Math.Sin(p.Heading));
-                p.Walking = !Waits(p, side, player);
-                if (p.Walking) p.X += side * p.Speed * dt;
-                if (p.X * side > kerb + 1.2f) people.RemoveAt(i);
+                if (p.Z < player.Z - Behind || p.Z > player.Z + Ahead + 20f)
+                {
+                    people.RemoveAt(i);
+                    continue;
+                }
+                if (!p.Started)
+                {
+                    p.Wait -= dt;
+                    p.Walking = false;
+                    p.Hand = p.At.signal.Length == 0 && p.Wait < 0.4f;
+                    if (p.Wait > 0f || !MayStart(p, lights, player, cars)) continue;
+                    p.Started = true;
+                }
+                p.Walking = !Waits(p, player) && !Blocked(p, cars);
+                p.Hand = p.At.signal.Length == 0 && OnRoad(p);
+                if (p.Walking) p.X += p.Side * p.Speed * dt;
+                if (p.X * p.Side <= kerb + 0.4f) continue;
+                // walks on along the pavement and is gone when out of the way of everybody
+                p.X = p.Side * (kerb + 0.4f);
+                people.RemoveAt(i);
+                Left.Add(p);
+            }
+            for (int i = Left.Count - 1; i >= 0; i--)
+            {
+                Pedestrian p = Left[i];
+                p.Hand = false;
+                p.Walking = true;
+                p.Heading = p.Look % 2 == 0 ? 0f : (float)Math.PI;
+                p.Z += (p.Look % 2 == 0 ? 1f : -1f) * p.Speed * dt;
+                if (p.Z < player.Z - 30f || p.Z > player.Z + Ahead || Math.Abs(p.Z - p.At.z) > Hidden) Left.RemoveAt(i);
             }
         }
 
+        /// <summary>People who have crossed and walk away along the pavement. Nobody can touch them.</summary>
+        public readonly List<Pedestrian> Left = new List<Pedestrian>();
+
+        void Spawn(float dt, VehicleModel player)
+        {
+            foreach (Crossing c in map.crossings)
+            {
+                float ahead = c.z - player.Z;
+                if (ahead < -20f || ahead > Ahead) continue;
+                float wait;
+                // the first group already stands there when the crossing comes into view
+                if (!next.TryGetValue(c, out wait)) wait = 0f;
+                wait -= dt * c.rate;
+                if (wait <= 0f && ahead > 25f)
+                {
+                    bool fromLeft = rng.Chance(0.5f);
+                    for (int i = 1 + rng.Below(3); i > 0; i--) Add(c, rng.Chance(0.8f) ? fromLeft : !fromLeft);
+                    wait = rng.Range(7f, 15f);
+                }
+                next[c] = Math.Max(0f, wait);
+            }
+        }
+
+        /// <summary>With a light: while it is red for the cars. Without: when every driver can still stop without trouble.</summary>
+        bool MayStart(Pedestrian p, SignalController lights, VehicleModel player, IReadOnlyList<TrafficCar> cars)
+        {
+            if (p.At.signal.Length > 0)
+            {
+                float red = lights.RedFor(map.Signal(p.At.signal));
+                return red > 1.2f && red < 7f;
+            }
+            if (!CanStop(p.Z - player.Z - VehicleModel.Length / 2f, player.Speed * (float)Math.Cos(player.Heading), EasyBrake) || Near(p.Z, player.Z, VehicleModel.Length)) return false;
+            // whoever has waited long accepts a smaller gap, but never one that needs an emergency stop
+            float brake = Math.Min(3.6f, EasyBrake - Math.Min(0f, p.Wait) * 0.12f);
+            foreach (TrafficCar c in cars)
+            {
+                if (Math.Abs(c.X) > kerb || Math.Abs(c.Z - p.Z) > 45f) continue;
+                if (Near(p.Z, c.Z, c.Length) || !CanStop((p.Z - c.Z) * c.Path.way - c.Length / 2f, c.Speed, brake)) return false;
+            }
+            return true;
+        }
+
+        static bool Near(float z, float carZ, float length) { return Math.Abs(z - carZ) < length / 2f + 0.9f; }
+        static bool CanStop(float gap, float speed, float brake) { return gap < 0f || speed < 0.2f || gap > 3f + speed * 1.1f + speed * speed / (2f * brake); }
+
+        /// <summary>A vehicle is on the crossing in front of the next step: nobody walks into its side.</summary>
+        static bool Blocked(Pedestrian p, IReadOnlyList<TrafficCar> cars)
+        {
+            foreach (TrafficCar c in cars)
+            {
+                float ahead = (c.X - p.X) * p.Side;
+                if (ahead < 0f || ahead > c.Width / 2f + 0.8f) continue;
+                float past = (c.Z - p.Z) * c.Path.way + c.Length / 2f;
+                if (past > Passed && past < c.Length + 0.3f) return true;
+            }
+            return false;
+        }
+
         /// <summary>Stops short of a car that is moving across the next step.</summary>
-        static bool Waits(Pedestrian p, float side, VehicleModel player)
+        static bool Waits(Pedestrian p, VehicleModel player)
         {
             if (Math.Abs(player.Speed) < 0.6f) return false;
             float time = (p.Z - player.Z) / Math.Max(0.6f, player.Speed);
             if (time < -0.6f || time > 1.6f) return false;
-            float ahead = (player.X - p.X) * side;
+            float ahead = (player.X - p.X) * p.Side;
             return ahead > 0f && ahead < 2.6f;
         }
 
-        /// <summary>Free metres until somebody on the crossing is in the way of this car.</summary>
+        /// <summary>Free metres until somebody on the road is in the way of this car, or about to be.</summary>
         public float DistanceAhead(TrafficCar car)
         {
             float best = 999f;
             foreach (Pedestrian p in people)
             {
-                if (Math.Abs(p.X) > kerb - 0.5f) continue;
-                float side, s = car.Line.Project(new Pt(p.X, p.Z), out side) - car.S - car.Length / 2f;
-                if (s > -0.5f && s < 30f && Math.Abs(side - car.Lateral) < car.Width / 2f + 1.1f) best = Math.Min(best, Math.Max(0.05f, s));
+                if (Math.Abs(p.Z - car.Z) > 45f) continue;
+                // a friendly driver stops for a hand held out at a zebra crossing, when there is room to do so
+                bool asks = !p.Started && p.Hand && p.At.half < 2f && car.Polite;
+                if (Math.Abs(p.X) > kerb - 0.5f && !asks) continue;
+                float side, s = car.Line.ProjectNear(new Pt(p.X, p.Z), car.S, 50f, out side) - car.S - car.Length / 2f;
+                if (s < -Passed || s > 34f) continue;
+                if (asks)
+                {
+                    if (s > 1.5f && s > 2f + car.Speed * car.Speed / 3.6f) best = Math.Min(best, s - 1f);
+                    continue;
+                }
+                // which way the person walks, seen from this car: right is positive
+                float walks = p.Side * car.Path.way, off = side - car.Lateral, room = car.Width / 2f + 1.1f;
+                // still on the way to this lane: the driver lets the person pass before reaching the crossing
+                bool coming = off * walks < 0f && Math.Abs(off) < room + 2.4f;
+                if (Math.Abs(off) < room || coming) best = Math.Min(best, Math.Max(0.05f, s - 1f));
             }
             return best;
         }

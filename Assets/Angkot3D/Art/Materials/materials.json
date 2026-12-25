@@ -494,6 +494,79 @@
    "night": 0.75
   },
   {
+   "name": "Signs route",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smoothness": 0.45,
+   "metallic": 0.0,
+   "albedo": "SignsRoute.png",
+   "emission": 0.1,
+   "night": 0.75
+  },
+  {
+   "name": "River",
+   "color": [
+    0.085,
+    0.075,
+    0.04
+   ],
+   "smoothness": 0.9,
+   "metallic": 0.0
+  },
+  {
+   "name": "Obelisk",
+   "color": [
+    0.045,
+    0.048,
+    0.05
+   ],
+   "smoothness": 0.7,
+   "metallic": 0.0
+  },
+  {
+   "name": "Lawang red",
+   "color": [
+    0.4,
+    0.03,
+    0.02
+   ],
+   "smoothness": 0.55,
+   "metallic": 0.0
+  },
+  {
+   "name": "Gold",
+   "color": [
+    0.62,
+    0.4,
+    0.08
+   ],
+   "smoothness": 0.72,
+   "metallic": 0.6
+  },
+  {
+   "name": "Fence yellow",
+   "color": [
+    0.7,
+    0.46,
+    0.03
+   ],
+   "smoothness": 0.45,
+   "metallic": 0.0
+  },
+  {
+   "name": "Glass blue",
+   "color": [
+    0.05,
+    0.13,
+    0.17
+   ],
+   "smoothness": 0.97,
+   "metallic": 0.35
+  },
+  {
    "name": "Letters",
    "color": [
     1,

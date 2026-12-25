@@ -6,6 +6,10 @@ namespace Angkot3D.Tests
     /// <summary>Loads the shipped data files, in the Unity test runner and with plain dotnet.</summary>
     static class Fixture
     {
+        /// <summary>A quiet place on Jalan Pajajaran: two lanes each way, no stop, crossing or side street near.</summary>
+        public const float Quiet = 230f;
+        /// <summary>Two-way street with a broken middle line.</summary>
+        public const float Broken = 6230f;
         public static readonly DateTime Weekday = new DateTime(2026, 12, 22), Saturday = new DateTime(2026, 12, 26), Christmas = new DateTime(2026, 12, 25);
 
         public static GameRules Rules() { return Read<GameRules>("game_rules.json"); }
@@ -36,7 +40,7 @@ namespace Angkot3D.Tests
         public static void PutAt(Shift s, string stop)
         {
             StopZone z = s.Map.Stop(stop);
-            s.Car.Place(z.x, z.z, stop == "END" ? (float)Math.PI / 2f : 0f);
+            s.Car.Place(z.x, z.z, 0f);
         }
 
         public static T Copy<T>(T value) { return FromJson<T>(ToJson(value)); }

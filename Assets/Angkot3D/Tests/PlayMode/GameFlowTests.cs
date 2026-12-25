@@ -17,6 +17,8 @@ namespace Angkot3D.Tests
     public sealed class GameFlowTests
     {
         const uint Seed = 7;
+        /// <summary>A stretch of Jalan Pajajaran without stop, crossing or side street.</summary>
+        const float Clear = 230f;
         ShiftController game;
         string folder;
 
@@ -40,7 +42,7 @@ namespace Angkot3D.Tests
 
         IEnumerator Load()
         {
-            yield return SceneManager.LoadSceneAsync("KaptenMuslihat", LoadSceneMode.Single);
+            yield return SceneManager.LoadSceneAsync("Trayek03", LoadSceneMode.Single);
             yield return null;
             game = Object.FindFirstObjectByType<ShiftController>();
             Assert.IsNotNull(game);
@@ -102,7 +104,7 @@ namespace Angkot3D.Tests
             Object.Destroy(image);
         }
 
-        [UnityTest, Timeout(600000)]
+        [UnityTest, Timeout(1500000)]
         public IEnumerator T17_WholeTripWithRealPhysics()
         {
             yield return Load();
@@ -110,14 +112,14 @@ namespace Angkot3D.Tests
             var bot = new BotDriver(s) { WantsFuel = true };
             Play(s, x => bot.Decide());
             Fast();
-            yield return Until(() => s.Phase == ShiftPhase.RitDone || s.Phase == ShiftPhase.Towed || s.Phase == ShiftPhase.Incident || s.Car.Z > 30f, 200f, "the first metres");
+            yield return Until(() => s.Phase == ShiftPhase.RitDone || s.Phase == ShiftPhase.Towed || s.Phase == ShiftPhase.Incident || s.Car.Z > 330f, 600f, "the first metres");
             Time.timeScale = 1f;
             yield return Shoot("driving-pov");
             game.cameraRig.Use(CameraView.Rear);
             yield return new WaitForSeconds(0.6f);
             yield return Shoot("driving-rear");
             Fast();
-            yield return Until(() => s.Phase == ShiftPhase.RitDone || s.Phase == ShiftPhase.Towed || s.Phase == ShiftPhase.Incident, 420f, "the end of the trip");
+            yield return Until(() => s.Phase == ShiftPhase.RitDone || s.Phase == ShiftPhase.Towed || s.Phase == ShiftPhase.Incident, 5400f, "the end of the trip");
             Assert.AreEqual(ShiftPhase.RitDone, s.Phase);
             Assert.AreEqual(s.PassengersServed * s.Rules.fareRp, s.Ledger.Revenue);
             Assert.AreEqual(30000, s.Ledger.Total(EntryType.Fuel));
@@ -129,7 +131,9 @@ namespace Angkot3D.Tests
         {
             PlayerPrefs.DeleteKey("angkot.rearCamera");
             yield return Load();
-            Play(Quiet(), s => new DriverInput(0f, 0.6f, 0f));
+            Shift quiet = Quiet();
+            float start = quiet.Car.Z;
+            Play(quiet, s => new DriverInput(0f, 0.6f, 0f));
             yield return new WaitForSeconds(1.5f);
             Transform car = game.player.transform, eye = game.cameraRig.transform;
             Assert.Less(Vector3.Distance(eye.position, game.angkot.Eye), 0.05f);
@@ -138,7 +142,7 @@ namespace Angkot3D.Tests
             yield return new WaitForSeconds(1f);
             float behind = Vector3.Dot(eye.position - car.position, car.forward);
             Assert.That(behind, Is.InRange(-9f, -5f));
-            Assert.Greater(game.Shift.Car.Z, 1f, "the angkot must have moved");
+            Assert.Greater(game.Shift.Car.Z, start + 1f, "the angkot must have moved");
             Assert.AreEqual(game.Shift.Car.Z, game.player.GetComponent<Rigidbody>().position.z, 0.3f, "rules and physics must agree");
         }
 
@@ -147,9 +151,9 @@ namespace Angkot3D.Tests
         {
             yield return Load();
             Shift s = Quiet();
-            s.Car.Place(-4f, 0f, 0f);
+            s.Car.Place(-4.15f, Clear, 0f);
             Play(s, x => new DriverInput(0f, 0.8f, 0f));
-            s.Traffic.Add("north_left", CarKind.Sedan, s.Traffic.Along("north_left", -4f, 20f), 0f).HeldFor = 60f;
+            s.Traffic.Add("north_left", CarKind.Sedan, s.Traffic.Along("north_left", -4.15f, Clear + 20f), 0f).HeldFor = 60f;
             yield return Until(() => s.Damage.Collisions > 0, 15f, "the contact");
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(1, s.Damage.Collisions);
@@ -169,10 +173,10 @@ namespace Angkot3D.Tests
             s.Passengers.Restore(new Passenger[0], 1);
             s.Passengers.StartOnBoard(9);
             foreach (Passenger p in s.Passengers.All) p.destinationStopId = "END";
-            StopZone a = s.Map.Stop("A");
+            StopZone a = s.Map.Stop("TUGU_KUJANG");
             s.Car.Place(a.x, a.z, 0f);
-            s.Passengers.AddWaiting("A", "B");
-            s.Passengers.AddWaiting("A", "B");
+            s.Passengers.AddWaiting("TUGU_KUJANG", "BALAI_KOTA");
+            s.Passengers.AddWaiting("TUGU_KUJANG", "BALAI_KOTA");
             Play(s, x => new DriverInput(0f, 0f, 1f));
             yield return new WaitForSeconds(0.3f);
             Assert.IsTrue(s.ToggleDoor());
@@ -183,7 +187,7 @@ namespace Angkot3D.Tests
             Bounds car = game.player.GetComponent<BoxCollider>().bounds;
             car.Expand(new Vector3(0.4f, 1f, 0.4f));
             Assert.AreEqual(10, game.people.GetComponentsInChildren<PersonView>().Count(p => car.Contains(p.transform.position + Vector3.up * 0.2f)));
-            Assert.AreEqual(1, s.Passengers.WaitingAt("A"));
+            Assert.AreEqual(1, s.Passengers.WaitingAt("TUGU_KUJANG"));
         }
 
         [UnityTest]

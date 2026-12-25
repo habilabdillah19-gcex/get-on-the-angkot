@@ -29,13 +29,17 @@ namespace Angkot3D
     {
         public const float WalkSpeed = 1.35f, ClimbTime = 1.3f;
         const int QueueLimit = 6;
-        const float HailDistance = 38f, GoneDistance = 6f;
+        const float HailDistance = 38f, GoneDistance = 6f, Active = 320f, Passed = 170f;
+        /// <summary>Most people ride a few stops, some to the terminal.</summary>
+        const int LongestRide = 6;
 
         readonly GameRules rules;
         readonly RouteMap map;
         readonly Rng rng;
         readonly List<Passenger> all = new List<Passenger>();
-        readonly string[] order = { "A", "B", "END" };
+        /// <summary>Ids of the stops where people get on and off, in driving order. The last is the terminal.</summary>
+        readonly string[] order;
+        readonly HashSet<string> seen = new HashSet<string>();
         int nextId = 1;
         bool fullAnnounced;
         /// <summary>Tests switch this off so only people they place exist.</summary>
@@ -51,6 +55,7 @@ namespace Angkot3D
             this.rules = rules;
             this.map = map;
             this.rng = rng;
+            order = Array.ConvertAll(Array.FindAll(map.stops, s => s.Boarding), s => s.id);
         }
 
         public IReadOnlyList<Passenger> All { get { return all; } }
@@ -86,6 +91,8 @@ namespace Angkot3D
             all.Clear();
             all.AddRange(saved);
             nextId = next;
+            seen.Clear();
+            foreach (Passenger p in all) if (p.AtStop) seen.Add(p.originStopId);
         }
 
         /// <summary>People who got on before this segment.</summary>
@@ -93,7 +100,7 @@ namespace Angkot3D
         {
             for (int i = 0; i < Math.Min(count, rules.capacity); i++)
             {
-                Passenger p = Create("BUBULAK", order[i % order.Length]);
+                Passenger p = Create("START", i % 4 == 3 ? order[order.Length - 1] : order[Math.Min(i, order.Length - 1)]);
                 p.state = PassengerState.Seated;
                 p.seatIndex = i;
                 p.patience = rng.Range(80f, 100f);
@@ -122,7 +129,8 @@ namespace Angkot3D
         string RandomDestination(string from)
         {
             int i = Array.IndexOf(order, from);
-            return order[i + 1 + rng.Below(order.Length - i - 1)];
+            int left = order.Length - i - 1;
+            return rng.Chance(0.15f) ? order[order.Length - 1] : order[i + 1 + rng.Below(Math.Min(left, LongestRide))];
         }
 
         /// <summary>World position of the pavement side of the sliding door.</summary>
@@ -137,9 +145,16 @@ namespace Angkot3D
         {
             foreach (string stop in order)
             {
-                if (stop == "END" || !Spawning) continue;
-                if (WaitingAt(stop) < QueueLimit && rng.Chance(demand.ArrivalRate(stop == "B") * dt)) AddWaiting(stop, RandomDestination(stop));
+                StopZone at = map.Stop(stop);
+                if (at.Kind == StopKind.End || !Spawning) continue;
+                float ahead = at.z - car.Z;
+                if (ahead < 0f || ahead > Active) continue;
+                bool station = stop == "TAMAN_TOPI";
+                // people already stand at a stop when it comes into view
+                if (seen.Add(stop)) for (int i = rng.Below(4); i > 0; i--) AddWaiting(stop, RandomDestination(stop));
+                if (WaitingAt(stop) < QueueLimit && rng.Chance(demand.ArrivalRate(station) * dt)) AddWaiting(stop, RandomDestination(stop));
             }
+            all.RemoveAll(p => p.AtStop && map.Stop(p.originStopId).z < car.Z - Passed);
             if (open == null) fullAnnounced = false;
 
             for (int i = all.Count - 1; i >= 0; i--)

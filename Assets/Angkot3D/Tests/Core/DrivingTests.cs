@@ -13,7 +13,7 @@ namespace Angkot3D.Tests
         {
             Shift s = Fixture.Empty();
             Fixture.Run(s, 5f, Gas);
-            Assert.That(s.Car.Kmh, Is.InRange(20f, 46f));
+            Assert.That(s.Car.Kmh, Is.InRange(20f, 56f));
             float x = s.Car.X;
             Fixture.Run(s, 0.6f, new DriverInput(1f, 0f, 0f));
             Assert.That(s.Car.X, Is.GreaterThan(x), "steering right moves right");
@@ -58,7 +58,7 @@ namespace Angkot3D.Tests
             Assert.That(lit && dark, Is.True);
             Assert.That(s.Signals.State, Is.EqualTo(TurnSignal.Right), "stays on until the manoeuvre is done");
             for (int i = 0; i < 400 && s.Signals.State != TurnSignal.Off; i++)
-                HeadlessPhysics.Step(s, new DriverInput(Mathx.Clamp((-1.4f - s.Car.X) * 0.5f - s.Car.Heading * 3f, -1f, 1f), 0.5f, 0f));
+                HeadlessPhysics.Step(s, new DriverInput(Mathx.Clamp((-1.55f - s.Car.X) * 0.5f - s.Car.Heading * 3f, -1f, 1f), 0.5f, 0f));
             Assert.That(s.Signals.State, Is.EqualTo(TurnSignal.Off));
             Assert.That(s.Car.X, Is.GreaterThan(-2.7f));
             Assert.That(s.Law.Count(Violation.LaneChangeWithoutSignal), Is.Zero);
@@ -80,13 +80,13 @@ namespace Angkot3D.Tests
         static Shift ChangeLane(bool signal, float behind, float speedBehind, uint seed)
         {
             Shift s = Fixture.Empty(seed);
-            s.Car.Place(-4f, -40f, 0f);
+            s.Car.Place(-4.15f, Fixture.Quiet - 40f, 0f);
             s.Car.Speed = 5f;
-            s.Traffic.Add("north_right", CarKind.Suv, s.Traffic.Along("north_right", -1.4f, -40f - behind), speedBehind);
+            s.Traffic.Add("north_right", CarKind.Suv, s.Traffic.Along("north_right", -1.55f, Fixture.Quiet - 40f - behind), speedBehind);
             if (signal) s.PressSignal(TurnSignal.Right);
             Fixture.Run(s, 1.5f, new DriverInput(0f, 0.3f, 0f));
             for (int i = 0; i < 250; i++)
-                HeadlessPhysics.Step(s, new DriverInput(Mathx.Clamp((-1.4f - s.Car.X) * 0.6f - s.Car.Heading * 3f, -1f, 1f), 0.3f, 0f));
+                HeadlessPhysics.Step(s, new DriverInput(Mathx.Clamp((-1.55f - s.Car.X) * 0.6f - s.Car.Heading * 3f, -1f, 1f), 0.3f, 0f));
             return s;
         }
 
@@ -118,8 +118,9 @@ namespace Angkot3D.Tests
         public void T06_PassingTheStopLineOnRedCountsOnce()
         {
             Shift s = Fixture.Empty();
-            while (s.Lights.Main != Light.Red) s.Lights.Step(0.1f);
-            s.Car.Place(-1.4f, 143f, 0f);
+            MapSignal light = s.Map.Signal("juanda");
+            while (s.Lights.Main(light) != Light.Red) s.Lights.Step(0.1f);
+            s.Car.Place(-1.4f, light.z - 7f, 0f);
             s.Car.Speed = 6f;
             Fixture.Run(s, 1.5f, new DriverInput(0f, 0f, 0f));
             Assert.That(s.Law.Count(Violation.RedLight), Is.EqualTo(1));
@@ -130,24 +131,28 @@ namespace Angkot3D.Tests
         public void T06_PassingOnGreenIsFineAndNpcStopsOnRed()
         {
             Shift s = Fixture.Empty();
-            s.Car.Place(-4f, 0f, 0f);
-            while (s.Lights.Main != Light.Red || s.Lights.MainRedFor > 0.5f) s.Lights.Step(0.1f);
-            TrafficCar npc = s.Traffic.Add("north_right", CarKind.Sedan, s.Traffic.Along("north_right", -1.4f, 110f), 9f);
+            MapSignal light = s.Map.Signal("juanda");
+            while (s.Lights.Main(light) != Light.Red || s.Lights.RedFor(light) > 0.5f) s.Lights.Step(0.1f);
+            TrafficCar npc = s.Traffic.Add("north_right", CarKind.Sedan, s.Traffic.Along("north_right", -1.4f, light.z - 40f), 9f);
             Fixture.Run(s, 14f, Brake);
-            Assert.That(npc.Z + npc.Length / 2f, Is.LessThan(150.3f).And.GreaterThan(140f));
+            Assert.That(npc.Z + npc.Length / 2f, Is.LessThan(light.z + 0.3f).And.GreaterThan(light.z - 10f));
             Fixture.Run(s, 14f, Brake);
-            Assert.That(npc.Z, Is.GreaterThan(152f), "drives on once it is green");
+            Assert.That(npc.Z, Is.GreaterThan(light.z + 2f), "drives on once it is green");
         }
 
         [Test]
         public void T06_CarsWaitForPeopleStillOnTheCrossing()
         {
             Shift s = Fixture.Empty();
-            s.Car.Place(-4f, 0f, 0f);
-            while (s.Lights.Main != Light.Green || s.Lights.Time > 0.5f) s.Lights.Step(0.1f);
-            Pedestrian p = s.People.Add(true);
-            p.X = -3.4f;
-            TrafficCar npc = s.Traffic.Add("north_right", CarKind.Sedan, s.Traffic.Along("north_right", -1.4f, 135f), 6f);
+            MapSignal light = s.Map.Signal("juanda");
+            s.Car.Place(-4.1f, light.z - 100f, 0f);
+            while (s.Lights.Main(light) != Light.Red || s.Lights.RedFor(light) < 1.5f) s.Lights.Step(0.1f);
+            Crossing zebra = Array.Find(s.Map.crossings, c => c.signal == "juanda");
+            Pedestrian p = s.People.Add(zebra, true);
+            Fixture.Run(s, 3.5f, Brake);
+            Assert.That(p.Started, Is.True);
+            while (s.Lights.Main(light) != Light.Green) s.Lights.Step(0.1f);
+            TrafficCar npc = s.Traffic.Add("north_right", CarKind.Sedan, s.Traffic.Along("north_right", -1.4f, light.z - 15f), 6f);
             bool hit = false;
             Pt push;
             for (int i = 0; i < 400; i++)
@@ -217,9 +222,9 @@ namespace Angkot3D.Tests
         public void T08_PlayerHitsAnotherCarAndIsHitFromBehind()
         {
             Shift s = Fixture.Empty();
-            s.Car.Place(-4f, 0f, 0f);
+            s.Car.Place(-4.15f, Fixture.Quiet, 0f);
             s.Car.Speed = 7f;
-            TrafficCar ahead = s.Traffic.Add("north_left", CarKind.Sedan, s.Traffic.Along("north_left", -4f, 10f), 0f);
+            TrafficCar ahead = s.Traffic.Add("north_left", CarKind.Sedan, s.Traffic.Along("north_left", -4.15f, Fixture.Quiet + 10f), 0f);
             ahead.HeldFor = 60f;
             Fixture.Run(s, 3f, new DriverInput(0f, 0.6f, 0f));
             Assert.That(s.Damage.Collisions, Is.EqualTo(1));
@@ -227,8 +232,8 @@ namespace Angkot3D.Tests
             Assert.That(s.Damage.Zone(ImpactZone.Front), Is.GreaterThan(0.2f));
 
             Shift t = Fixture.Empty();
-            t.Car.Place(-4f, 0f, 0f);
-            TrafficCar behind = t.Traffic.Add("north_left", CarKind.Mpv, t.Traffic.Along("north_left", -4f, -7f), 9f);
+            t.Car.Place(-4.15f, Fixture.Quiet, 0f);
+            TrafficCar behind = t.Traffic.Add("north_left", CarKind.Mpv, t.Traffic.Along("north_left", -4.15f, Fixture.Quiet - 7f), 9f);
             Fixture.Run(t, 2f, new DriverInput(0f, 0f, 1f));
             Assert.That(t.Damage.Collisions, Is.EqualTo(1), "too close and too fast to stop");
             Assert.That(t.LastImpact, Is.EqualTo(ImpactZone.Rear));
@@ -239,8 +244,8 @@ namespace Angkot3D.Tests
         public void T08_NearMissDoesNoDamage()
         {
             Shift s = Fixture.Empty();
-            s.Car.Place(-4f, 0f, 0f);
-            s.Traffic.Add("north_right", CarKind.Motor, s.Traffic.Along("north_right", -1.4f, -20f), 9f);
+            s.Car.Place(-4.15f, Fixture.Quiet, 0f);
+            s.Traffic.Add("north_right", CarKind.Motor, s.Traffic.Along("north_right", -1.55f, Fixture.Quiet - 20f), 9f);
             Fixture.Run(s, 5f, new DriverInput(0f, 0f, 1f));
             Assert.That(s.Damage.Condition, Is.EqualTo(100));
         }
@@ -249,25 +254,25 @@ namespace Angkot3D.Tests
         public void MotorcyclesFilterPastAQueueWithoutTouchingAnyone()
         {
             Shift s = Fixture.Empty();
-            s.Car.Place(-4.25f, 0f, 0f);
+            s.Car.Place(-4.25f, Fixture.Quiet, 0f);
             for (int i = 1; i < 8; i++) // the player stands in place 0
             {
-                TrafficCar car = s.Traffic.Add(i < 4 ? "north_left" : "north_right", CarKind.Sedan, s.Traffic.Along(i < 4 ? "north_left" : "north_right", -2.7f, i % 4 * 7f), 0f);
+                TrafficCar car = s.Traffic.Add(i < 4 ? "north_left" : "north_right", CarKind.Sedan, s.Traffic.Along(i < 4 ? "north_left" : "north_right", -2.7f, Fixture.Quiet + i % 4 * 7f), 0f);
                 car.HeldFor = 60f;
                 car.Lateral = car.LateralTarget = car.Keep = i < 4 ? -0.16f : 0.16f;
                 car.Locate();
             }
-            TrafficCar motor = s.Traffic.Add("north_left", CarKind.Motor, s.Traffic.Along("north_left", -4f, -35f), 8f);
+            TrafficCar motor = s.Traffic.Add("north_left", CarKind.Motor, s.Traffic.Along("north_left", -4.15f, Fixture.Quiet - 35f), 8f);
             bool between = false;
             for (int i = 0; i < 900; i++)
             {
                 Fixture.Run(s, Shift.FixedStep, new DriverInput(0f, 0f, 1f));
-                between |= motor.Filtering && motor.X > -3.2f && motor.X < -2.2f;
+                between |= motor.Filtering && motor.X > -3.35f && motor.X < -2.35f;
                 Pt push;
                 foreach (TrafficCar c in s.Traffic.Cars) Assert.That(c == motor || !c.Box.Overlaps(motor.Box, out push), Is.True, "touches " + c.Id + " at z " + motor.Z);
             }
             Assert.That(between, Is.True);
-            Assert.That(motor.Z, Is.GreaterThan(23f), "past the queue");
+            Assert.That(motor.Z, Is.GreaterThan(Fixture.Quiet + 23f), "past the queue");
             Assert.That(s.Damage.Condition, Is.EqualTo(100));
         }
 
@@ -347,6 +352,27 @@ namespace Angkot3D.Tests
             Fixture.PutAt(s, "BENGKEL");
             Assert.That(s.RepairAtWorkshop(), Is.True);
             Assert.That(s.Ledger.Total(EntryType.Repair), Is.EqualTo(12000));
+        }
+
+        [Test]
+        public void T07_MirrorCheckTurnsTheDriverAllTheWayRound()
+        {
+            Shift s = Fixture.Shift();
+            Assert.That(LookBack.Share(s.MirrorAgo), Is.Zero);
+            s.PressSignal(TurnSignal.Left);
+            s.CheckMirrors();
+            float most = 0f, looking = 0f;
+            for (float t = 0f; t < LookBack.Total + 0.1f; t += Shift.FixedStep)
+            {
+                HeadlessPhysics.Step(s, new DriverInput(0f, 0f, 0f));
+                float yaw = LookBack.Yaw(s.MirrorAgo, s.MirrorSide);
+                Assert.That(yaw, Is.LessThanOrEqualTo(0f), "over the left shoulder with the left indicator on");
+                most = Math.Max(most, -yaw);
+                if (-yaw > 150f) looking += Shift.FixedStep;
+            }
+            Assert.That(most, Is.EqualTo(LookBack.Angle).Within(0.5f));
+            Assert.That(looking, Is.GreaterThan(1.1f), "long enough to see what comes from behind");
+            Assert.That(LookBack.Share(s.MirrorAgo), Is.Zero, "eyes on the road again");
         }
     }
 }

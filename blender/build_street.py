@@ -1,13 +1,13 @@
-"""Jalan Kapten Muslihat from the station to Jalan Juanda: ground, shops, Stasiun Bogor, footbridge, railway,
-Alun-alun Kota Bogor, SPBU Veteran, stops, signs and street furniture.
+"""Parts of the street: shops, Stasiun Bogor, footbridge, railway, Alun-alun Kota Bogor, a filling station, stops,
+signs, lamps, traffic lights and carts. build_route.py puts them along the route.
 
-Everything is placed from route_map.json, so the picture, the colliders and the minimap agree.
-Repeated things (trees, lamps, signals, carts) go to props.json; the Unity builder and the previews read it."""
+The places along Jalan Kapten Muslihat are drawn in a frame of their own, kept in kapten_muslihat_scene.json:
+x to the left and z against the route. build_route.py turns them round."""
 import sys, os, random
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 
-MAP = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+MAP = json.loads((HERE / 'kapten_muslihat_scene.json').read_text())
 STOP = {s['id']: s for s in MAP['stops']}
 KERB, H1 = .16, 3.3
 ROADS = {r['id']: r for r in MAP['roads']}
@@ -1030,56 +1030,3 @@ def cart():
     m.object('Cart_Mesh', r)
     export('FoodCart', [r])
     return r
-
-
-def place_props():
-    # lamps on alternating sides, arms over the road; the far west end is only seen in the mirror
-    for i, y in enumerate(range(-416, 150, 28)):
-        for side, yy in ((-1, y), (1, min(y + 14, 148))):
-            if open_side(side, yy, 1) and not JPO - 12 < yy < JPO + 2:
-                prop('StreetLamp', side * 5.85, yy, 180 if side < 0 else 0)
-    for x in (-70, -42, 24, 48, 72, 98):
-        prop('StreetLamp', x, 166.35, -90)
-    prop('TrafficSignal', -5.8, 150.0, 0, signal='main')
-    prop('TrafficSignal', 5.9, 153.2, 0, signal='main')
-    prop('TrafficSignal', -8.9, 166.5, 90, signal='cross')
-    prop('TrafficSignal', -9.2, 155.4, 90, signal='cross')
-    rnd = random.Random(2)
-    # small trees on the right pavement; the left one stays free, branches there would hang into the rear camera
-    for y in range(-250, 140, 26):
-        if open_side(1, y, 4) and not JPO - 14 < y < JPO + 6 and not 50 < y < 100:    # the cathedral stays in sight
-            prop('Tree', 7.7, y, rnd.uniform(0, 360), rnd.uniform(.40, .50))
-    for y in (-246, -236, -219, -208):
-        prop('Tree', -14 + rnd.uniform(-2, 2), y, rnd.uniform(0, 360), rnd.uniform(.5, .62))
-    for x in range(-132, 136, 11):                       # the palace garden behind its hedge
-        prop('Tree', x + rnd.uniform(-3, 3), 181 + rnd.uniform(0, 9), rnd.uniform(0, 360), rnd.uniform(1.2, 1.7))
-    for x, y in ((-7.2, -58), (-7.2, 20), (7.0, -20), (7.2, 58), (-7.2, -170), (7.1, -146), (7.1, -215)):
-        prop('FoodCart', x, y, 0 if x > 0 else 180)
-
-
-if __name__ == '__main__':
-    from landmarks import landmarks
-    clear()
-    ground()
-    shops()
-    station()
-    spbu()
-    side_streets()
-    furniture()
-    park()
-    footbridge()
-    yards, floods = landmarks()
-    roots = list(bpy.context.scene.objects)
-    for o in roots:
-        if o.name.startswith(('Shops', 'Station', 'Fuel', 'Furn', 'Park', 'Cables', 'Foot', 'Side', 'Palace', 'Lots')):
-            soft(o, 30)
-    export('Street', roots)
-    bpy.ops.wm.save_as_mainfile(filepath='/tmp/street.blend')
-    clear()
-    lamp(), signal(), cart()
-    place_props()
-    for x, y, yaw, k in yards:                           # the old trees in the yards
-        prop('Tree', x, y, yaw, k)
-    out = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json'
-    out.write_text(json.dumps(dict(props=props, floods=floods), indent=1))
-    print(len(props), 'props')

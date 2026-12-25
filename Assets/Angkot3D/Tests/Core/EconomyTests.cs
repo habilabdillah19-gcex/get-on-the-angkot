@@ -14,10 +14,10 @@ namespace Angkot3D.Tests
             tank.Burn(7f, 0f, 1f);
             Assert.That(tank.Liters, Is.EqualTo(0.7f).Within(0.001f));
             tank.Burn(0f, 10f, 1f);
-            Assert.That(tank.Liters, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(tank.Liters, Is.EqualTo(0.58f).Within(0.001f));
             tank.Burn(-5f, -5f, 1f);
             tank.Burn(float.NaN, 0f, 1f);
-            Assert.That(tank.Liters, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(tank.Liters, Is.EqualTo(0.58f).Within(0.001f));
 
             Shift s = Fixture.Empty();
             s.ToggleEngine();
@@ -39,7 +39,7 @@ namespace Angkot3D.Tests
         public void T10_EmptyTankStopsTheEngineAndHelpComesToTheAngkot()
         {
             Shift s = Fixture.Empty();
-            s.Fuel.Burn(11.9f, 0f, 1f);
+            s.Fuel.Burn(15.38f, 0f, 1f);
             Fixture.Run(s, 12f, new DriverInput(0f, 1f, 0f));
             Assert.That(s.Fuel.Empty, Is.True);
             Assert.That(s.EngineOn, Is.False);
@@ -61,7 +61,7 @@ namespace Angkot3D.Tests
             s.ToggleEngine();
             Assert.That(s.Refuel(3), Is.False, "not at a station");
             s.ToggleEngine();
-            Fixture.PutAt(s, "C");
+            Fixture.PutAt(s, "SPBU");
             Assert.That(s.Refuel(3), Is.False, "engine runs");
             s.ToggleEngine();
             Assert.That(s.Refuel(34), Is.False, "tank too small");
@@ -70,7 +70,7 @@ namespace Angkot3D.Tests
             Assert.That(s.Refuel(3), Is.True);
             Assert.That(s.Refuel(3), Is.False, "already filling");
             Fixture.Run(s, 12f);
-            Assert.That(s.Fuel.Liters, Is.EqualTo(4.7f).Within(0.001f));
+            Assert.That(s.Fuel.Liters, Is.EqualTo(5.2f).Within(0.001f));
             Assert.That(s.Ledger.Cash, Is.EqualTo(30000));
             Assert.That(s.Ledger.Entries.Count, Is.EqualTo(1));
             Assert.That(s.Ledger.Entries[0].amountRp, Is.EqualTo(-30000));
@@ -82,9 +82,9 @@ namespace Angkot3D.Tests
             Shift s = Fixture.Empty();
             var options = s.FuelOptions();
             Assert.That(options.Count, Is.EqualTo(3));
-            Assert.That(options.Single(o => o.Reachable).Station.id, Is.EqualTo("VETERAN"));
-            Assert.That(options.Where(o => !o.Station.Modeled).Select(o => o.Station.id), Is.EquivalentTo(new[] { "PAJAJARAN", "SINDANG_BARANG" }));
-            s.Car.Place(-1.4f, 140f, 0f);
+            Assert.That(options.Single(o => o.Reachable).Station.id, Is.EqualTo("SINDANG_BARANG_LOJI"));
+            Assert.That(options.Where(o => !o.Station.Modeled).Select(o => o.Station.id), Is.EquivalentTo(new[] { "VETERAN", "SINDANG_BARANG" }));
+            s.Car.Place(-2.45f, s.Map.Stop("SPBU").z + 40f, 0f);
             Assert.That(s.FuelOptions().Any(o => o.Reachable), Is.False, "one way road, the station lies behind");
         }
 
@@ -103,7 +103,7 @@ namespace Angkot3D.Tests
             damage.Register(new Contact("N2", ImpactZone.Rear, 3f, false));
             Assert.That(ledger.Cash, Is.EqualTo(40000));
             Assert.That(ledger.Revenue, Is.EqualTo(10000));
-            Assert.That(rules.setoranTargetRp - ledger.Revenue, Is.EqualTo(70000));
+            Assert.That(rules.setoranTargetRp - ledger.Revenue, Is.EqualTo(90000));
             Assert.That(damage.Condition, Is.EqualTo(70));
             Assert.That(damage.RepairEstimate, Is.EqualTo(30000));
             Assert.That(ledger.NetProfit, Is.EqualTo(-20000), "the estimate is not in the books");
@@ -130,11 +130,11 @@ namespace Angkot3D.Tests
             Assert.That(s.FinishRit(), Is.True);
             Assert.That(s.EndDay(), Is.True);
             Assert.That(s.EndDay(), Is.False);
-            Assert.That(s.Ledger.Cash, Is.EqualTo(80000));
-            Assert.That(s.Ledger.NetProfit, Is.EqualTo(20000));
+            Assert.That(s.Ledger.Cash, Is.EqualTo(60000));
+            Assert.That(s.Ledger.NetProfit, Is.EqualTo(0));
             Assert.That(s.NextDay(), Is.True);
             Assert.That(s.Clock.Text, Is.EqualTo("17:35"));
-            Assert.That(s.Ledger.OpeningCash, Is.EqualTo(80000));
+            Assert.That(s.Ledger.OpeningCash, Is.EqualTo(60000));
         }
 
         [Test]
@@ -143,7 +143,7 @@ namespace Angkot3D.Tests
             GameRules rules = Fixture.Rules();
             var ledger = new Ledger(5000000);
             var career = new Career();
-            Assert.That(career.DailyRent(rules), Is.EqualTo(80000));
+            Assert.That(career.DailyRent(rules), Is.EqualTo(100000));
             Assert.That(career.Buy(Upgrade.FleetAngkot, rules, ledger, ""), Is.False, "own one first");
             Assert.That(career.Buy(Upgrade.OwnAngkot, rules, ledger, ""), Is.True);
             Assert.That(career.Buy(Upgrade.OwnAngkot, rules, ledger, ""), Is.False);
@@ -161,7 +161,7 @@ namespace Angkot3D.Tests
         public void T15_SaveKeepsMoneyFuelPeopleDamageRulesAndPosition()
         {
             Shift s = Fixture.Shift(5);
-            new BotDriver(s).Drive(70f);
+            new BotDriver(s).Drive(150f);
             s.Touch(new Contact("N99", ImpactZone.Right, 2f, true));
             s.Law.Watch(Violation.RestrictedStop, true);
             Shift t = Reload(s);
@@ -185,7 +185,7 @@ namespace Angkot3D.Tests
         public void T15_ReloadedPassengersDoNotPayTwice()
         {
             Shift s = Fixture.Empty();
-            Fixture.PutAt(s, "A");
+            Fixture.PutAt(s, "KATEDRAL");
             s.ToggleDoor();
             Fixture.Run(s, 6f);
             int paid = s.Ledger.Revenue;

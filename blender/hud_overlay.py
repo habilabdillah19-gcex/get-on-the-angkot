@@ -53,7 +53,19 @@ def control(im, d, name, x, y, w, caption, on=None, turn=0):
     text(d, x - 20, y + w + 1, caption, 8, middle=w + 40)
 
 
-def minimap(im, x, y, w, px, pz, metres=92):
+def bare(im, name, x, y, w, on=None, turn=0):
+    """Steering wheel and pedals: only the picture, as RoundControl draws them."""
+    if on and name != 'Steer':
+        x, y, w = x + w * .04, y + w * .04, w * .92
+    s = w * 1.05
+    i, c = ICONS.index(name), sheet.width // 4
+    a = sheet.crop((i % 4 * c, i // 4 * c, i % 4 * c + c, i // 4 * c + c)).getchannel('A').rotate(turn, Image.BICUBIC).resize((round(s * K),) * 2, Image.LANCZOS)
+    im.paste(rgb('#111315'), (round((x - w * .025) * K), round((y - w * .025) * K)), a.point(lambda v: int(v * .42)))
+    a = a.resize((round(w * K),) * 2, Image.LANCZOS)
+    im.paste(rgb(on or IVORY), (round(x * K), round(y * K)), a if on else a.point(lambda v: int(v * .88)))
+
+
+def minimap(im, x, y, w, px, pz, metres=92, waiting={}):
     n = round(w * K)
     m = Image.new('RGB', (n, n), '#242627')
     d = ImageDraw.Draw(m)
@@ -65,8 +77,9 @@ def minimap(im, x, y, w, px, pz, metres=92):
         for r in MAP[key]: rect(r, c)
     for s in MAP['stops']:
         a, b = q(s['x'], s['z'])
-        c = {'A': CITRUS, 'B': CITRUS, 'END': CITRUS, 'C': AMBER}.get(s['id'], IVORY)
+        c = {'Restricted': RED, 'Fuel': AMBER, 'Workshop': IVORY}.get(s['kind'], CITRUS)
         d.ellipse((a - 10, b - 10, a + 10, b + 10), fill=c)
+        if waiting.get(s['id']): text(d, a / K + 5, b / K - 6, str(waiting[s['id']]), 8, CITRUS, True)
     a = sheet.width // 4
     arrow = sheet.crop((0, a, a, 2 * a)).getchannel('A').rotate(-90).resize((54, 54), Image.LANCZOS)
     m.paste(rgb(IVORY), (n // 2 - 27, n // 2 - 27), arrow)

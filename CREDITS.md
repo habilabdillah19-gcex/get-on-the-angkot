@@ -12,8 +12,10 @@ Angkot, mobil lain, motor, gedung, papan nama toko, rambu, ikon, dan perlengkapa
 
 Game ini belum memakai suara, karena tidak ada rekaman berlisensi yang diberikan. Klakson dan benturan ditandai secara visual, dan benturan juga dengan getar.
 
-Bangunan stasiun, jalan, dan taman hanya terinspirasi kawasan Stasiun Bogor. Semuanya bukan hasil pengukuran.
+Bangunan dan taman dimodelkan bebas menurut kawasan aslinya. Semuanya bukan hasil pengukuran.
 
-## Acuan tata letak
+## Data peta
 
-Letak jalan, rel, JPO, Alun-alun dan gedung di Jalan Kapten Muslihat memakai data OpenStreetMap dan Overture Maps sebagai acuan (© kontributor OpenStreetMap, ODbL). Data mentahnya tidak ikut di repo, dan tidak ada gambar Google Street View yang dipakai.
+Garis jalan, simpang, zebra cross, lampu lalu lintas, jembatan, dan gedung sepanjang trayek berasal dari OpenStreetMap, sebagian lewat Overture Maps, © kontributor OpenStreetMap, [ODbL](https://opendatacommons.org/licenses/odbl/). Data turunannya ada di `tools/map` dan `route_map.json`, dengan lisensi yang sama.
+
+Beberapa tangkapan layar Street View dari pemilik proyek hanya dipakai sebagai acuan bentuk. Tidak ada gambar Google yang dipakai sebagai tekstur atau ikut di repo.

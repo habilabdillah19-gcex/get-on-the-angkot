@@ -27,7 +27,6 @@ namespace Angkot3D
         public const float FixedStep = 0.02f;
         public readonly GameRules Rules;
         public readonly RouteMap Map;
-        public readonly RouteGraph Graph;
         public readonly FuelStationTable Stations;
         public readonly GameClock Clock;
         public readonly Demand Demand;
@@ -47,13 +46,13 @@ namespace Angkot3D
         readonly Rng rng;
         readonly Queue<ShiftEvent> events = new Queue<ShiftEvent>();
         readonly List<float> horns = new List<float>();
-        float time, lastHorn = -99f, mirrorUntil = -1f, wrongFor, phaseTime, refuelLeft, stoppedInZone, blockingFor, unsafeUntil = -1f;
+        float time, lastHorn = -99f, mirrorUntil = -1f, mirrorAt = -99f, wrongFor, phaseTime, refuelLeft, stoppedInZone, blockingFor, unsafeUntil = -1f;
         float lastAsked = -99f;
         int refuelCost, transaction;
         readonly List<TrafficCar> toPass = new List<TrafficCar>();
         bool passing, passedBadly;
         bool lowAnnounced, reserveAnnounced;
-        int lane = 1;
+        int lane;
         float lastZ;
 
         public ShiftPhase Phase { get; private set; }
@@ -81,8 +80,8 @@ namespace Angkot3D
             Damage = new VehicleDamage(rules);
             Ledger = new Ledger(rules.startingCashRp);
             NewTank(rules.startingFuelL);
-            Car.Place(map.start.x, map.start.z, 0f);
-            Passengers.StartOnBoard(9);
+            Car.Place(map.startX, map.startZ, 0f);
+            Passengers.StartOnBoard(7);
         }
 
         Shift(GameRules rules, RouteMap map, FuelStationTable stations, HolidayTable holidays, DateTime now, Rng rng, Weather weather, Career career)
@@ -93,7 +92,6 @@ namespace Angkot3D
             Stations = stations;
             this.rng = rng;
             Career = career;
-            Graph = new RouteGraph(map);
             Clock = new GameClock(now, rules.duskStart, rules.nightFull);
             Demand = new Demand(rules, Clock, holidays, weather);
             Lights = new SignalController(rng.Range(0f, SignalController.Cycle));
@@ -121,7 +119,7 @@ namespace Angkot3D
                 if (p.askedToLeaveEarly && time - lastAsked > 20f)
                 {
                     lastAsked = time;
-                    Say("Penumpang minta turun", Tone.Warn, "Berhenti di halte terdekat");
+                    Say("Penumpang minta turun", Tone.Warn, "Berhenti di halte berikutnya");
                 }
                 Lose(p.askedToLeaveEarly ? 3 : 1);
             };
@@ -139,14 +137,20 @@ namespace Angkot3D
         public bool CanDrive { get { return RoadWorthy && EngineOn && !DoorOpen && !Fuel.Empty; } }
         public bool CanOpenDoor { get { StopZone z = Zone; return Phase == ShiftPhase.Driving && Car.Stopped && z != null && z.Boarding; } }
         public int RemainingSetoran { get { return Math.Max(0, Rules.setoranTargetRp - Ledger.Revenue); } }
-        public float RouteProgress { get { return Graph.Progress(Car.X, Car.Z) / Graph.Route.Length; } }
+        public float RouteProgress { get { return Map.Progress(Car.Z); } }
         public float RangeKm { get { return Fuel.RangeKm(Demand.Congestion); } }
         public bool MirrorChecked { get { return time < mirrorUntil; } }
+        /// <summary>Seconds since the driver turned round, and over which shoulder.</summary>
+        public float MirrorAgo { get { return time - mirrorAt; } }
+        public TurnSignal MirrorSide { get; private set; }
         public bool HornReady { get { return LastHornAgo >= Rules.hornCooldownSec; } }
         public bool AtEnd { get { StopZone z = Zone; return z != null && z.Kind == StopKind.End; } }
 
         /// <summary>Simulated kilometres for metres in the scene.</summary>
         public float Km(float metres) { return metres * Rules.distanceCompression / 1000f; }
+
+        /// <summary>The one station of the route that lies on the side of the angkot.</summary>
+        FuelStation Pumps { get { return Array.Find(Stations.stations, s => s.Modeled); } }
 
         public string StopName(string id) { return Map.Stop(id).label; }
 
@@ -161,7 +165,7 @@ namespace Angkot3D
                     list.Add(new StationOption(s, s.referenceKm, false));
                     continue;
                 }
-                float metres = Graph.DistanceTo(s.stopId, Car.X, Car.Z), km = metres < 0f ? -1f : Km(metres);
+                float metres = Map.DistanceTo(s.stopId, Car.X, Car.Z), km = metres < 0f ? -1f : Km(metres);
                 list.Add(new StationOption(s, km, km >= 0f && km <= Fuel.SafeRangeKm(Demand.Congestion)));
             }
             return list;
@@ -211,7 +215,13 @@ namespace Angkot3D
         public void CheckMirrors()
         {
             mirrorUntil = time + 4f;
-            TurnSignal side = Signals.State == TurnSignal.Left ? TurnSignal.Left : TurnSignal.Right;
+            // a second press while the driver still looks back changes nothing
+            if (MirrorAgo >= LookBack.Total)
+            {
+                mirrorAt = time;
+                MirrorSide = Signals.State == TurnSignal.Left ? TurnSignal.Left : TurnSignal.Right;
+            }
+            TurnSignal side = MirrorSide;
             string name = side == TurnSignal.Left ? "kiri" : "kanan";
             if (SideClear(side)) Say("Sisi " + name + " kosong", Tone.Good, "Tetap beri sein dan periksa lagi");
             else Say("Ada kendaraan di " + name, Tone.Warn, "Tunggu sampai aman");
@@ -272,7 +282,7 @@ namespace Angkot3D
         {
             StopZone zone = Zone;
             if (Phase != ShiftPhase.Driving) return false;
-            if (zone == null || zone.Kind != StopKind.Fuel) return Refuse("Bukan SPBU", "Masuk ke jalur pompa SPBU Veteran");
+            if (zone == null || zone.Kind != StopKind.Fuel) return Refuse("Bukan SPBU", "Masuk ke jalur pompa " + Pumps.name);
             if (!Car.Stopped) return Refuse("Berhenti dulu", "");
             if (EngineOn) return Refuse("Matikan mesin dulu", "Mesin harus mati saat mengisi");
             if (liters <= 0 || liters > Fuel.Room + 0.001f) return Refuse("Tangki tidak muat", "");
@@ -377,8 +387,9 @@ namespace Angkot3D
             People.Clear();
             Patrol.Reset();
             Signals.Off();
-            Car.Place(Map.start.x, Map.start.z, 0f);
-            lane = 1;
+            Car.Place(Map.startX, Map.startZ, 0f);
+            lastZ = Car.Z;
+            lane = 0;
             CloseDoor();
             EngineOn = !Fuel.Empty;
             RoadPressure = 0f;
@@ -414,7 +425,7 @@ namespace Angkot3D
             Passengers.Step(dt, Demand, Car, open, Mood(zone));
             if (DoorClosing && !Passengers.DoorBusy) CloseDoor();
             Traffic.Step(dt, Lights, Car, Signals, People, Demand.Congestion);
-            People.Step(dt, Lights, Car);
+            People.Step(dt, Lights, Car, Traffic.Cars);
             Watch(dt, zone);
             lastZ = Car.Z;
         }
@@ -438,10 +449,10 @@ namespace Angkot3D
                     EngineOn = !Fuel.Empty;
                     break;
                 case ShiftPhase.Refuelling:
-                    float queue = Array.Find(Stations.stations, s => s.Modeled).queueSeconds, total = queue + refuelLeft * Rules.refuelSecondsPerLiter;
+                    float queue = Pumps.queueSeconds, total = queue + refuelLeft * Rules.refuelSecondsPerLiter;
                     PhaseProgress = Mathx.Clamp01(phaseTime / total);
                     if (phaseTime < total) return;
-                    if (Post(EntryType.Fuel, -refuelCost, "SPBU Veteran, " + refuelLeft + " L"))
+                    if (Post(EntryType.Fuel, -refuelCost, Pumps.name + ", " + refuelLeft + " L"))
                     {
                         Fuel.Add(refuelLeft);
                         Say("Bensin +" + refuelLeft + " L", Tone.Good, "Dibayar " + Money(refuelCost));
@@ -476,12 +487,12 @@ namespace Angkot3D
             else if (Fuel.Liters <= Rules.reserveLiters && !reserveAnnounced)
             {
                 reserveAnnounced = true;
-                Say("Tinggal bensin cadangan", Tone.Bad, "Isi sekarang di SPBU Veteran");
+                Say("Tinggal bensin cadangan", Tone.Bad, "Isi di " + Pumps.name);
             }
             else if (Fuel.Low && !lowAnnounced)
             {
                 lowAnnounced = true;
-                Say("Bensin tinggal " + Liters(Fuel.Liters), Tone.Warn, "SPBU Veteran ada di kiri sebelum lampu merah");
+                Say("Bensin tinggal " + Liters(Fuel.Liters), Tone.Warn, Pumps.name + " ada di kiri jalan, km " + ((Map.First(StopKind.Fuel).z - Map.startZ) / 1000f).ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ','));
             }
         }
 
@@ -496,10 +507,11 @@ namespace Angkot3D
 
         void Watch(float dt, StopZone zone)
         {
-            MapSignal line = Map.Signal("main");
-            bool onMain = Math.Abs(Car.X) < Map.roadHalfWidth && Car.Z < Map.Road("cross_street").minZ;
+            Section street = Map.Section(Car.Z);
+            bool onMain = Math.Abs(Car.X) < Map.roadHalfWidth;
             float front = Car.Z + VehicleModel.Length / 2f * (float)Math.Cos(Car.Heading), before = lastZ + VehicleModel.Length / 2f * (float)Math.Cos(Car.Heading);
-            if (onMain && Car.Speed > 0.2f && before <= line.z && front > line.z) Law.Watch(Violation.RedLight, Lights.Main == Light.Red);
+            foreach (MapSignal line in Map.signals)
+                if (onMain && Car.Speed > 0.2f && before <= line.z && front > line.z) Law.Watch(Violation.RedLight, Lights.Main(line) == Light.Red);
 
             bool standing = Car.Stopped && Phase == ShiftPhase.Driving;
             bool waits = standing && zone != null && zone.Kind == StopKind.Restricted && !QueueAhead();
@@ -516,10 +528,10 @@ namespace Angkot3D
             RoadPressure = Mathx.Clamp(RoadPressure + (blocks ? 5f : -4f) * dt, 0f, 100f);
             Law.Watch(Violation.Blocking, blockingFor > Rules.blockingGraceSec + 8f && (zone == null || !zone.Boarding));
 
-            WatchOtherSide(dt, onMain && Car.X > 1f && Math.Cos(Car.Heading) > 0.5 && Car.Speed > 1f);
-            Law.Watch(Violation.OffRoute, Car.X < -Map.roadHalfWidth - 6f && Car.Z > Map.Road("cross_street").minZ);
+            WatchOtherSide(dt, onMain && street.Kind != StreetKind.OneWay && Car.X > 1f && Math.Cos(Car.Heading) > 0.5 && Car.Speed > 1f);
+            Law.Watch(Violation.OffRoute, Car.Z > Map.endZ + 90f);
 
-            if (onMain && Math.Cos(Car.Heading) > 0.8) WatchLane();
+            if (onMain && Math.Cos(Car.Heading) > 0.8) WatchLane(street);
         }
 
         bool QueueAhead()
@@ -544,7 +556,7 @@ namespace Angkot3D
             if (passing)
             {
                 wrongFor += dt;
-                bool wrong = over && (!Map.overtake.Contains(Car.X, Car.Z) || wrongFor > 9f || Traffic.OncomingDistance(Car) < 24f);
+                bool wrong = over && (!Map.MayOvertake(Car.X, Car.Z) || wrongFor > 9f || Traffic.OncomingDistance(Car) < 24f);
                 passedBadly |= wrong;
                 Law.Watch(Violation.WrongSide, wrong);
             }
@@ -554,11 +566,16 @@ namespace Angkot3D
             if (passed > 0 && !passedBadly) Say("Berhasil menyalip", Tone.Good, passed + " kendaraan dilewati, jalur lawan kosong");
         }
 
-        void WatchLane()
+        void WatchLane(Section street)
         {
-            float border = (Map.laneCentres[0] + Map.laneCentres[1]) / -2f;
-            int now = Car.X < border - 0.25f ? 1 : Car.X > border + 0.25f ? 2 : lane;
-            if (now == lane) return;
+            // where the number of lanes changes nobody has to signal to follow the road
+            if (Car.Z < street.minZ + 30f || Car.Z > street.maxZ - 30f)
+            {
+                lane = street.Lane(Car.X);
+                return;
+            }
+            int now = street.Lane(Car.X);
+            if (now == lane || lane < street.own.Length && Math.Abs(Car.X - street.own[now]) > Math.Abs(Car.X - street.own[lane]) - 0.5f) return;
             TurnSignal needed = now > lane ? TurnSignal.Right : TurnSignal.Left;
             lane = now;
             bool signalled = Signals.State == needed && Signals.OnFor > 0.7f;
@@ -705,7 +722,7 @@ namespace Angkot3D
             shift.Passengers.Restore(s.passengers, s.nextPassenger);
             shift.Car.Place(s.x, s.z, s.heading);
             shift.lastZ = s.z;
-            shift.lane = s.x < -(map.laneCentres[0] + map.laneCentres[1]) / 2f ? 1 : 2;
+            shift.lane = map.Section(s.z).Lane(s.x);
             var phase = (ShiftPhase)Enum.Parse(typeof(ShiftPhase), s.phase);
             // Work in progress starts over, nothing has been paid for it yet.
             if (phase == ShiftPhase.Refuelling || phase == ShiftPhase.WaitingForRescue) phase = ShiftPhase.Driving;

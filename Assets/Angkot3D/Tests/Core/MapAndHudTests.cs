@@ -10,22 +10,28 @@ namespace Angkot3D.Tests
     public sealed class MapTests
     {
         [Test]
-        public void T05_PlacesLieWhereTheyAreInBogor()
+        public void T05_TheWholeRouteLiesInItsTrueOrderAndLength()
         {
             RouteMap map = Fixture.Map();
-            // metres along Jalan Kapten Muslihat from Jalan Paledang, OpenStreetMap data, see tools/map/kapten_muslihat.json
-            float juanda = (map.Road("cross_street").minZ + map.Road("cross_street").maxZ) / 2f, zero = juanda - 440f;
-            Func<string, float> along = id => (map.Road(id).minZ + map.Road(id).maxZ) / 2f - zero;
-            Assert.That(along("mayor_oking"), Is.EqualTo(-21f).Within(1f));
-            Assert.That(along("paledang"), Is.EqualTo(1f).Within(1f));
-            Assert.That(along("dewi_sartika"), Is.EqualTo(210f).Within(1f));
-            Assert.That(map.footbridgeZ - zero, Is.EqualTo(89f).Within(1f));
-            Assert.That(map.rail.minZ - zero, Is.EqualTo(94.4f).Within(1f));
-            MapRect park = Array.Find(map.parks, p => p.id == "alun_alun");
-            Assert.That(park.minZ - zero, Is.EqualTo(130f).Within(1f));
-            Assert.That(park.maxZ, Is.LessThan(map.Road("dewi_sartika").minZ));
-            float[] z = { map.start.z, map.Stop("A").z, map.footbridgeZ, map.Stop("LARANGAN").z, map.Stop("B").z, map.Stop("C").z, map.Signal("main").z };
-            Assert.That(z, Is.Ordered);
+            string[] streets = { "Pajajaran", "Otto Iskandardinata", "Juanda", "Kapten Muslihat", "Veteran", "Veteran", "Ishak Djuarsa", "Ibrahim Adjie", "Abdullah bin Nuh" };
+            Assert.That(map.sections.Length, Is.EqualTo(streets.Length));
+            for (int i = 0; i < streets.Length; i++)
+            {
+                Assert.That(map.sections[i].name, Does.Contain(streets[i]));
+                if (i > 0) Assert.That(map.sections[i].minZ, Is.EqualTo(map.sections[i - 1].maxZ));
+            }
+            Assert.That(map.RouteLength, Is.EqualTo(8747f).Within(5f), "metres from Terminal Baranangsiang to Terminal Bubulak in OpenStreetMap");
+            // 1:1, so the true shape is as long as the straight road
+            float length = 0f;
+            for (int i = 1; i < map.shape.Length; i++) length += new Pt(map.shape[i].x - map.shape[i - 1].x, map.shape[i].z - map.shape[i - 1].z).Length;
+            Assert.That(length, Is.EqualTo(map.shape[map.shape.Length - 1].s - map.shape[0].s).Within(60f));
+            Func<string, float> at = id => Array.Find(map.streets, s => s.id == id).z;
+            Assert.That(at("juanda_utara") - at("pajajaran_utara"), Is.EqualTo(1914f).Within(5f));
+            Assert.That(map.footbridgeZ, Is.GreaterThan(at("dewi_sartika")).And.LessThan(map.Stop("JEMBATAN_MERAH").z));
+            float heading;
+            Pt end = map.TruePlace(map.endZ, out heading);
+            Assert.That(end.x, Is.LessThan(-3000f), "Bubulak lies in the north west");
+            Assert.That(end.z, Is.GreaterThan(2000f));
         }
 
         [Test]
@@ -36,7 +42,7 @@ namespace Angkot3D.Tests
             {
                 bool drivable = map.roads.Concat(map.forecourts).Any(r => r.Contains(s.x, s.z));
                 Assert.That(drivable, Is.True, s.id);
-                var parked = new Box(new Pt(s.x, s.z), s.id == "END" ? 1.5708f : 0f, VehicleModel.Length, VehicleModel.Width);
+                var parked = new Box(new Pt(s.x, s.z), 0f, VehicleModel.Length, VehicleModel.Width);
                 Pt push;
                 Assert.That(map.walls.Any(w => parked.Overlaps(w.Box, out push)), Is.False, s.id);
             }
@@ -62,21 +68,23 @@ namespace Angkot3D.Tests
         {
             Shift s = Fixture.Empty();
             Assert.That(s.RouteProgress, Is.EqualTo(0f).Within(0.01f));
-            foreach (string id in new[] { "A", "B", "END" })
+            float last = 0f;
+            foreach (StopZone stop in s.Map.stops)
             {
-                Fixture.PutAt(s, id);
-                Assert.That(s.RouteProgress, Is.EqualTo(s.Graph.NodeProgress(id)).Within(0.01f), id);
+                Fixture.PutAt(s, stop.id);
+                Assert.That(s.RouteProgress, Is.EqualTo(s.Map.Progress(stop.z)).Within(0.001f).And.GreaterThan(last), stop.id);
+                last = s.RouteProgress;
             }
+            Assert.That(last, Is.EqualTo(1f).Within(0.001f));
         }
 
         [Test]
-        public void T05_DistancesFollowTheRoadNetwork()
+        public void T05_DistancesFollowTheRoute()
         {
-            var graph = new RouteGraph(Fixture.Map());
-            Assert.That(graph.DistanceTo("B", -4f, -222f), Is.EqualTo(180f).Within(1f));
-            Assert.That(graph.DistanceTo("A", -4f, -42f), Is.EqualTo(-1f), "behind on a one way route");
-            float direct = new Pt(70f + 1.4f, 164.6f - 140f).Length;
-            Assert.That(graph.DistanceTo("END", -1.4f, 140f), Is.GreaterThan(direct));
+            RouteMap map = Fixture.Map();
+            Assert.That(map.DistanceTo("TAMAN_TOPI", -4f, map.Stop("KATEDRAL").z), Is.EqualTo(176f).Within(1f));
+            Assert.That(map.DistanceTo("KATEDRAL", -4f, map.Stop("TAMAN_TOPI").z), Is.EqualTo(-1f), "behind on a one way route");
+            Assert.That(map.DistanceTo("END", -4.25f, map.endZ), Is.Zero);
         }
 
         [Test]
@@ -178,10 +186,10 @@ namespace Angkot3D.Tests
         public void HudShowsTheSameNumbersAsTheBooks()
         {
             Shift s = Fixture.Empty();
-            Assert.That(HudState.Capacity(s), Is.EqualTo("9/10"));
-            Assert.That(HudState.Fuel(s), Is.EqualTo("1,7 L"));
+            Assert.That(HudState.Capacity(s), Is.EqualTo("7/10"));
+            Assert.That(HudState.Fuel(s), Is.EqualTo("2,2 L"));
             Assert.That(Shift.Money(s.Ledger.Cash), Is.EqualTo("Rp60.000"));
-            Assert.That(HudState.Setoran(s), Is.EqualTo("Rp0 / Rp80.000"));
+            Assert.That(HudState.Setoran(s), Is.EqualTo("Rp0 / Rp100.000"));
         }
 
         [Test]
@@ -190,7 +198,7 @@ namespace Angkot3D.Tests
             Shift s = Fixture.Empty();
             var bars = new HudBar[HudState.BarCount];
             HudState.Bars(s, bars);
-            Assert.That(bars[0].Share, Is.EqualTo(0.9f).Within(0.001f));
+            Assert.That(bars[0].Share, Is.EqualTo(0.7f).Within(0.001f));
             Assert.That(bars[2].Share, Is.EqualTo(s.Fuel.Liters / s.Rules.tankCapacityL).Within(0.001f));
             Assert.That(bars[3].Share, Is.EqualTo(1f));
             Assert.That(bars[3].Tone, Is.EqualTo(Tone.Good));
@@ -203,7 +211,7 @@ namespace Angkot3D.Tests
         {
             Shift s = Fixture.Empty();
             Assert.That(HudState.Actions(s), Does.Not.Contain(DriverAction.Door));
-            Fixture.PutAt(s, "A");
+            Fixture.PutAt(s, "KATEDRAL");
             Assert.That(HudState.Actions(s)[0], Is.EqualTo(DriverAction.Door));
             s.Car.Speed = 3f;
             Assert.That(HudState.Actions(s), Is.Empty);
@@ -219,7 +227,7 @@ namespace Angkot3D.Tests
             Assert.That(Fixture.Stations().stations.Count(x => x.Modeled), Is.EqualTo(1));
             RouteMap map = Fixture.Map();
             Assert.That(map.routeId, Is.EqualTo("03"));
-            Assert.That(map.name + map.direction, Does.Not.Contain("Kujang").And.Not.Contain("Botani"));
+            Assert.That(map.name, Does.Contain("Baranangsiang").And.Contain("Bubulak"));
         }
     }
 }

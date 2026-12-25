@@ -1,8 +1,8 @@
 {
-  "source": "Direktorat Jenderal Migas, data penyalur BBM TW I 2025, dikutip dari handover v0.2.1. Jam buka, akses, dan jarak belum diverifikasi.",
+  "source": "Letak dan sisi jalan dari data OpenStreetMap (ODbL). Jam buka dan antrean tidak diketahui, antrean adalah parameter simulasi. referenceKm dihitung dari awal rute.",
   "stations": [
-    { "id": "VETERAN", "name": "SPBU Veteran", "number": "34.16115", "address": "Jl. Veteran No. 62A, Kebon Kelapa", "referenceKm": 0.4, "stopId": "C", "queueSeconds": 6 },
-    { "id": "PAJAJARAN", "name": "SPBU Pajajaran", "number": "34.16108", "address": "Jl. Pajajaran", "referenceKm": 3.2, "stopId": "", "queueSeconds": 0 },
-    { "id": "SINDANG_BARANG", "name": "SPBU Sindang Barang", "number": "34.16110", "address": "Jl. Raya Sindang Barang", "referenceKm": 4.8, "stopId": "", "queueSeconds": 0 }
+    { "id": "VETERAN", "name": "SPBU Veteran", "number": "34.16115", "address": "Jl. Veteran, sisi kanan jalan", "referenceKm": 3.3, "stopId": "", "queueSeconds": 0 },
+    { "id": "SINDANG_BARANG_LOJI", "name": "SPBU Sindang Barang Loji", "number": "34.16103", "address": "Jl. Letjen Ibrahim Adjie, sisi kiri jalan", "referenceKm": 5.8, "stopId": "SPBU", "queueSeconds": 6 },
+    { "id": "SINDANG_BARANG", "name": "SPBU Sindang Barang", "number": "", "address": "Jl. Letjen Ibrahim Adjie, sisi kanan jalan", "referenceKm": 7.2, "stopId": "", "queueSeconds": 0 }
   ]
 }

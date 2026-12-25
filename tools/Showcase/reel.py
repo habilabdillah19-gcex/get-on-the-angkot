@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parents[1] / 'Assets/Angkot3D/Scripts'
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'blender')]
 import plan
-from hud_overlay import AMBER, CHARCOAL, CITRUS, IVORY, K, MAP, RED, RES, control, disc, icon, minimap, rgb, text
+from hud_overlay import AMBER, CHARCOAL, CITRUS, IVORY, K, MAP, RED, RES, bare, control, disc, icon, minimap, rgb, text
 
 # the phone screen: 360 x 780 dp, with the status bar above the part that the game uses
 W, FULL, BAR = 360 * K, 780 * K, 30 * K
@@ -48,13 +48,13 @@ def display(im, f):
     on = {t[2] for t in f['touch']}
     d = ImageDraw.Draw(im)
     text(d, 17, 9, '03', 18, CITRUS, True)
-    text(d, 46, 14, 'BUBULAK → BARANANGSIANG', 10, bold=True)
+    text(d, 46, 14, 'BARANANGSIANG → BUBULAK', 10, bold=True)
     text(d, 17, 33, f['clock'], 14, AMBER, True)
     text(d, 66, 35, h['revenue'], 12, bold=True)
     x = 20 + 270 * min(1, max(0, f['progress']))
     d.rectangle((60, 180, 870, 184), fill='#7d7b74')
     d.rectangle((60, 178, x * K, 186), fill=CITRUS)
-    for s in f['stops']: disc(im, 20 + 270 * s - 2.5, 58.2, 5, IVORY, 1)
+    for s in f['stops']: disc(im, 20 + 270 * s[0] - 2, 58.7, 4, AMBER if s[1] else IVORY, 1)
     disc(im, x - 5, 55.7, 10, IVORY, 1, ring=5)
     text(d, 17, 68, '%s, RIT %d' % (h['place'].upper(), h['rit']), 8, CITRUS)
     text(d, 17, 84, h['title'], 12, CITRUS if h['tone'] == 'Info' and not h['news'] else TONE[h['tone']], True)
@@ -65,7 +65,7 @@ def display(im, f):
         text(d, x + w - width(value, 8), y - 12, value, 8, bold=True)
         bar(im, x, y, w, IVORY, .28)
         if share > 0: bar(im, x, y, max(4, w * share), TONE[tone], 1)
-    if f['main'] == 'Red' and 90 < f['z'] < 150: text(d, 150, 37, 'Hijau dalam %.0f dtk' % f['redLeft'], 9, RED)
+    if f['redLeft'] > 0: text(d, 150, 37, 'Hijau dalam %.0f dtk' % f['redLeft'], 9, RED)
     if f['low'] and f['phase'] == 'Driving':
         for name, modeled, near in h['stations']:
             if modeled: text(d, 17, 184, name, 9, CITRUS if near else AMBER)
@@ -73,13 +73,15 @@ def display(im, f):
     b = H / K
     control(im, d, 'Pause', 304, 6, 48, '', CITRUS if 'Pause' in on else None)
     control(im, d, 'Camera', 304, 108, 48, 'BELAKANG' if f['rig']['rear'] else 'POV', CITRUS if 'Camera' in on else None)
-    control(im, d, 'Steer', 12, b - 134, 116, 'SETIR', CITRUS if 'Steer' in on else None, -f['steer'] * 75)
-    for n, x, low, w, c, lights in (('Left', 14, 156, 48, 'SEIN KIRI', lit == 'Left' and CITRUS), ('Right', 78, 156, 48, 'SEIN KANAN', lit == 'Right' and CITRUS), ('Brake', 284, 30, 64, 'REM', f['brake'] > 0 and RED),
-                               ('Gas', 284, 116, 64, 'GAS', f['gas'] > 0 and CITRUS), ('Horn', 222, 38, 48, 'KLAKSON', f['horn'] < .35 and AMBER), ('Mirror', 222, 116, 48, 'CEK SPION', f['mirror'] and CITRUS)):
+    bare(im, 'Steer', 12, b - 134, 116, CITRUS if 'Steer' in on else None, -f['steer'] * 75)
+    bare(im, 'Brake', 284, b - 94, 64, RED if f['brake'] > 0 else None)
+    bare(im, 'Gas', 284, b - 180, 64, CITRUS if f['gas'] > 0 else None)
+    for n, x, low, w, c, lights in (('Left', 14, 156, 48, 'SEIN KIRI', lit == 'Left' and CITRUS), ('Right', 78, 156, 48, 'SEIN KANAN', lit == 'Right' and CITRUS),
+                                ('Horn', 222, 38, 48, 'KLAKSON', f['horn'] < .35 and AMBER), ('Mirror', 222, 116, 48, 'CEK SPION', f['mirror'] and CITRUS)):
         control(im, d, n, x, b - low - w, w, c, lights or None)
     for i, ((name, label), x) in enumerate(zip(h['actions'], (292, 222, 152))):
         control(im, d, ACTION[name], x, b - 264, 52, label.upper(), CITRUS if 'Action%d' % (i + 1) in on or name == 'Reverse' and f['reverse'] else None)
-    minimap(im, 14, b - 314, 84, f['x'], f['z'])
+    minimap(im, 14, b - 314, 84, f['x'], f['z'], waiting=f['waiting'])
     text(d, 150, b - 62, h['kmh'], 22, bold=True, middle=60)
     text(d, 140, b - 34, 'km/jam' if h['engine'] else 'MESIN MATI', 8, middle=80)
 
@@ -143,7 +145,6 @@ def page_map(im, f, run, pressed):
         a, b = a / K, b / K
         if s['kind'] == 'End': text(d, a - 64, b + 10, s['label'], 8, c)
         else: text(d, a + 12, b - 6, s['label'], 8, c)
-        if s['kind'] == 'Halte': text(d, a + 12, b + 4, '%d menunggu' % f['hud']['waitA' if s['id'] == 'A' else 'waitB'], 8, CITRUS, True)
     a, b = at(f['x'], f['z'])
     icon(im, 'Left', a / K - 9, b / K - 9, 18, IVORY, -90 - math.degrees(f['h']))
     y += h + 8

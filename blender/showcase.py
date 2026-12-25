@@ -156,7 +156,7 @@ class Crowd:
                         w = 1 - abs((phase - i + 2) % 4 - 2)
                         k[n].value = max(0, w) if moving else 0
                     k['Sit'].value = inside
-                    k['Hail'].value = .85 if kind == 'riders' and p[6] == 'Hailing' and not moving else 0
+                    k['Hail'].value = .85 if kind == 'walkers' and p[5] else .85 if kind == 'riders' and p[6] == 'Hailing' and not moving else 0
                 seen.add(key)
         p, q = a['officer'], b['officer']
         o, keys, _ = self.get(('officer', 0), 'Officer')
@@ -210,12 +210,13 @@ class Rig:
         rattle = Vector((q(0) * jolt, 0, q(7) * jolt))
         car, behind = (Matrix.Rotation(-a, 3, 'Z') for a in (h, g['yaw']))
         here = Vector((x, z, 0))
-        eye = here + car @ (self.eye + rattle)
+        turned, turn = g.get('turned', 0), rad(g.get('round', 0))          # "Cek spion"
+        eye = here + car @ (self.eye + rattle + Vector((-.32, -.38, .10)) * turned)
         back = here + behind @ (Vector((-1.3 * g['wide'], -6.3 - 3.4 * g['wide'] - min(1.2, v * 3.6 * .02), 2.75 + .8 * g['wide'])) + 2 * rattle)
-        inside = self.look(h + rad(-5.5 + g['glance']) + wheel * .25, rad(6.5 + g['pitch']), rad(-g['roll']))
+        inside = self.look(h + (rad(-5.5 + g['glance']) + wheel * .25) * (1 - turned) + turn, rad(lerp(6.5 + g["pitch"], 6, turned)), rad(-g['roll']) * (1 - turned))
         outside = b > .25
         self.o.location = (here + behind @ Vector((0, -4.1, 2.35))).lerp(back, (b - .25) / .75) if outside else eye
-        self.o.rotation_quaternion = self.look(g['yaw'], rad(9.4), 0) if outside else inside
+        self.o.rotation_quaternion = self.look(g['yaw'] + turn, rad(lerp(9.4, 5, turned)), 0) if outside else inside
         self.o.data.angle = rad(56 if outside else 72)
         for c in self.driver:
             c.hide_render = b <= .25
@@ -225,7 +226,8 @@ class Rig:
 
 
 def film(runs, out, name, W, H, spp, threads, first, step):
-    shot = next(s for s in plan.SHOTS if s['id'] == name)
+    # a cut of the reel, or run@second for one picture out of a recorded trip
+    shot = dict(id=name, run=name.split('@')[0], t=float(name.split('@')[1]), sec=1 / plan.FPS) if '@' in name else next(s for s in plan.SHOTS if s['id'] == name)
     out.mkdir(parents=True, exist_ok=True)
     todo = [i for i in range(first, plan.frames(shot), step) if not (out / ('%s_%04d.png' % (name, i))).exists()]
     if not todo:

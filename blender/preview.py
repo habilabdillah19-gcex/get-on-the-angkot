@@ -37,6 +37,9 @@ MAP = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json
 class Stage:
     here = None      # (x, z, reach): lamps further away than reach are left out, which saves time and noise
 
+    def near(self, z0, z1):
+        return not self.here or z0 < self.here[1] + 340 and z1 > self.here[1] - 130
+
     def lit(self, x, z):
         return not self.here or math.hypot(x - self.here[0], z - self.here[1]) < self.here[2]
 
@@ -65,13 +68,25 @@ class Stage:
             l.new(t.outputs[0], mix.inputs[i])
         l.new(mix.outputs[2], bg.inputs[0])
         bg.inputs[1].default_value = .85 + .5 * night
-        load('Street', self.turn)
+        for name in ('Route_Ground', 'Route_Places', 'Kapten_Muslihat'):
+            if name == 'Kapten_Muslihat' and not self.near(2331, 2880):
+                continue
+            _, parts = load(name, self.turn)
+            bpy.context.view_layer.update()
+            for o in parts.values():                     # as in the game: only the stretch round the angkot
+                y = [(o.matrix_world @ Vector(c)).y for c in o.bound_box]
+                if not self.near(min(y), max(y)):
+                    bpy.data.objects.remove(o)
         for p in json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json').read_text())['props']:
+            if not self.near(p['z'], p['z']):
+                continue
             o, parts = self.put(p['model'], p['x'], p['z'], p['yaw'], p['scale'])
+            if 'stretch' in p:
+                o.scale = (p['stretch'], p['deep'], 1)
             if p['model'] == 'StreetLamp' and self.lit(p['x'], p['z']):
                 self.lamp(o)
             if p.get('signal'):
-                show = {'main': self.main if hasattr(self, 'main') else 'Green', 'cross': 'Red'}[p['signal']]
+                show = 'Red' if p.get('cross') else getattr(self, 'main', 'Green')
                 for c in self.deep(o):
                     if c.name.startswith('Signal_') and 'Mesh' not in c.name:
                         c.hide_render = show not in c.name
@@ -204,22 +219,14 @@ def ambient(st):
     # shop fronts, station, square and pumps spill light at night
     n = st.night
     spill = lambda x, y, z, power, color, size: st.light('POINT', (x, y, z), power, color, size) if st.lit(x, y) else None
-    for b in MAP['buildings']:
-        if b['id'].startswith('shop_') and round(b['minZ'] / 7) % 3 == 0:
-            west = b['maxX'] < 0
-            spill(-7.6 if west else 7.6, (b['minZ'] + b['maxZ']) / 2, 2.7, 25 + 80 * n, (1, .78, .52), .5)
-    for y in (-5, 0, 5):
-        spill(-9.4, 104 + y, 4.7, 40 + 170 * n, (.88, .95, 1), .5)
-        spill(-14.4, 104 + y, 4.7, 40 + 170 * n, (.88, .95, 1), .5)
-    for y in (-240, -227, -214):
-        spill(-27, y, 3.5, 40 + 160 * n, (1, .82, .58), .4)
-    for x, y, q in ((-13, -138, 1), (-13, -112.5, 1.2), (-13, -88, 1), (-25, -112.5, 1.5)):
-        spill(x, y, 3.6, (40 + 150 * n) * q, (1, .90, .72), .5)
+    for p in json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json').read_text())['props']:
+        if p['model'].startswith(('Kit_Shop', 'Kit_Row')) and round(p['z']) % 3 == 0:
+            spill(p['x'] - math.copysign(1.3, p['x']), p['z'], 2.7, 25 + 80 * n, (1, .78, .52), .5)
     for q in json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json').read_text())['floods']:
         spill(q['x'], q['z'], q['y'], 60 + 260 * n, (.88, .95, 1) if q['cool'] else (1, .84, .6), .4)
     for x in (-3, 3):
         spill(x, MAP['footbridgeZ'], 7.3, 20 + 60 * n, (1, .85, .62), .4)
-        spill(x, MAP['footbridgeZ'] - 2.2, 4.6, 10 + 30 * n, (1, .92, .8), .3)
+        spill(x, MAP['footbridgeZ'] + 2.2, 4.6, 10 + 30 * n, (1, .92, .8), .3)
     sun = bpy.data.lights.new('sun', 'SUN')
     sun.energy, sun.color, sun.angle = 1.5 * (1 - n) ** 2 + .04, (1, .62, .42) if n < .6 else (.5, .6, 1), .06
     o = link(bpy.data.objects.new('sun', sun))
@@ -246,7 +253,7 @@ def shoot(shot, out, W, H, spp):
     p = shot['player']
     r, parts, V = angkot(st, p, shot.get('seated', []), view)
     for c in shot.get('cars', []):
-        o, _ = st.put(c['model'], c['x'], c['z'], c['yaw'] + (180 if True else 0))
+        o, _ = st.put(c['model'], c['x'], c['z'], c['yaw'])
         n = .3 + .7 * st.night
         f = Vector((math.sin(math.radians(c['yaw'])), math.cos(math.radians(c['yaw'])), 0))
         bike = c['model'].startswith('Rider')
@@ -267,6 +274,9 @@ def shoot(shot, out, W, H, spp):
     c.parent = r if view in ('pov', 'rear') else None
     if view == 'pov':
         e, t, fov = V('EyePoint').translation, Vector((-.10, 1, -.115)), 72
+        if p.get('look'):                                # turned round, as CameraRig does for "Cek spion"
+            a = math.radians(p['look'])
+            e, t = e + Vector((-.32, -.38, .10)), Vector((math.sin(a), math.cos(a), -math.tan(math.radians(6))))
     elif view == 'rear':
         e, t, fov = Vector((0, -6.3, 2.75)), Vector((0, 1, -.165)), 56
     else:

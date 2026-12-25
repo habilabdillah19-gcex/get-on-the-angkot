@@ -31,7 +31,9 @@ namespace Angkot3D
         {
             alive.Clear();
             foreach (Pedestrian p in shift.People.People)
-                Get(p.Id, p.Look, true, p.X, p.Z, p.Heading).Stand(Ground(p.X, p.Z), p.Heading, false);
+                Get(p.Id, p.Look, true, p.X, p.Z, p.Heading).Stand(Ground(p.X, p.Z), p.Heading, false, p.Hand);
+            foreach (Pedestrian p in shift.People.Left)
+                Get(p.Id, p.Look, false, p.X, p.Z, p.Heading).Stand(Ground(p.X, p.Z), p.Heading, false);
             foreach (Passenger p in shift.Passengers.All)
             {
                 if (p.state == PassengerState.Completed || p.state == PassengerState.Abandoned) continue;
@@ -78,8 +80,8 @@ namespace Angkot3D
 
         Vector3 Ground(float x, float z)
         {
-            bool road = false;
-            foreach (MapRect r in map.roads) road |= r.Contains(x, z);
+            bool road = Mathf.Abs(x) < map.roadHalfWidth;
+            if (!road) foreach (MapRect r in map.roads) road |= r.Contains(x, z);
             foreach (MapRect r in map.forecourts) road |= r.Contains(x, z);
             return new Vector3(x, road ? 0f : Pavement, z);
         }

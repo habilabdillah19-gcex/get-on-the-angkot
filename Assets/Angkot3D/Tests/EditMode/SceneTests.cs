@@ -53,11 +53,25 @@ namespace Angkot3D.Tests
         {
             var game = Object.FindFirstObjectByType<ShiftController>();
             Assert.IsNotNull(game);
-            foreach (Object part in new Object[] { game.player, game.angkot, game.cameraRig, game.traffic, game.people, game.atmosphere, game.hud, game.pages, game.canvas, game.safeArea })
+            foreach (Object part in new Object[] { game.player, game.angkot, game.cameraRig, game.traffic, game.people, game.atmosphere, game.street, game.hud, game.pages, game.canvas, game.safeArea })
                 Assert.IsTrue(part != null);
-            Assert.That(game.signals.Select(s => s.group).Distinct(), Is.SupersetOf(new[] { "main" }));
+            Assert.That(game.signals.Select(s => s.id).Distinct(), Is.EquivalentTo(GameData.Map().signals.Select(s => s.id)));
             foreach (CarKind kind in Enum.GetValues(typeof(CarKind))) Assert.That(game.traffic.models.Count(m => m.kind == kind && m.prefabs.Length > 0), Is.EqualTo(1), kind.ToString());
             Assert.IsInstanceOf<UniversalRenderPipelineAsset>(GraphicsSettings.defaultRenderPipeline);
+        }
+
+        /// <summary>Wherever the angkot is, it stands on a road that is switched on, with houses or trees beside it.</summary>
+        [Test]
+        public void T01_EveryStretchOfTheRouteHasItsStreet()
+        {
+            var street = Object.FindFirstObjectByType<StreetChunks>();
+            RouteMap map = GameData.Map();
+            for (float z = map.startZ; z <= map.endZ; z += 50f)
+            {
+                StreetChunks.Chunk[] near = street.chunks.Where(c => c.minZ <= z && c.maxZ >= z).ToArray();
+                Assert.That(near.SelectMany(c => c.root.GetComponentsInChildren<MeshRenderer>(true)).Any(r => r.name.StartsWith("Road_", StringComparison.Ordinal)), "road at " + z);
+                Assert.That(near.Sum(c => c.root.transform.childCount), Is.GreaterThan(5), "scenery at " + z);
+            }
         }
 
         [Test]
@@ -114,7 +128,7 @@ namespace Angkot3D.Tests
                 Assert.That(b.min.x, Is.EqualTo(w.minX).Within(0.01f));
                 Assert.That(b.max.z, Is.EqualTo(w.maxZ).Within(0.01f));
             }
-            Assert.That(Object.FindObjectsByType<SignalView>(FindObjectsSortMode.None).Length, Is.EqualTo(GameData.Props().props.Count(p => p.model == "TrafficSignal")));
+            Assert.That(Object.FindObjectsByType<SignalView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, Is.EqualTo(GameData.Props().props.Count(p => p.model == "TrafficSignal")));
         }
     }
 }

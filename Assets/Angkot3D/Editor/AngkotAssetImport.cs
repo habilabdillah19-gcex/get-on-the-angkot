@@ -39,7 +39,7 @@ namespace Angkot3D.Editor
             }
             if (!assetPath.StartsWith(Textures, StringComparison.Ordinal)) return;
             string file = assetPath.Substring(Textures.Length);
-            importer.maxTextureSize = file == "Signs.png" ? 4096 : 1024;
+            importer.maxTextureSize = file.StartsWith("Signs", StringComparison.Ordinal) ? 4096 : 1024;
             importer.anisoLevel = 4;
             if (file.EndsWith("_N.jpg", StringComparison.Ordinal)) importer.textureType = TextureImporterType.NormalMap;
             else if (file.EndsWith("_M.png", StringComparison.Ordinal)) importer.sRGBTexture = false;

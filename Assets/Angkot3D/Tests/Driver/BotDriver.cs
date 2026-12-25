@@ -13,6 +13,7 @@ namespace Angkot3D.Tests
         readonly List<string> served = new List<string>();
         public bool WantsFuel;
         float wait, atStop;
+        string last;
 
         public BotDriver(Shift shift) { s = shift; }
 
@@ -34,49 +35,57 @@ namespace Angkot3D.Tests
             if (s.Phase != ShiftPhase.Driving) return new DriverInput(0f, 0f, 1f);
 
             string goal = Goal();
-            StopZone stop = goal == null ? null : s.Map.Stop(goal);
+            StopZone stop = s.Map.Stop(goal);
             VehicleModel car = s.Car;
-            bool fuelStop = goal == "C", end = goal == "END";
-            float toStop = stop == null ? 999f : end ? stop.x - car.X : stop.z - car.Z;
-            if (stop != null && Math.Abs(toStop) < 1.2f && car.Stopped && stop.Contains(car.X, car.Z)) return Serve(goal, fuelStop, end);
+            bool fuelStop = stop.Kind == StopKind.Fuel, end = stop.Kind == StopKind.End;
+            float toStop = stop.z - car.Z, front = car.Z + VehicleModel.Length / 2f;
+            if (Math.Abs(toStop) < 1.2f && car.Stopped && stop.Contains(car.X, car.Z)) return Serve(goal, fuelStop, end);
 
-            float target = s.Rules.maxSpeedKmh / 3.6f * 0.85f;
-            if (stop != null && (end ? car.Z > 158f : true) && toStop > -1f) target = Math.Min(target, Allowed(toStop));
-            float line = s.Map.Signal("main").z - 2.4f - VehicleModel.Length / 2f - car.Z;
-            bool mustHold = s.Lights.Main != Light.Green && line > -1.5f || s.People.OnRoad && line > -2.5f;
-            if (mustHold && line < 40f) target = Math.Min(target, Allowed(line));
-            if (car.Z > 128f) target = Math.Min(target, 5.5f);
-            if (car.X > 20f && car.Z < 163.6f && !s.SideClear(TurnSignal.Left)) target = Math.Min(target, Allowed(52f - car.X));
-            if (fuelStop && car.Z > 80f) target = Math.Min(target, 4f);
-            float ahead = GapAhead();
-            target = Math.Min(target, Allowed(ahead - 3f));
-            // still in the left lane: change before the stop line, not in the junction
-            if (car.Z > 119f && car.X < -2.7f && car.Z < 146f && !s.SideClear(TurnSignal.Right)) target = Math.Min(target, Allowed(141f - car.Z));
-            // out of the station: signal, wait at the edge of the lane until somebody leaves room
-            if (car.Z > 107f && car.X < -5.8f)
+            float target = Math.Min(s.Rules.maxSpeedKmh / 3.6f * 0.8f, 11f);
+            if (toStop > -1f) target = Math.Min(target, Allowed(toStop));
+            foreach (MapSignal light in s.Map.signals)
             {
-                if (s.Signals.State != TurnSignal.Right) s.PressSignal(TurnSignal.Right);
-                if (car.Z > 108f && !LaneOpen()) target = Math.Min(target, Allowed(-7.6f - car.X));
+                float line = light.z - 1.2f - front;
+                if (line > -1f && line < 60f && s.Lights.Main(light) != Light.Green) target = Math.Min(target, Allowed(line));
             }
-            // in the lane again: the next lane change gets its own signal
-            else if (car.Z > 107f && car.Z < 119f && s.Signals.State == TurnSignal.Right) s.PressSignal(TurnSignal.Right);
+            float person = s.People.OccupiedAhead(car.Z) - VehicleModel.Length / 2f;
+            if (person < 60f) target = Math.Min(target, Allowed(person - 4f));
+            target = Math.Min(target, Allowed(GapAhead() - 3f));
+            Pumps = s.Map.First(StopKind.Fuel).z;
+            if (fuelStop && toStop < 40f) target = Math.Min(target, 4f);
+            float lane = LaneX(car.Z);
+            bool atPumps = car.X < -5.8f, atKerb = !atPumps && car.X < lane - 0.8f && (toStop > 26f || toStop < -1f);
+            if (atPumps && car.Z > Pumps + 3f)
+            {
+                // out of the station: signal, wait at the edge of the lane until somebody leaves room
+                if (s.Signals.State != TurnSignal.Right) s.PressSignal(TurnSignal.Right);
+                if (car.Z > Pumps + 4f && !LaneOpen(lane)) target = Math.Min(target, Allowed(-7.6f - car.X));
+            }
+            else if (atKerb && s.Signals.State != TurnSignal.Right) s.PressSignal(TurnSignal.Right);
+            // in the lane again: the next move gets its own signal
+            else if (!atKerb && !atPumps && s.Signals.State == TurnSignal.Right) s.PressSignal(TurnSignal.Right);
 
-            Pt aim = Aim(fuelStop);
+            Pt aim = Aim(stop, fuelStop, toStop, lane);
             float turn = Mathx.Angle((float)Math.Atan2(aim.x - car.X, aim.z - car.Z) - car.Heading);
             float steer = Mathx.Clamp(turn * 2.2f, -1f, 1f);
             bool faster = car.Speed < target - 0.3f, slower = car.Speed > target + 0.2f;
             return new DriverInput(steer, faster ? 1f : 0f, slower || target < 0.1f ? Mathx.Clamp((car.Speed - target) * 0.5f + 0.15f, 0.15f, 1f) : 0f);
         }
 
+        float Pumps;
+
         static float Allowed(float distance) { return distance <= 0.15f ? 0f : (float)Math.Sqrt(2f * 1.8f * distance); }
 
         string Goal()
         {
             if (s.DoorOpen) return s.Zone.id;
-            foreach (string id in new[] { "A", "B" })
-                if (!served.Contains(id) && s.Graph.DistanceTo(id, s.Car.X, s.Car.Z) >= 0f && (s.Passengers.LeavingAt(id) > 0 || s.Passengers.WaitingAt(id) > 0)) return id;
-            if (WantsFuel && !served.Contains("C") && s.Car.Z < s.Map.Stop("C").z + 3f) return "C";
-            return "END";
+            foreach (StopZone z in s.Map.stops)
+            {
+                if (served.Contains(z.id) || z.z < s.Car.Z - 1f) continue;
+                if (z.Kind == StopKind.End || z.Kind == StopKind.Fuel && WantsFuel) return z.id;
+                if (z.Kind == StopKind.Halte && z.z - s.Car.Z > 0f && (s.Passengers.LeavingAt(z.id) > 0 || s.Passengers.WaitingAt(z.id) > 0 && s.Passengers.SeatsTaken < s.Rules.capacity)) return z.id;
+            }
+            return s.Map.First(StopKind.End).id;
         }
 
         DriverInput Serve(string goal, bool fuelStop, bool end)
@@ -86,7 +95,7 @@ namespace Angkot3D.Tests
             wait = 0.4f;
             if (fuelStop)
             {
-                if (s.Fuel.Liters > 3f)
+                if (s.Fuel.Liters > 2.9f)
                 {
                     if (!s.EngineOn) s.ToggleEngine();
                     else served.Add(goal);
@@ -94,6 +103,11 @@ namespace Angkot3D.Tests
                 else if (s.EngineOn) s.ToggleEngine();
                 else s.Refuel(3);
                 return hold;
+            }
+            if (!served.Contains(goal) && last != goal)
+            {
+                last = goal;
+                atStop = 0f;
             }
             if (s.DoorOpen) atStop += 0.4f;
             bool boarding = atStop < 20f && s.Passengers.SeatsTaken < s.Rules.capacity && !end && s.Passengers.WaitingAt(goal) > 0;
@@ -115,49 +129,38 @@ namespace Angkot3D.Tests
             return hold;
         }
 
-        /// <summary>Next point to steer at. Signals and mirrors come before every lane change.</summary>
-        Pt Aim(bool fuelStop)
+        /// <summary>Next point to steer at: the lane, the kerb at a stop, or the pumps.</summary>
+        Pt Aim(StopZone stop, bool fuelStop, float toStop, float lane)
         {
             VehicleModel car = s.Car;
             float look = 5f + car.Speed * 0.5f, z = car.Z + look;
-            float left = -s.Map.laneCentres[0], right = -s.Map.laneCentres[1];
-            // on Juanda: the stop is at the left kerb, so signal and wait for a gap in the lane beside
-            if (car.Z > 146f && car.X > 7f)
+            float x = LaneX(z);
+            if (fuelStop && toStop < 30f && toStop > -1f)
             {
-                float at = car.X + 6f;
-                if (car.Z > 163.6f) return new Pt(at, 164.75f);
-                if (s.Signals.State != TurnSignal.Left) s.PressSignal(TurnSignal.Left);
-                return new Pt(at, s.Signals.OnFor > 0.8f && s.SideClear(TurnSignal.Left) ? 164.75f : 162.3f);
+                if (toStop > 16f && s.Signals.State != TurnSignal.Left) s.PressSignal(TurnSignal.Left);
+                // first to the kerb, then through the entrance
+                return toStop > 15f ? new Pt(Math.Max(-4.3f, x - 1.6f), z) : new Pt(-10.4f, car.Z + 4.2f);
             }
-            if (car.Z > 146f)
-            {
-                float side, at = s.Graph.Route.Project(car.Position, out side), h;
-                return s.Graph.Route.Point(Math.Min(s.Graph.Route.Length - 0.1f, at + 4.5f), out h);
-            }
-            if (fuelStop && car.Z > 74f)
-            {
-                if (car.Z < 88f && s.Signals.State != TurnSignal.Left) s.PressSignal(TurnSignal.Left);
-                return new Pt(car.Z < 89f ? left : -10.4f, car.Z + 4.2f);
-            }
-            if (car.Z > 100f && car.X < -5.6f)
-                return car.Z < 109f ? new Pt(-10.4f, car.Z + 4f) : new Pt(left, car.Z + 4f);
-            if (car.Z > 119f)
-            {
-                if (car.X < -2.7f)
-                {
-                    if (s.Signals.State != TurnSignal.Right) s.PressSignal(TurnSignal.Right);
-                    if (!s.MirrorChecked) s.CheckMirrors();
-                    if (s.Signals.OnFor < 1.2f || !s.SideClear(TurnSignal.Right)) return new Pt(left, z);
-                }
-                return new Pt(right, z);
-            }
-            return new Pt(car.X < -5.4f ? left : -4.1f, z);
+            if (car.X < -5.6f) return car.Z < Pumps + 5f ? new Pt(-10.4f, car.Z + 4f) : new Pt(lane, car.Z + 4f);
+            if (toStop > -1f && toStop < 26f && !fuelStop) return new Pt(stop.x + 0.1f, z);
+            // away from the kerb only when the lane beside is free
+            if (car.X < lane - 0.8f && (s.Signals.State != TurnSignal.Right || s.Signals.OnFor < 0.8f || !LaneOpen(lane))) return new Pt(car.X, z);
+            return new Pt(x, z);
         }
 
-        bool LaneOpen()
+        /// <summary>The left lane. Where the next street has other lanes it moves over gently, as the traffic does.</summary>
+        float LaneX(float z)
+        {
+            Section here = s.Map.Section(z), next = s.Map.Section(here.maxZ + 1f), before = s.Map.Section(here.minZ - 1f);
+            if (here.maxZ - z < 25f) return here.own[0] + (next.own[0] - here.own[0]) * (25f - (here.maxZ - z)) / 50f;
+            if (z - here.minZ < 25f) return before.own[0] + (here.own[0] - before.own[0]) * (25f + z - here.minZ) / 50f;
+            return here.own[0];
+        }
+
+        bool LaneOpen(float lane)
         {
             foreach (TrafficCar c in s.Traffic.Cars)
-                if (Math.Abs(c.X + s.Map.laneCentres[0]) < 1.2f && c.Z > s.Car.Z - 3.5f - c.Speed * 1.5f && c.Z < s.Car.Z + 7f) return false;
+                if (c.Path.way > 0 && Math.Abs(c.X - lane) < 1.6f && c.Z > s.Car.Z - 3.5f - c.Speed * 1.5f && c.Z < s.Car.Z + 7f) return false;
             return true;
         }
 

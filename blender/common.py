@@ -12,7 +12,7 @@ ROOT = HERE.parent
 ART = ROOT / 'Assets/Angkot3D/Art'
 TEXTURES, MODELS = ART / 'Textures', ART / 'Models'
 SPECS = {m['name']: m for m in json.loads((ART / 'Materials/materials.json').read_text())['materials']}
-SIGNS = json.loads((HERE / 'signs.json').read_text())
+SIGNS = {**json.loads((HERE / 'signs.json').read_text()), **json.loads((HERE / 'signs_route.json').read_text())}
 NIGHT = 0.0      # previews set this between 0 (dusk) and 1 (night)
 # metres covered by one repeat of a texture
 TILE = {'Asphalt': 7, 'Zebra': 7, 'Pavers': 2.0, 'Plaza': 3.0, 'Concrete': 2.5, 'Shutter': 2.4, 'Shutter green': 2.4, 'Shutter worn': 2.6, 'Roof tile': 2.6, 'Roof tile old': 3.0,
@@ -119,8 +119,8 @@ class Mesh:
 
     def sign(self, pts, id):
         """pts: bottom left, bottom right, top right, top left as seen by the reader."""
-        a, b, c, d, _ = SIGNS[id]
-        self.face(pts, 'Signs', [(a, b), (c, b), (c, d), (a, d)])
+        a, b, c, d, _, *atlas = SIGNS[id]
+        self.face(pts, atlas[0] if atlas else 'Signs', [(a, b), (c, b), (c, d), (a, d)])
 
     def face(self, pts, mat, uv=None, smooth=False):
         n = len(self.v)

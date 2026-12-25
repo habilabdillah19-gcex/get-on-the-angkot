@@ -127,7 +127,10 @@ def board(im, x, y, w, h, rows):
         if i:
             d.rectangle([x + 16, cy - rh / 2 - 3, x + w - 16, cy - rh / 2 + 3], fill='#ffffff')
         arrow(d, x + 105, cy, 66, turn, '#ffffff')
-        d.text((x + 205, cy - (30 if small else 0)), big, font=ImageFont.truetype(FONT['ExtraBold'], 82), fill='#ffffff', anchor='lm')
+        size = 82
+        while d.textlength(big, font=ImageFont.truetype(FONT['ExtraBold'], size)) > w - 240:
+            size -= 2
+        d.text((x + 205, cy - (30 if small else 0)), big, font=ImageFont.truetype(FONT['ExtraBold'], size), fill='#ffffff', anchor='lm')
         if small:
             d.text((x + 205, cy + 48), small, font=ImageFont.truetype(FONT['SemiBold'], 54), fill='#ffffff', anchor='lm')
 
@@ -215,6 +218,82 @@ def signs():
     print('signs use', y + 430, 'of', H)
 
 
+INSTITUTIONS = {  # name on the board of public places along the route; private shops carry no real name
+    'sdn_bangka': 'SDN BANGKA 3', 'sdn_otista': 'SDN OTISTA', 'al_ikhlas': "MASJID JAMI' AL IKHLAS", 'dhanagun': 'VIHARA DHANAGUN', 'suryakencana': 'LAWANG SURYAKENCANA', 'dayeuh': 'DAYEUH BOGOR', 'kebun_raya': 'KEBUN RAYA BOGOR',
+    'kehutanan': 'PLANOLOGI KEHUTANAN', 'museum_tanah': 'MUSEUM TANAH DAN PERTANIAN', 'agro': 'BALAI BESAR INDUSTRI AGRO', 'museum_zoologi': 'MUSEUM ZOOLOGI', 'bpn': 'BADAN PERTANAHAN NASIONAL', 'pajak': 'KANTOR WILAYAH PAJAK', 'kantor_pos': 'KANTOR POS BOGOR',
+    'balai_kota': 'BALAI KOTA BOGOR', 'balai_kirti': 'MUSEUM KEPRESIDENAN BALAI KIRTI', 'sman1': 'SMA NEGERI 1 BOGOR', 'pustaka': 'PERPUSTAKAAN PERTANIAN', 'sd_panaragan': 'SDN PANARAGAN 1', 'sd_panaragan2': 'SDN PANARAGAN 2', 'nurul_ikhlas': "MASJID JAMI' NURUL IKHLAS",
+    'lelang': 'KANTOR PELAYANAN LELANG', 'diploma': 'KAMPUS DIPLOMA CILIBENDE', 'pasar_gb': 'PASAR GUNUNG BATU', 'nurul_amal': "MASJID JAMI' NURUL AMAL", 'nurul_amal2': 'MASJID NURUL AMAL', 'sd_gb': 'SDN GUNUNG BATU 2', 'alumni': 'GEDUNG ALUMNI', 'smk_infokom': 'SMK INFOKOM',
+    'stikes': 'STIKES WIJAYA HUSADA', 'sd_sinbar': 'SDN SINDANG BARANG 2', 'sekolah_pesat': 'SEKOLAH PESAT', 'al_azhar': 'SEKOLAH AL AZHAR', 'distan': 'DINAS PERTANIAN', 'term_laladon': 'TERMINAL LALADON', 'al_madinah': "MASJID JAMI' AL MADINATUL MUNAWAROH",
+    'term_bubulak': 'TERMINAL BUBULAK', 'term_bs': 'TERMINAL BARANANGSIANG', 'pos_polisi': 'POS POLISI', 'pasar_bogor': 'PASAR BOGOR', 'hotel': 'HOTEL', 'mall': 'PUSAT BELANJA', 'ruko': 'RUKO DISEWAKAN', 'spbu_loji': 'SPBU SINDANG BARANG LOJI', 'klinik': 'KLINIK', 'kantor': 'KANTOR',
+    'ciliwung': 'SUNGAI CILIWUNG', 'cisadane': 'SUNGAI CISADANE', 'jembatan_merah': 'JEMBATAN MERAH', 'spbu_lain': 'SPBU', 'lapas': 'LEMBAGA PEMASYARAKATAN', 'penyeberangan': 'HATI-HATI MENYEBERANG', 'rel100': '100 M PERLINTASAN KERETA API'}
+ROUTE_TRADES = [('bakso', 'BAKSO & MIE AYAM', 'ES JERUK', '#c3261b', '#ffe45c'), ('ban', 'TAMBAL BAN', 'ANGIN  OLI', '#20242a', '#f2c21a'), ('bangunan', 'TOKO BANGUNAN', 'CAT  SEMEN  PIPA', '#0c5a8a', '#ffe45c'), ('mebel', 'MEBEL JATI', 'KURSI  LEMARI', '#5b2a17', '#ffe6b0'),
+    ('gigi', 'KLINIK GIGI', 'SETIAP HARI', '#f3f3ef', '#1583a8'), ('nasi', 'WARUNG NASI', 'KHAS SUNDA', '#0b7a45', '#ffe45c'), ('motor', 'BENGKEL MOTOR', 'SERVIS  GANTI OLI', '#a02018', '#ffffff'), ('seluler', 'GERAI SELULER', 'PULSA  SERVIS', '#1b2a6b', '#ffffff'),
+    ('emas', 'TOKO EMAS', 'JUAL BELI', '#e8b04a', '#7a1410'), ('jahit', 'PENJAHIT', 'SERAGAM  KEBAYA', '#e8e2d2', '#5a2a84'), ('buah', 'TOKO BUAH', 'SEGAR SETIAP HARI', '#2f7a1f', '#ffffff'), ('salon', 'SALON', 'POTONG  CREAMBATH', '#c44d7a', '#ffffff'),
+    ('asinan', 'ASINAN BOGOR', 'TALAS  ROTI UNYIL', '#f2c21a', '#7a1410'), ('buku', 'TOKO BUKU', 'ALAT TULIS', '#143a5c', '#ffe6b0')]
+ROUTE_BOARDS = {
+    'arah_kujang': [('left', 'Pasar Bogor', 'Jl. Otto Iskandardinata'), ('right', 'Warung Jambu', 'Jl. Raya Pajajaran')], 'arah_surken': [('left', 'Sukasari', 'Jl. Suryakencana'), ('up', 'Istana Bogor', 'Jl. Ir. H. Juanda')],
+    'arah_muslihat': [('up', 'Stasiun Bogor', 'Jl. Kapten Muslihat'), ('right', 'Air Mancur', 'Jl. Ir. H. Juanda')], 'arah_anyar': [('up', 'Stasiun Bogor', 'Bubulak'), ('right', 'Pasar Anyar', 'Jl. Dewi Sartika')],
+    'arah_veteran': [('up', 'Gunung Batu', 'Jl. Veteran'), ('right', 'Merdeka', 'Jl. Perintis Kemerdekaan')], 'arah_gb': [('left', 'Pasir Kuda', 'Jl. Aria Surialaga'), ('up', 'Sindang Barang', 'Bubulak')],
+    'arah_laladon': [('left', 'Ciomas', 'Jl. Pagelaran'), ('up', 'Terminal Laladon', 'Bubulak')], 'arah_bubulak': [('up', 'Terminal Bubulak', ''), ('left', 'Dramaga', '')],
+}
+
+
+def route_signs():
+    """Boards of the whole route: stops, streets and public places as they are in the map data."""
+    W = H = 4096
+    m = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+    im = Image.new('RGB', (W, H), '#808080')
+    d = ImageDraw.Draw(im)
+    rects, at = {}, [8, 8]
+    # id, text, small text, background, letters, height in pixels, aspect
+    todo = [('stop_' + s['id'], s['label'].upper().split(', ')[0], 'HALTE TRAYEK 03', '#12507a', '#ffffff', 140, 5) for s in m['stops'] if s['kind'] in ('Halte', 'End')]
+    todo += [(id, t, s, a, b, 140, 5) for id, t, s, a, b in ROUTE_TRADES]
+    names = {}
+    for s in m['streets']:
+        if s['label'] and s['width'] > 4.4:
+            names.setdefault(s['label'].upper().replace(' - ', '-'), 'st_' + s['id'])
+            if names[s['label'].upper().replace(' - ', '-')] != 'st_' + s['id']:
+                continue
+    todo += [(id, t, '', '#0d5d38', '#ffffff', 94, 6) for t, id in names.items()]
+    todo += [('st_' + s['id'], s['name'].upper(), '', '#0d5d38', '#ffffff', 94, 6) for s in m['sections']]
+    look = lambda id: ('#f2c21a', '#111315') if id in ('rel100', 'penyeberangan') else ('#b3231c', '#ffffff') if id.startswith('spbu') else ('#12507a', '#ffffff') if id in ('ciliwung', 'cisadane', 'jembatan_merah') else ('#7a1410', '#ffd064') if id in ('dhanagun', 'suryakencana', 'dayeuh') else ('#e9e6da', '#23272b') if len(id) % 3 == 0 else ('#143a5c', '#ffffff') if len(id) % 3 == 1 else ('#1f4a33', '#fff6dc')
+    todo += [('pl_' + id, t, '', *look(id), 100, 8) for id, t in INSTITUTIONS.items()]
+    row = 0
+    for id, text, small, bg, fg, h, ar in todo:
+        w = int(h * ar)
+        if at[0] + w > W - 8 or row and row != h:
+            at = [8, at[1] + row + 8]
+        row = h
+        x, y = at
+        d.rectangle([x, y, x + w, y + h], fill=bg)
+        size = h * .62
+        while d.textlength(text, font=ImageFont.truetype(FONT['ExtraBold'], int(size))) > w * .92:
+            size *= .96
+        d.text((x + w / 2, y + h * (.40 if small else .5)), text, font=ImageFont.truetype(FONT['ExtraBold'], int(size)), fill=fg, anchor='mm')
+        if small:
+            d.text((x + w / 2, y + h * .80), small, font=ImageFont.truetype(FONT['SemiBold'], int(h * .16)), fill=fg, anchor='mm')
+        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [ar, 'Signs route']
+        at[0] += w + 8
+    for s in m['streets']:                               # streets that meet the route twice share a board
+        t = s['label'].upper().replace(' - ', '-')
+        if t in names:
+            rects['st_' + s['id']] = rects[names[t]]
+    x, y = 8, at[1] + row + 8
+    for id, rows in ROUTE_BOARDS.items():
+        w, h = 860, 430
+        if x + w > W - 8:
+            x, y = 8, y + h + 8
+        board(im, x, y, w, h, rows)
+        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [2, 'Signs route']
+        x += w + 8
+    assert y + 440 < H, y
+    n = np.tile(noise(2048, 24, 3), (2, 2))
+    a = np.asarray(im).astype('float32') * (.82 + .26 * n[..., None]).astype('float32')
+    Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(TEX / 'SignsRoute.png')
+    (ROOT / 'blender/signs_route.json').write_text(json.dumps(rects, indent=1))
+    print(len(rects), 'route signs use', y + 440, 'of', H)
+
+
 def small_maps():
     # speed and fuel dials, 0..100 km/h over 240 degrees and E..F over 100 degrees
     for name, marks, a0, sweep, label in (('Dial_Speed', range(0, 101, 20), 210, -240, 'km/jam'), ('Dial_Fuel', ('E', '', '½', '', 'F'), 140, -100, 'BBM')):
@@ -283,9 +362,9 @@ ICONS = ['steer', 'gas', 'brake', 'horn', 'left', 'right', 'mirror', 'camera', '
 
 
 def icons():
-    """White icons on transparent, 4 x 4 cells of 128 px, row by row from the top. Order matches UiKit.Icon."""
-    S, K = 128, 4
-    sheet = Image.new('RGBA', (S * 4, S * 4), (255, 255, 255, 0))
+    """White icons on transparent, 4 x 4 cells of 256 px, row by row from the top. Order matches UiKit.Icon."""
+    S, K = 128, 8                                        # drawn on a 128 grid, saved twice as large
+    sheet = Image.new('RGBA', (S * 8, S * 8), (255, 255, 255, 0))
     for n, name in enumerate(ICONS):
         im = Image.new('L', (S * K, S * K), 0)
         d = ImageDraw.Draw(im)
@@ -294,16 +373,17 @@ def icons():
         ring = lambda x, y, r, w: d.ellipse([(x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K], outline=255, width=w * K)
         box = lambda x0, y0, x1, y1, r, w=0: d.rounded_rectangle([x0 * K, y0 * K, x1 * K, y1 * K], r * K, **(dict(outline=255, width=w * K) if w else dict(fill=255)))
         if name == 'steer':
-            ring(64, 64, 44, 9), ring(64, 64, 13, 9)
-            line(9, 24, 58, 52, 62), line(9, 104, 58, 76, 62), line(9, 64, 76, 64, 104)
+            ring(64, 64, 58, 12)
+            d.polygon(p(12, 54, 50, 47, 78, 47, 116, 54, 116, 66, 84, 74, 71, 88, 71, 116, 57, 116, 57, 88, 44, 74, 12, 66), fill=255)
+            d.ellipse([49 * K, 47 * K, 79 * K, 77 * K], fill=0), ring(64, 62, 11, 4)
         elif name == 'gas':
-            box(46, 18, 82, 110, 9, 8)
-            for y in (38, 52, 66, 80, 92):
-                line(6, 57, y, 71, y)
+            box(36, 6, 92, 122, 13)                      # a tall pedal with rubber ribs
+            for y in (26, 42, 58, 74, 90, 104):
+                d.rounded_rectangle([47 * K, (y - 3) * K, 81 * K, (y + 3) * K], 3 * K, fill=0)
         elif name == 'brake':
-            box(20, 42, 108, 86, 10, 8)
-            for x in (38, 51, 64, 77, 90):
-                line(6, x, 56, x, 72)
+            box(6, 30, 122, 98, 14)                      # a wide pedal with rubber ribs
+            for x in (28, 46, 64, 82, 100):
+                d.rounded_rectangle([(x - 3.5) * K, 44 * K, (x + 3.5) * K, 84 * K], 3 * K, fill=0)
         elif name == 'horn':
             d.polygon(p(20, 52, 40, 52, 66, 30, 66, 98, 40, 76, 20, 76), fill=255)
             for r in (22, 38):
@@ -331,10 +411,10 @@ def icons():
             line(15, 38, 92, 78, 50), ring(86, 42, 21, 13), d.polygon(p(86, 42, 112, 10, 122, 40), fill=0), ring(36, 94, 12, 9)
         elif name == 'flag':
             line(9, 34, 18, 34, 110), d.polygon(p(40, 24, 100, 24, 84, 46, 100, 68, 40, 68), fill=255)
-        im = im.resize((S, S), Image.LANCZOS)
-        cell = Image.new('RGBA', (S, S), (255, 255, 255, 0))
+        im = im.resize((S * 2, S * 2), Image.LANCZOS)
+        cell = Image.new('RGBA', (S * 2, S * 2), (255, 255, 255, 0))
         cell.putalpha(im)
-        sheet.paste(cell, (n % 4 * S, n // 4 * S))
+        sheet.paste(cell, (n % 4 * S * 2, n // 4 * S * 2))
     out = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/UI'
     out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / 'Icons.png')
@@ -383,6 +463,13 @@ def table():
     add('Frame white', (.72, .72, .69), .4)
     add('Trim stone', (.72, .66, .54), .3)
     add('Signs', (1, 1, 1), .45, albedo='Signs.png', emission=.10, night=.75)
+    add('Signs route', (1, 1, 1), .45, albedo='SignsRoute.png', emission=.10, night=.75)
+    add('River', (.085, .075, .040), .90)
+    add('Obelisk', (.045, .048, .05), .70)
+    add('Lawang red', (.40, .03, .02), .55)
+    add('Gold', (.62, .40, .08), .72, .6)
+    add('Fence yellow', (.70, .46, .03), .45)
+    add('Glass blue', (.05, .13, .17), .97, .35)
     # metal, lamps, general
     add('Letters', (1, .98, .90), .5, emission=.35, night=2.2)
     add('Steel', (.48, .50, .52), .62, .9)
@@ -469,6 +556,7 @@ if __name__ == '__main__':
     surface('Corrugated', 'worn_corrugated_iron', 512)
     Image.open(SRC / 'tex/fabric_leather_02_nor_gl.jpg').resize((512, 512)).save(TEX / 'Leather_N.jpg', quality=90)
     signs()
+    route_signs()
     icons()
     small_maps()
     table()

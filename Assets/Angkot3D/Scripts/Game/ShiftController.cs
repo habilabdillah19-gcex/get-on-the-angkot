@@ -15,6 +15,7 @@ namespace Angkot3D
         public TrafficView traffic;
         public PeopleView people;
         public Atmosphere atmosphere;
+        public StreetChunks street;
         public SignalView[] signals = new SignalView[0];
         public Hud hud;
         public Pages pages;
@@ -89,8 +90,9 @@ namespace Angkot3D
             angkot.Show(shift);
             people.Use(shift.Map);
             traffic.Sync(shift.Traffic);
+            street.Show(shift.Car.Z);
             atmosphere.Follow(shift, angkot);
-            foreach (SignalView s in signals) s.Follow(shift.Lights);
+            foreach (SignalView s in signals) s.Follow(shift.Lights, shift.Map);
             Layout();
             cameraRig.Follow(shift, settings.rearCamera ? CameraView.Rear : CameraView.Driver);
             ApplySettings();
@@ -151,7 +153,7 @@ namespace Angkot3D
             hud.Build(safeArea, layout, router, picture, cameraRig);
             hud.Show(Shift);
             hud.Visible = running;
-            pages.Use(safeArea, layout.Height, () => Shift, picture);
+            pages.Use(safeArea, layout.Height, () => Shift);
         }
 
         void ReadTouches()
@@ -222,6 +224,7 @@ namespace Angkot3D
             Shift.Step(Time.fixedDeltaTime, Autopilot != null ? Autopilot(Shift) : WithKeys(router.Input));
             player.Command();
             traffic.Sync(Shift.Traffic);
+            street.Show(Shift.Car.Z);
             if (Shift.Phase == ShiftPhase.RitDone || Shift.Phase == ShiftPhase.Towed || Shift.Phase == ShiftPhase.Incident) Halt(() => pages.ForPhase());
         }
 

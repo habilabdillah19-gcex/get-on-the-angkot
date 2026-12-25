@@ -14,12 +14,12 @@ using Object = UnityEngine.Object;
 namespace Angkot3D.Editor
 {
     /// <summary>
-    /// Builds the prefabs, the URP settings and the scene KaptenMuslihat from the imported models and
+    /// Builds the prefabs, the URP settings and the scene Trayek03 from the imported models and
     /// route_map.json. An existing scene is kept unless the rebuild menu item is used.
     /// </summary>
     public static class ProjectBuilder
     {
-        public const string GameScene = "Assets/Angkot3D/Scenes/KaptenMuslihat.unity";
+        public const string GameScene = "Assets/Angkot3D/Scenes/Trayek03.unity";
         public const string Prefabs = "Assets/Angkot3D/Prefabs/";
         const string Models = "Assets/Angkot3D/Art/Models/", Textures = "Assets/Angkot3D/Art/Textures/", Generated = "Assets/Angkot3D/Generated/";
         public static readonly string[] People = { "Person_1", "Person_2", "Person_3", "Person_4", "Person_5", "Person_6", "Person_7", "Person_8" };
@@ -89,11 +89,13 @@ namespace Angkot3D.Editor
             var world = new GameObject("World").transform;
             List<Transform> lamps;
             List<SignalView> signals;
-            BuildStreet(world, map, out lamps, out signals);
+            Chunks chunks;
+            BuildStreet(world, map, out lamps, out signals, out chunks);
             PlayerAngkot player = PlacePlayer(map);
             AngkotView view = player.GetComponent<AngkotView>();
             CameraRig rig = BuildCamera(view);
-            Atmosphere atmosphere = BuildAtmosphere(world, map, lamps, rig.GetComponent<Camera>());
+            Atmosphere atmosphere = BuildAtmosphere(world, map, lamps, chunks);
+            StreetChunks street = chunks.Finish();
 
             var traffic = new GameObject("Traffic").AddComponent<TrafficView>();
             traffic.models = Traffic.Select(t => new TrafficView.Model { kind = t.Key, prefabs = t.Value.Select(TrafficPrefab).ToArray() }).ToArray();
@@ -102,7 +104,7 @@ namespace Angkot3D.Editor
             people.looks = People.Select(PersonPrefab).ToArray();
             people.officer = PersonPrefab("Officer");
 
-            BuildGame(player, view, rig, traffic, people, atmosphere, signals);
+            BuildGame(player, view, rig, traffic, people, atmosphere, signals, street);
             EditorSceneManager.SaveScene(scene, GameScene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GameScene, true) };
             AssetDatabase.SaveAssets();
@@ -159,14 +161,19 @@ namespace Angkot3D.Editor
 
         // ------------------------------------------------------------ street
 
-        static void BuildStreet(Transform world, RouteMap map, out List<Transform> lamps, out List<SignalView> signals)
+        static void BuildStreet(Transform world, RouteMap map, out List<Transform> lamps, out List<SignalView> signals, out Chunks chunks)
         {
-            Transform street = Instantiate(ModelPrefab("Street"), world);
-            foreach (MeshRenderer r in street.GetComponentsInChildren<MeshRenderer>())
+            chunks = new Chunks(world);
+            foreach (string model in new[] { "Route_Ground", "Route_Places", "Kapten_Muslihat" })
             {
-                GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.BatchingStatic);
-                bool flat = r.name == "Road" || r.name == "Markings" || r.name == "Land" || r.name == "Skyline" || r.name == "Pavement";
-                r.shadowCastingMode = flat ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                Transform part = Instantiate(ModelPrefab(model), world);
+                foreach (MeshRenderer r in part.GetComponentsInChildren<MeshRenderer>())
+                {
+                    // seen flat on, or too far away for the shadow distance
+                    bool flat = r.name.StartsWith("Road_", StringComparison.Ordinal) || r.name.StartsWith("Skyline_", StringComparison.Ordinal) || r.name == "Lots_Ground";
+                    r.shadowCastingMode = flat ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                    chunks.Add(r.transform, r.bounds.min.z, r.bounds.max.z);
+                }
             }
             lamps = new List<Transform>();
             signals = new List<SignalView>();
@@ -176,13 +183,13 @@ namespace Angkot3D.Editor
                 Transform t = Instantiate(prefab, world);
                 float ground = OnPavement(map, p.x, p.z) ? 0.16f : 0f;
                 t.SetPositionAndRotation(new Vector3(p.x, ground, p.z), Quaternion.Euler(0f, p.yaw, 0f));
-                t.localScale *= p.scale;
-                foreach (MeshRenderer r in t.GetComponentsInChildren<MeshRenderer>()) GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.BatchingStatic);
+                t.localScale = Vector3.Scale(t.localScale, new Vector3(p.scale * p.stretch, p.scale, p.scale * p.deep));
                 if (p.model == "StreetLamp") lamps.Add(Part.Find(t, "LampHead"));
+                chunks.Add(t, p.z, p.z);
                 var signal = t.GetComponent<SignalView>();
                 if (signal == null) continue;
-                signal.group = p.signal;
-                foreach (Renderer r in new[] { signal.red, signal.yellow, signal.green }) GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
+                signal.id = p.signal;
+                signal.cross = p.cross;
                 signals.Add(signal);
             }
             // the walls the rules know are the walls physics uses
@@ -196,6 +203,46 @@ namespace Angkot3D.Editor
                 box.size = new Vector3(w.maxX - w.minX, 3f, w.maxZ - w.minZ);
                 box.gameObject.AddComponent<ContactId>().id = w.id;
                 box.gameObject.isStatic = true;
+            }
+        }
+
+        /// <summary>Sorts the scenery into stretches of 100 m. Long pieces get a stretch of their own.</summary>
+        sealed class Chunks
+        {
+            const float Step = 100f;
+            readonly StreetChunks view;
+            readonly SortedDictionary<int, StreetChunks.Chunk> stretches = new SortedDictionary<int, StreetChunks.Chunk>();
+            readonly List<StreetChunks.Chunk> all = new List<StreetChunks.Chunk>();
+
+            public Chunks(Transform world)
+            {
+                view = new GameObject("Street").AddComponent<StreetChunks>();
+                view.transform.SetParent(world, false);
+            }
+
+            StreetChunks.Chunk Make(string name, float minZ, float maxZ)
+            {
+                var c = new StreetChunks.Chunk { root = new GameObject(name), minZ = minZ, maxZ = maxZ };
+                c.root.transform.SetParent(view.transform, false);
+                all.Add(c);
+                return c;
+            }
+
+            public void Add(Transform part, float minZ, float maxZ)
+            {
+                StreetChunks.Chunk c;
+                int k = Mathf.FloorToInt((minZ + maxZ) / 2f / Step);
+                if (maxZ - minZ > 1.6f * Step) c = Make(part.name, minZ, maxZ);
+                else if (!stretches.TryGetValue(k, out c)) stretches.Add(k, c = Make("Street " + k * Step, minZ, maxZ));
+                c.minZ = Mathf.Min(c.minZ, minZ);
+                c.maxZ = Mathf.Max(c.maxZ, maxZ);
+                part.SetParent(c.root.transform, true);
+            }
+
+            public StreetChunks Finish()
+            {
+                view.chunks = all.ToArray();
+                return view;
             }
         }
 
@@ -353,7 +400,7 @@ namespace Angkot3D.Editor
             Quad(car.transform, "Contact shadow", "Contact shadow", new Vector3(0f, 0.022f, 0f), new Vector2(2.4f, 5f), Quaternion.Euler(90f, 0f, 0f));
             Save(car, "PlayerAngkot");
             Transform placed = Instantiate(made["PlayerAngkot"], null);
-            placed.position = new Vector3(map.start.x, 0f, map.start.z);
+            placed.position = new Vector3(map.startX, 0f, map.startZ);
             return placed.GetComponent<PlayerAngkot>();
         }
 
@@ -429,7 +476,7 @@ namespace Angkot3D.Editor
             return rig;
         }
 
-        static Atmosphere BuildAtmosphere(Transform world, RouteMap map, List<Transform> lamps, Camera camera)
+        static Atmosphere BuildAtmosphere(Transform world, RouteMap map, List<Transform> lamps, Chunks chunks)
         {
             var a = new GameObject("Atmosphere").AddComponent<Atmosphere>();
             Transform root = a.transform;
@@ -472,11 +519,11 @@ namespace Angkot3D.Editor
                 if (s.Kind == StopKind.Restricted) continue;
                 shops.Add(Lamp(root, "Light " + s.id, LightType.Point, new Vector3(fuel ? s.x : s.waitX, fuel ? 4.6f : 2.6f, s.z), Quaternion.identity, fuel ? new Color(0.88f, 0.95f, 1f) : new Color(1f, 0.82f, 0.58f), fuel ? 12f : 7f, 0f));
             }
-            MapRect station = map.buildings.First(b => b.id == "stasiun");
-            shops.Add(Lamp(root, "Light station", LightType.Point, new Vector3(station.maxX + 3f, 3.6f, (station.minZ + station.maxZ) / 2f), Quaternion.identity, new Color(1f, 0.82f, 0.58f), 13f, 0f));
             foreach (GameData.Flood f in GameData.Props().floods)
                 shops.Add(Lamp(root, "Light yard", LightType.Point, new Vector3(f.x, f.y, f.z), Quaternion.identity, f.cool ? new Color(0.88f, 0.95f, 1f) : new Color(1f, 0.84f, 0.6f), 13f, 0f));
             a.shopLights = shops.ToArray();
+            // a light belongs to its stretch of street and is off with it
+            foreach (UnityEngine.Light l in shops) chunks.Add(l.transform, l.transform.position.z, l.transform.position.z);
 
             a.volume = new GameObject("Picture").AddComponent<Volume>();
             a.volume.transform.SetParent(root, false);
@@ -543,7 +590,7 @@ namespace Angkot3D.Editor
             return rain;
         }
 
-        static void BuildGame(PlayerAngkot player, AngkotView view, CameraRig rig, TrafficView traffic, PeopleView people, Atmosphere atmosphere, List<SignalView> signals)
+        static void BuildGame(PlayerAngkot player, AngkotView view, CameraRig rig, TrafficView traffic, PeopleView people, Atmosphere atmosphere, List<SignalView> signals, StreetChunks street)
         {
             var canvas = new GameObject("Interface").AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -563,6 +610,7 @@ namespace Angkot3D.Editor
             c.people = people;
             c.atmosphere = atmosphere;
             c.signals = signals.ToArray();
+            c.street = street;
             c.hud = game.AddComponent<Hud>();
             c.pages = game.AddComponent<Pages>();
             c.canvas = canvas;

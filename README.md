@@ -1,16 +1,16 @@
 # Get On The Angkot
 
-Simulator sopir angkot 3D untuk Android, portrait 9:16, offline. Pemain menjalankan angkot hijau trayek 03 di Jalan Kapten Muslihat, Bogor, dari senja sampai malam: menjemput penumpang, menerima ongkos, mengisi bensin, menaati lampu merah, dan mengejar setoran.
+Simulator sopir angkot 3D untuk Android, portrait 9:16, offline. Pemain menjalankan angkot hijau trayek 03 di Bogor, satu trayek penuh 8,8 km dari Baranangsiang ke Bubulak, dari senja sampai malam: menjemput penumpang, menerima ongkos, mengisi bensin, menaati lampu merah, dan mengejar setoran.
 
-![Render pratinjau](docs/previews/pov-senja.jpg)
+![Tugu Kujang](docs/previews/tugu-kujang.jpg)
 
-| Senja dengan HUD | Malam dari belakang dengan HUD |
-|---|---|
-| ![Senja dengan HUD](docs/previews/pov-senja-hud.jpg) | ![Malam dengan HUD](docs/previews/belakang-malam-hud.jpg) |
+| Halte Tugu Kujang | Penyeberang di Gunung Batu | Masuk SPBU | Cek spion |
+|---|---|---|---|
+| ![Halte](docs/previews/halte.jpg) | ![Penyeberang](docs/previews/penyeberang.jpg) | ![SPBU](docs/previews/spbu.jpg) | ![Cek spion](docs/previews/cek-spion.jpg) |
 
-*Render Blender dari model game yang sama. HUD ditempel menurut `HudLayout.cs` dengan angka contoh. Bukan tangkapan layar Unity dan bukan rekaman permainan.*
+*Render Blender dari model game yang sama. HUD dan keadaan jalan berasal dari satu perjalanan simulasi dengan aturan game yang sama. Bukan tangkapan layar Unity dan bukan rekaman permainan.*
 
-**Status v0.3.0:** kode, model, pembuat scene, tes, dan CI sudah ada. 102 tes aturan lulus, dan semua C# lolos kompilasi terhadap Unity 6000.3.28f1 dan URP 17.3. Project ini **belum pernah dibuka di Unity Editor, belum ada APK, dan belum diuji di HP**. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
+**Status v0.4.0:** kode, model, pembuat scene, tes, dan CI sudah ada. 98 tes aturan lulus, dan semua C# lolos kompilasi terhadap Unity 6000.3.28f1 dan URP 17.3. Project ini **belum pernah dibuka di Unity Editor, belum ada APK, dan belum diuji di HP**. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
 
 Semua harga, tarif, jarak, kapasitas, dan peta adalah parameter simulasi, bukan informasi resmi atau GPS.
 
@@ -18,7 +18,7 @@ Semua harga, tarif, jarak, kapasitas, dan peta adalah parameter simulasi, bukan 
 
 1. Di Unity Hub, pasang **Unity 6000.3.28f1** (Unity 6.3 LTS) dengan modul **Android Build Support**, termasuk OpenJDK dan SDK & NDK Tools.
 2. Pilih **Add project from disk**, lalu folder repo ini. Impor pertama perlu beberapa menit.
-3. Scene `KaptenMuslihat`, prefab, material, dan pengaturan URP dibuat otomatis saat project pertama kali dibuka. Kalau tidak muncul, pilih menu **Get On The Angkot > Open Game Scene**.
+3. Scene `Trayek03`, prefab, material, dan pengaturan URP dibuat otomatis saat project pertama kali dibuka. Kalau tidak muncul, pilih menu **Get On The Angkot > Open Game Scene**.
 4. Atur Game view ke 1080 x 1920, lalu tekan Play.
 5. Untuk APK uji, pilih **Get On The Angkot > Build Debug APK**. Hasilnya di `build/Android/Get-On-The-Angkot-debug.apk`.
 6. Pasang ke HP dengan `adb install -r build/Android/Get-On-The-Angkot-debug.apk`, atau salin file APK ke HP dan buka.
@@ -29,10 +29,10 @@ Commit folder `Scenes`, `Prefabs`, dan `Generated` setelah scene pertama kali ja
 
 | Layar | Papan ketik di Editor | Fungsi |
 |---|---|---|
-| Lingkaran SETIR | A / D | Belok, bisa bersamaan dengan gas atau rem |
-| GAS, REM | W, S atau spasi | Maju, berhenti |
+| Ikon setir | A / D | Belok, bisa bersamaan dengan gas atau rem |
+| Ikon pedal gas, ikon pedal rem | W, S atau spasi | Maju, berhenti |
 | SEIN KIRI, SEIN KANAN | | Lampu sein, mati sendiri setelah manuver |
-| CEK SPION | | Lirik samping sebelum pindah lajur |
+| CEK SPION | | Menoleh ke belakang sebelum pindah lajur |
 | KLAKSON | | Jeda 2 detik, berlebihan menurunkan reputasi |
 | POV / BELAKANG | | Ganti kamera |
 | Peta kecil | | Perbesar peta |

@@ -1,5 +1,17 @@
 # Perubahan
 
+## 0.4.0 (25 Desember 2026)
+
+- Satu trayek 03 penuh dari Terminal Baranangsiang ke Terminal Bubulak, 8,8 km dengan skala 1:1: Pajajaran, Otista, Juanda, Kapten Muslihat, Veteran, Gunung Batu, Sindang Barang, Laladon. Letak simpang, zebra cross, lampu lalu lintas, rel, jembatan, dan 960 gedung mengikuti OpenStreetMap.
+- Jalan digambar lurus. Simpang tetap ada pada jarak sebenarnya, dan bentuk jalan yang berkelok terlihat di halaman peta.
+- Tugu Kujang, pagar Kebun Raya, Lawang Suryakencana, Istana Bogor, Balai Kota, Katedral, Alun-alun, JPO stasiun, Jembatan Merah, dan kedua terminal.
+- Penyeberang jalan di sepanjang trayek: menunggu di tepi, mengangkat tangan, lalu menyeberang. Kendaraan lain memberi jalan.
+- Cek spion membuat sopir menoleh penuh ke belakang, lalu kembali melihat ke depan.
+- Setir, gas, dan rem berupa ikon saja, tanpa lingkaran tombol dan tulisan.
+- Pengemudi lain tidak lagi saling mengunci saat dua lajur menyatu.
+- Ganti nama scene menjadi `Trayek03`.
+- 98 tes aturan.
+
 ## 0.3.0 (24 Desember 2026)
 
 - Project Unity 6.3 dengan URP: satu segmen Kapten Muslihat yang dirancang untuk bisa dimainkan utuh.

@@ -39,21 +39,22 @@ namespace Angkot3D
 
         public static string Speed(Shift s) { return s.Car.Kmh.ToString("0", CultureInfo.InvariantCulture); }
 
-        /// <summary>The street and, on Kapten Muslihat, the landmark beside the angkot.</summary>
+        /// <summary>The street and the landmark beside the angkot.</summary>
         public static string Place(Shift s)
         {
-            if (s.Car.Z > s.Map.Signal("main").z) return "Jl. Ir. H. Juanda";
             Landmark near = null;
-            float best = 60f;
+            float best = 70f;
             foreach (Landmark mark in s.Map.landmarks)
             {
                 float d = Math.Abs(mark.z - s.Car.Z);
-                if (mark.label.StartsWith("Jl.", StringComparison.Ordinal) || d >= best) continue;
+                if (d >= best) continue;
                 best = d;
                 near = mark;
             }
-            return "Jl. Kapten Muslihat" + (near == null ? "" : ", " + near.label);
+            return s.Map.Section(s.Car.Z).name + (near == null ? "" : ", " + near.label);
         }
+
+        public static string Metres(float m) { return m < 950f ? m.ToString("0", CultureInfo.InvariantCulture) + " m" : (m / 1000f).ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',') + " km"; }
 
         /// <summary>Up to three buttons that make sense right now, the most useful first.</summary>
         public static List<DriverAction> Actions(Shift s)
@@ -107,22 +108,21 @@ namespace Angkot3D
             if (s.Fuel.Empty) { tone = Tone.Bad; return "Bensin habis, panggil bantuan"; }
             StopZone zone = s.Zone;
             if (s.DoorOpen) return s.Passengers.DoorBusy ? "Penumpang naik turun" : "Tutup pintu sebelum jalan";
-            MapSignal line = s.Map.Signal("main");
-            float toLine = line.z - s.Car.Z;
-            if (toLine > 0f && toLine < 48f && s.Car.X < -(s.Map.laneCentres[0] + s.Map.laneCentres[1]) / 2f) return "Sein kanan, pindah ke lajur kanan";
             if (zone != null && zone.Kind == StopKind.Restricted) { tone = Tone.Warn; return "Dilarang ngetem di sini"; }
             if (zone != null && zone.Kind == StopKind.Fuel) return s.EngineOn ? "Berhenti dan matikan mesin" : "Pilih jumlah bensin";
-            foreach (string id in new[] { "A", "B", "END" })
+            foreach (StopZone stop in s.Map.stops)
             {
-                float d = s.Graph.DistanceTo(id, s.Car.X, s.Car.Z);
+                if (!stop.Boarding) continue;
+                float d = s.Map.DistanceTo(stop.id, s.Car.X, s.Car.Z);
                 if (d < 0f) continue;
-                int leave = s.Passengers.LeavingAt(id), wait = id == "END" ? 0 : s.Passengers.WaitingAt(id);
-                if (id != "END" && leave + wait == 0) continue;
-                if (d < 0.1f) return s.CanOpenDoor ? "Buka pintu" : "Berhenti di halte";
-                string what = id == "END" ? "Menuju ujung segmen" : leave > 0 ? "Antar " + leave + " penumpang" : "Jemput penumpang";
-                return what + ", " + d.ToString("0", CultureInfo.InvariantCulture) + " m";
+                bool end = stop.Kind == StopKind.End;
+                int leave = s.Passengers.LeavingAt(stop.id), wait = end ? 0 : s.Passengers.WaitingAt(stop.id);
+                if (!end && leave + wait == 0) continue;
+                if (d < 0.1f) return s.CanOpenDoor ? "Buka pintu" : end ? "Berhenti di terminal" : "Berhenti di halte";
+                string what = end ? "Menuju Terminal Bubulak" : leave > 0 ? "Antar " + leave + " ke " + stop.label : "Jemput di " + stop.label;
+                return what + ", " + Metres(d);
             }
-            return "Lewat dari ujung segmen, mundur perlahan";
+            return "Terminal terlewat, mundur perlahan";
         }
     }
 }

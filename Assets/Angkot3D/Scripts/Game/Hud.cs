@@ -51,7 +51,7 @@ namespace Angkot3D
             UiKit.EdgeShade("Bottom shade", root, 330f, false, 0.32f);
 
             Label(new DpRect(17, 9, 40, 20), 18, UiKit.Citrus, true).text = "03";
-            Label(new DpRect(46, 14, 240, 14), 10, UiKit.Ivory, true).text = "BUBULAK → BARANANGSIANG";
+            Label(new DpRect(46, 14, 240, 14), 10, UiKit.Ivory, true).text = "BARANANGSIANG → BUBULAK";
             clock = Label(new DpRect(17, 33, 60, 18), 14, UiKit.Amber, true);
             revenue = Label(new DpRect(66, 35, 110, 16), 12, UiKit.Ivory, true);
             redLight = Label(new DpRect(150, 37, 130, 12), 9, UiKit.Red);
@@ -78,11 +78,11 @@ namespace Angkot3D
 
             Round(Control.Pause, Icon.Pause, "");
             Round(Control.Camera, Icon.Camera, "POV");
-            Round(Control.Steer, Icon.Steer, "SETIR");
+            Round(Control.Steer, Icon.Steer, "", true);
             Round(Control.SignalLeft, Icon.Left, "SEIN KIRI");
             Round(Control.SignalRight, Icon.Right, "SEIN KANAN");
-            Round(Control.Gas, Icon.Gas, "GAS");
-            Round(Control.Brake, Icon.Brake, "REM");
+            Round(Control.Gas, Icon.Gas, "", true);
+            Round(Control.Brake, Icon.Brake, "", true);
             Round(Control.Horn, Icon.Horn, "KLAKSON");
             Round(Control.Mirror, Icon.Mirror, "CEK SPION");
             foreach (Control c in new[] { Control.Action1, Control.Action2, Control.Action3 }) Round(c, Icon.Door, "");
@@ -91,20 +91,21 @@ namespace Angkot3D
         }
 
         Text Label(DpRect r, float size, Color color, bool bold = false, TextAnchor align = TextAnchor.UpperLeft) { return UiKit.Label("Text", root, r, size, color, bold, align); }
-        void Round(Control c, Icon icon, string caption) { controls.Add(c, new RoundControl(root, c.ToString(), layout[c], icon, caption)); }
+        void Round(Control c, Icon icon, string caption, bool bare = false) { controls.Add(c, new RoundControl(root, c.ToString(), layout[c], icon, caption, bare)); }
 
         public void Show(Shift s)
         {
             shift = s;
             if (map == null)
             {
-                map = new MapView(root, picture, s.Map, layout[Control.Map], 92f, true, true, default(Pt));
+                map = new MapView(root, picture, s.Map, layout[Control.Map], 92f);
                 Image ring = UiKit.Picture("Map ring", root, UiKit.Ring, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.6f));
                 UiKit.Place(ring.rectTransform, layout[Control.Map]);
-                foreach (string id in new[] { "A", "B", "C_IN", "END" })
+                foreach (StopZone stop in s.Map.stops)
                 {
-                    Image dot = UiKit.Picture("Stop " + id, root, UiKit.Disc, UiKit.Ivory);
-                    UiKit.Place(dot.rectTransform, new DpRect(RouteX(s.Graph.NodeProgress(id)) - 2.5f, 58.2f, 5, 5));
+                    if (!stop.Boarding && stop.Kind != StopKind.Fuel) continue;
+                    Image dot = UiKit.Picture("Stop " + stop.id, root, UiKit.Disc, stop.Kind == StopKind.Fuel ? UiKit.Amber : UiKit.Ivory);
+                    UiKit.Place(dot.rectTransform, new DpRect(RouteX(s.Map.Progress(stop.z)) - 2f, 58.7f, 4, 4));
                     stopDots.Add(dot);
                 }
             }
@@ -128,7 +129,7 @@ namespace Angkot3D
             if (shift == null) return;
             DriverInput input = router.Input;
             controls[Control.Steer].Set(router.Held(Control.Steer));
-            controls[Control.Steer].Knob.localEulerAngles = new Vector3(0f, 0f, -input.Steer * 75f);
+            controls[Control.Steer].Turn(-input.Steer * 75f);
             controls[Control.Gas].Set(input.Gas > 0f);
             controls[Control.Brake].Set(input.Brake > 0f, UiKit.Red);
             controls[Control.SignalLeft].Set(shift.Signals.Lit && shift.Signals.State == TurnSignal.Left);
@@ -177,7 +178,8 @@ namespace Angkot3D
                 // never shorter than its own rounded ends
                 UiKit.Place(barFills[i].rectTransform, new DpRect(r.X, r.Y, Mathf.Max(r.H, r.W * bars[i].Share), r.H));
             }
-            redLight.text = shift.Lights.Main == Light.Red && shift.Car.Z > 90f && shift.Car.Z < 150f ? "Hijau dalam " + shift.Lights.MainRedLeft.ToString("0") + " dtk" : "";
+            MapSignal light = shift.Map.SignalAhead(shift.Car.Z, 60f);
+            redLight.text = light != null && shift.Lights.Main(light) == Light.Red ? "Hijau dalam " + shift.Lights.RedLeft(light).ToString("0") + " dtk" : "";
             speed.text = HudState.Speed(shift);
             gear.text = shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "km/jam" : "MESIN MATI";
 
@@ -195,7 +197,7 @@ namespace Angkot3D
         public static string Station(StationOption o)
         {
             if (o.Km < 0f) return o.Station.name + ", sudah terlewat";
-            return o.Station.name + ", " + o.Km.ToString("0.0").Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di luar segmen" : o.Reachable ? "bisa dituju" : "cadangan tipis");
+            return o.Station.name + ", " + o.Km.ToString("0.0").Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di seberang jalan" : o.Reachable ? "bisa dituju" : "cadangan tipis");
         }
 
         void Buttons()

@@ -93,7 +93,7 @@ sealed class Thumbs
 sealed class Rig
 {
     public bool Rear;
-    float blend, roll, pitch, glance, mirrorTime, wide, yaw, shake;
+    float blend, roll, pitch, glance, turned, round, wide, yaw, shake;
 
     public void Start(Shift s) { yaw = s.Car.Heading; }
     public void Bump(float strength) { shake = Math.Max(shake, strength); }
@@ -105,13 +105,14 @@ sealed class Rig
         float ease = 1f - (float)Math.Exp(-6f * dt);
         roll += (Mathx.Clamp(m.YawRate * m.Speed * 0.35f, -2.2f, 2.2f) - roll) * ease;
         pitch += (Mathx.Clamp(-m.LastAcceleration * 0.35f, -1.6f, 1.6f) - pitch) * ease;
-        mirrorTime = s.MirrorChecked ? mirrorTime + dt : 0f;
-        float aside = s.Patrol.State == PatrolState.Ordering ? -12f : mirrorTime > 0f && mirrorTime < 0.45f ? 20f : 0f;
-        glance += ((Rear ? 0f : aside) - glance) * (1f - (float)Math.Exp((aside < 0f ? -3f : -8f) * dt));
+        float aside = s.Patrol.State == PatrolState.Ordering ? -12f : 0f;
+        glance += ((Rear ? 0f : aside) - glance) * (1f - (float)Math.Exp(-3f * dt));
+        turned = LookBack.Share(s.MirrorAgo);
+        round = LookBack.Yaw(s.MirrorAgo, s.MirrorSide);
         shake = Mathx.Toward(shake, 0f, dt * 1.8f);
         wide += ((m.X > 0f && Math.Cos(m.Heading) > 0.5 ? 1f : 0f) - wide) * (1f - (float)Math.Exp(-1.8f * dt));
         yaw += Mathx.Angle(m.Heading - yaw) * (1f - (float)Math.Exp(-4.5f * dt));
     }
 
-    public object Log() { return new { rear = Rear, blend, roll, pitch, glance, wide, yaw, shake }; }
+    public object Log() { return new { rear = Rear, blend, roll, pitch, glance, turned, round, wide, yaw, shake }; }
 }

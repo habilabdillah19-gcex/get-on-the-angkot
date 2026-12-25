@@ -1,13 +1,13 @@
-# Matriks uji v0.3.0
+# Matriks uji v0.4.0
 
 Dijalankan 25 Desember 2026 di Linux tanpa Unity Editor.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `dotnet test tools/CoreTests` | **102 lulus, 0 gagal** |
+| `dotnet test tools/CoreTests` | **98 lulus, 0 gagal**: 90 tes aturan dan 8 trayek penuh (T17) |
 | Kompilasi C# game, Editor, dan tes terhadap DLL Unity 6000.3.28f1, dengan URP 17.3 dan uGUI 2.0 dikompilasi dari sumbernya | Lolos. Atribut Test Framework dan dua fungsi material URP Editor diganti stub, dan `Handheld` diganti stub di profil pemain |
 | Shader langit | Belum dikompilasi |
-| Tes EditMode (7) dan PlayMode (7) | **Belum dijalankan**, perlu Unity Editor berlisensi |
+| Tes EditMode (8) dan PlayMode (7) | **Belum dijalankan**, perlu Unity Editor berlisensi |
 | Build APK | **Belum dijalankan**, perlu lisensi Unity |
 | Uji di HP | **Belum dilakukan**. Belum ada angka fps atau RAM |
 
@@ -31,7 +31,7 @@ Dijalankan 25 Desember 2026 di Linux tanpa Unity Editor.
 | T14 | Snapshot demo dan buku kas cocok | Lulus | Belum ada tes |
 | T15 | Simpan dan muat menjaga semua keadaan | Lulus | Menunggu Unity: file di perangkat |
 | T16 | 360×640 dan 1080×1920, kontrol minimal 48 dp | Lulus untuk ukuran dan jarak | Menunggu Unity: gambar layar |
-| T17 | APK terpasang dan satu perjalanan di HP | 20 perjalanan otomatis A, B, C sampai akhir lulus, tanpa Unity | **Belum diuji** di Unity dan HP |
+| T17 | APK terpasang dan satu perjalanan di HP | 8 perjalanan otomatis Baranangsiang sampai Bubulak lulus, tanpa Unity | **Belum diuji** di Unity dan HP |
 | T18 | CI, log, dan APK berversi | Tes aturan lulus di GitHub Actions | Tes Unity dan APK **dilewati**, menunggu secret lisensi |
 
 ## Cara mengulang
@@ -42,7 +42,9 @@ Dijalankan 25 Desember 2026 di Linux tanpa Unity Editor.
 
 ## Batas yang diketahui
 
-- Hanya satu segmen dan satu arah. SPBU Pajajaran dan Sindang Barang hanya data referensi.
-- Belum ada suara, light baking, dan LOD. Beban di HP belum diukur, dan jumlah segitiga jalan sekitar 249 ribu.
+- Hanya satu arah, Baranangsiang ke Bubulak. Hanya SPBU Sindang Barang Loji yang bisa dimasuki, dua SPBU lain ada di seberang jalan.
+- Satu rit sekitar 35 sampai 40 menit bila semua halte dilayani. Permainan bisa disimpan di tengah jalan.
+- Jalan digambar lurus, jadi tikungan aslinya tidak dimainkan.
+- Belum ada suara, light baking, dan LOD. Beban di HP belum diukur, dan model seluruh trayek sekitar 1,3 juta segitiga di luar gedung dan pohon, dan hanya potongan di sekitar angkot yang digambar.
 - Batas kecepatan, jarak, harga, dan pola keramaian adalah angka keseimbangan game.
 - Trayek, kapasitas, dan aturan perlu dikonfirmasi ke Dishub sebelum rilis publik.

@@ -1,7 +1,11 @@
 """The 60 second reel, cut by cut. Used by blender/showcase.py (pictures) and reel.py (phone, display, window).
 
 run: which recorded trip. t: second of that trip at the start of the cut; time then runs as in the game, or
-stands still under a page. code: file and text that the editor on the right shows."""
+stands still under a page.
+
+The cuts below belong to the trip of v0.3.0 (Story.cs, one segment, 420 s). On the full route of v0.4.0 the times and
+places differ: record a trip, choose new cuts here. blender/showcase.py run@second renders one picture meanwhile.
+ code: file and text that the editor on the right shows."""
 FPS = 24
 SHOTS = [
     dict(id='welcome', run='trip', t=0.1, sec=1.75, page='welcome', code=('Game/Pages.cs', 'public void Welcome')),

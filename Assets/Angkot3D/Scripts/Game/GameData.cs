@@ -12,7 +12,10 @@ namespace Angkot3D
         public sealed class Prop
         {
             public string model = "", signal = "";
-            public float x, z, yaw, scale = 1f;
+            /// <summary>For traffic lights: this pole stands in the side street.</summary>
+            public bool cross;
+            /// <summary>stretch and deep fit a model of the building kit to the width and depth of a real outline.</summary>
+            public float x, z, yaw, scale = 1f, stretch = 1f, deep = 1f;
         }
 
         [Serializable]

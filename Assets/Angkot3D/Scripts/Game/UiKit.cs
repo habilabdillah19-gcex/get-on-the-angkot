@@ -175,11 +175,23 @@ namespace Angkot3D
         public readonly RectTransform Root;
         readonly Image fill, ring, icon;
         readonly Text label;
+        /// <summary>Steering wheel and pedals: the picture itself is the control, without a circle or a caption.</summary>
+        readonly bool bare, wheel;
 
-        public RoundControl(Transform parent, string name, DpRect r, Icon picture, string caption)
+        public RoundControl(Transform parent, string name, DpRect r, Icon picture, string caption, bool bare = false)
         {
+            this.bare = bare;
+            wheel = picture == Icon.Steer;
             Root = UiKit.Node(name, parent);
             UiKit.Place(Root, r);
+            if (bare)
+            {
+                // a soft dark copy underneath keeps the picture readable on a bright road
+                fill = Part("Shade", UiKit.IconSprite(picture), 1.05f);
+                icon = Part("Icon", UiKit.IconSprite(picture), 1f);
+                Set(false);
+                return;
+            }
             fill = Part("Fill", UiKit.Disc, 1f);
             ring = Part("Ring", UiKit.Ring, 1f);
             icon = Part("Icon", UiKit.IconSprite(picture), r.W > 90f ? 0.34f : 0.50f);
@@ -198,13 +210,26 @@ namespace Angkot3D
             return image;
         }
 
-        public Transform Knob { get { return icon.transform; } }
+        /// <summary>Turns the picture, for the steering wheel.</summary>
+        public void Turn(float degrees)
+        {
+            icon.transform.localEulerAngles = new Vector3(0f, 0f, degrees);
+            if (bare) fill.transform.localEulerAngles = icon.transform.localEulerAngles;
+        }
 
         public void Set(bool active) { Set(active, UiKit.Citrus); }
 
         public void Set(bool active, Color accent)
         {
             Color c = active ? accent : UiKit.Ivory;
+            if (bare)
+            {
+                fill.color = new Color(UiKit.Graphite.r, UiKit.Graphite.g, UiKit.Graphite.b, 0.42f);
+                icon.color = new Color(c.r, c.g, c.b, active ? 1f : 0.88f);
+                // a pedal goes down under the foot
+                Root.localScale = Vector3.one * (active && !wheel ? 0.92f : 1f);
+                return;
+            }
             fill.color = active ? new Color(c.r, c.g, c.b, 0.66f) : new Color(UiKit.Charcoal.r, UiKit.Charcoal.g, UiKit.Charcoal.b, 0.22f);
             ring.color = new Color(c.r, c.g, c.b, active ? 1f : 0.62f);
             icon.color = active ? UiKit.Graphite : c;

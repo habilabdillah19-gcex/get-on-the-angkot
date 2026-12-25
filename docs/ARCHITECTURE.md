@@ -15,16 +15,22 @@ HUD, peta kecil, dan model hanya membaca `Shift`. Tidak ada angka hiasan.
 
 ## Dari peta asli ke Unity
 
-`tools/map/make_route_map.py` membaca `kapten_muslihat.json` (letak jalan, rel, JPO, Alun-alun dan 20 gedung dari OpenStreetMap lewat Overture Maps) dan membuat `route_map.json` (Unity XZ, meter).
+`tools/map/extract_route.py` mengambil jalur trayek 03 dari data OpenStreetMap (lewat Overture Maps) ke `route_03.json`: garis jalan, simpang, zebra cross, lampu lalu lintas, jembatan, dan gedung. `tools/map/make_route_map.py` meluruskannya menjadi `route_map.json`, lalu `blender/build_route.py` membuat pemandangannya.
 
 | Hal | Aturan |
 |---|---|
-| Sumbu | X ke kanan, Z ke timur sepanjang Jalan Kapten Muslihat |
-| Skala | Jarak sepanjang jalan 1:1. Badan jalan disederhanakan menjadi empat lajur lurus, dan jarak gedung dihitung dari jalan itu |
-| Gedung | Letak, lebar dan jumlah lantai mengikuti data. Tampilan dimodelkan bebas di `blender/landmarks.py`, bank dan toko tanpa merek |
-| Buatan permainan | Letak halte Dewi Sartika, bengkel dan SPBU, lebar lajur |
+| Sumbu | Z = meter yang ditempuh dari Terminal Baranangsiang, X = meter ke kanan dari garis tengah jalan |
+| Jalan lurus | Permintaan desain. Tikungan jalan tidak dimainkan, tetapi bentuk aslinya disimpan di `shape` dan tampil di halaman peta |
+| Skala | Jarak sepanjang jalan 1:1. Simpang, zebra cross, lampu, jembatan, dan gedung berada pada jarak sebenarnya |
+| Lampu lalu lintas | Hanya dua yang tercatat di OpenStreetMap di jalur ini: Juanda dan Gunung Batu |
+| Gedung | Letak, lebar, dan jumlah lantai mengikuti data bila ada. Tampilan dimodelkan bebas, bank, mal, dan toko tanpa merek |
+| Buatan permainan | Lebar lajur, sebagian halte, bengkel, dan zona larangan |
 | Arah tangan | Blender tangan kanan dan Unity tangan kiri. `blender/common.py` memutar setiap node setengah putaran sebelum ekspor FBX, sehingga depan model menjadi +Z |
-| Jarak simulasi | 1 meter dihitung 12 meter untuk bensin (`distanceCompression`) |
+| Yang tampil | `StreetChunks` hanya menyalakan 160 m di belakang sampai 340 m di depan angkot |
+
+### Pilihan trayek
+
+[bogor24update](https://bogor24update.id/tarif-angkot-03-kota-bogor-bubulak-baranangsiang-lengkap-dengan-rutenya/) dan pemberitaan Bogor-Kita tentang sistem satu arah (2016) menyebut Pajajaran, Otista, Juanda, Kapten Muslihat, Jembatan Merah, Gunung Batu, Sindang Barang, Bubulak. Itu yang dipakai. Satu daftar dari 2023 memakai jalan lain lewat Sukasari dan Suryakencana, dari masa jembatan Otista ditutup. Trayek resmi yang berlaku perlu dikonfirmasi ke Dishub.
 
 Jalan, tembok tabrakan, halte, lampu, jalur kendaraan, dan peta kecil semuanya dibaca dari `route_map.json`. Semua bukan koordinat GPS.
 
@@ -51,10 +57,12 @@ Jalan, tembok tabrakan, halte, lampu, jalur kendaraan, dan peta kecil semuanya d
 
 Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ada nominal denda.
 
-## Showcase film
+## Pictures and film without Unity
 
-`tools/Showcase` makes the 60 second reel without Unity: the game on a phone inside an editor window. It is a render, not a recording of the app, and says so in every picture.
+`tools/Showcase` plays a trip with the real rules, two thumbs on the game's own `TouchRouter`, and logs it. Blender renders the logged moment and the display is drawn from the same log. These are renders, not recordings of the app.
 
-1. `dotnet run -c Release --project tools/Showcase -- runs/trip.json 6 cam=10.5,16,74,86,94.3,150,169`, `... runs/late.json 6 late` and `... runs/rain.json 3 rain` play three trips with the real rules and log them. Two thumbs drive through the game's own `TouchRouter`.
-2. `python3 blender/showcase.py runs pictures <shot>` renders one cut of `plan.py` with Cycles from the exported models.
-3. `python3 tools/Showcase/reel.py runs pictures fonts reel.mp4` draws the display, the pages, the phone and the window. `fonts` holds Inter and JetBrains Mono for the window only.
+1. `dotnet run -c Release --project tools/Showcase -- runs/trip.json 3 keep=300-400,2618-2636 look=787` plays the whole route and writes only these metres. `look` presses "Cek spion" at that second.
+2. `python3 blender/showcase.py runs pictures trip@787.9` renders one moment.
+3. `python3 tools/Showcase/still.py runs pictures trip@787.9` draws the display over it.
+
+`plan.py`, `Story.cs` and `reel.py` made the 60 second reel of v0.3.0. Their cuts belong to the old street of one segment and must be chosen again for this route.

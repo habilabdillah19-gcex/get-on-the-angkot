@@ -6,29 +6,29 @@ namespace Angkot3D.Tests
     [Parallelizable(ParallelScope.All)]
     public sealed class PassengerTests
     {
-        static Shift AtA(int onBoard)
+        static Shift AtStop(int onBoard)
         {
             Shift s = Fixture.Empty();
             s.Passengers.Restore(new Passenger[0], 1);
             s.Passengers.StartOnBoard(onBoard);
             foreach (Passenger p in s.Passengers.All) p.destinationStopId = "END";
-            Fixture.PutAt(s, "A");
+            Fixture.PutAt(s, "KATEDRAL");
             return s;
         }
 
         [Test]
         public void T03_TenthPassengerIsAcceptedAndEleventhRefused()
         {
-            Shift s = AtA(9);
-            s.Passengers.AddWaiting("A", "B");
-            s.Passengers.AddWaiting("A", "B");
+            Shift s = AtStop(9);
+            s.Passengers.AddWaiting("KATEDRAL", "TAMAN_TOPI");
+            s.Passengers.AddWaiting("KATEDRAL", "TAMAN_TOPI");
             int refused = 0;
             s.Passengers.Refused += p => refused++;
             Assert.That(s.ToggleDoor(), Is.True);
             Fixture.Run(s, 14f);
             Assert.That(s.Passengers.OnBoard, Is.EqualTo(10));
             Assert.That(refused, Is.EqualTo(1));
-            Assert.That(s.Passengers.WaitingAt("A"), Is.GreaterThanOrEqualTo(1));
+            Assert.That(s.Passengers.WaitingAt("KATEDRAL"), Is.GreaterThanOrEqualTo(1));
             int[] seats = s.Passengers.All.Where(p => p.Inside).Select(p => p.seatIndex).ToArray();
             Assert.That(seats, Is.Unique.And.All.InRange(0, 9));
         }
@@ -36,8 +36,8 @@ namespace Angkot3D.Tests
         [Test]
         public void PassengerWalksToTheDoorInsteadOfTeleporting()
         {
-            Shift s = AtA(0);
-            Passenger p = s.Passengers.AddWaiting("A", "B");
+            Shift s = AtStop(0);
+            Passenger p = s.Passengers.AddWaiting("KATEDRAL", "TAMAN_TOPI");
             s.ToggleDoor();
             float lastX = p.x, lastZ = p.z, longest = 0f;
             while (p.state != PassengerState.Boarding)
@@ -55,8 +55,8 @@ namespace Angkot3D.Tests
         [Test]
         public void ClosingTheDoorFreesTheReservedSeat()
         {
-            Shift s = AtA(0);
-            s.Passengers.AddWaiting("A", "B");
+            Shift s = AtStop(0);
+            s.Passengers.AddWaiting("KATEDRAL", "TAMAN_TOPI");
             s.ToggleDoor();
             Fixture.Run(s, 1.2f);
             Assert.That(s.Passengers.SeatsTaken, Is.EqualTo(1));
@@ -71,22 +71,22 @@ namespace Angkot3D.Tests
         {
             Shift s = Fixture.Empty();
             Assert.That(s.ToggleDoor(), Is.False, "not at a stop");
-            Fixture.PutAt(s, "A");
+            Fixture.PutAt(s, "KATEDRAL");
             s.Car.Speed = 2f;
             Assert.That(s.ToggleDoor(), Is.False, "moving");
             s.Car.Speed = 0f;
             Fixture.PutAt(s, "LARANGAN");
             Assert.That(s.ToggleDoor(), Is.False, "no waiting zone");
-            Fixture.PutAt(s, "C");
+            Fixture.PutAt(s, "SPBU");
             Assert.That(s.ToggleDoor(), Is.False, "fuel station");
-            Fixture.PutAt(s, "A");
+            Fixture.PutAt(s, "KATEDRAL");
             Assert.That(s.ToggleDoor(), Is.True);
         }
 
         [Test]
         public void T04_AngkotCannotMoveWithTheDoorOpen()
         {
-            Shift s = AtA(0);
+            Shift s = AtStop(0);
             s.ToggleDoor();
             float z = s.Car.Z;
             Fixture.Run(s, 3f, new DriverInput(0f, 1f, 0f));
@@ -99,8 +99,8 @@ namespace Angkot3D.Tests
         [Test]
         public void T04_FareIsPaidExactlyOnceAtTheDestination()
         {
-            Shift s = AtA(2);
-            s.Passengers.All[0].destinationStopId = "A";
+            Shift s = AtStop(2);
+            s.Passengers.All[0].destinationStopId = "KATEDRAL";
             Assert.That(s.Ledger.Revenue, Is.Zero);
             for (int i = 0; i < 3; i++)
             {
@@ -117,7 +117,7 @@ namespace Angkot3D.Tests
         [Test]
         public void ImpatientPassengerAsksToLeaveAtTheNextStop()
         {
-            Shift s = AtA(1);
+            Shift s = AtStop(1);
             s.Passengers.All[0].patience = 5f;
             Fixture.Run(s, 0.1f);
             Assert.That(s.Passengers.All[0].askedToLeaveEarly, Is.True);
@@ -129,10 +129,10 @@ namespace Angkot3D.Tests
         [Test]
         public void PatienceAndRoadPressureAreSeparate()
         {
-            Shift s = AtA(5);
+            Shift s = AtStop(5);
             float patience = s.Passengers.AveragePatience;
-            s.Traffic.Add("north_left", CarKind.Mpv, s.Traffic.Along("north_left", -4f, -42f), 5f);
-            s.Car.Place(-4f, -20f, 0f);
+            s.Traffic.Add("north_left", CarKind.Mpv, s.Traffic.Along("north_left", -4.15f, Fixture.Quiet - 22f), 5f);
+            s.Car.Place(-4.15f, Fixture.Quiet, 0f);
             Fixture.Run(s, 8f);
             Assert.That(s.RoadPressure, Is.GreaterThan(0f));
             Assert.That(s.Passengers.AveragePatience, Is.GreaterThan(patience - 15f));

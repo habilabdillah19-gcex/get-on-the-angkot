@@ -18,7 +18,7 @@ namespace Angkot3D
         int[] shapes;
         readonly float[] weight = new float[6];
         Vector3 last;
-        float walked, moving;
+        float walked, moving, raised;
 
         void Awake()
         {
@@ -32,10 +32,10 @@ namespace Angkot3D
             solid.enabled = collides;
             gameObject.SetActive(true);
             last = transform.position;
-            moving = 0f;
+            moving = raised = 0f;
         }
 
-        public void Stand(Vector3 position, float heading, bool hailing)
+        public void Stand(Vector3 position, float heading, bool hailing, bool hand = false)
         {
             transform.SetPositionAndRotation(position, Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, heading * Mathf.Rad2Deg, 0f), 1f - Mathf.Exp(-10f * Time.deltaTime)));
             Vector3 step = position - last;
@@ -48,7 +48,9 @@ namespace Angkot3D
             float phase = Mathf.Repeat(walked, 1f) * 4f;
             int a = (int)phase % 4, b = (a + 1) % 4;
             float t = phase - Mathf.Floor(phase);
-            Pose(a, (1f - t) * moving, b, t * moving, 0f, hailing ? (1f - moving) * (0.75f + 0.25f * Mathf.Sin(Time.time * 7f)) : 0f);
+            // an arm held out towards the cars while crossing, a wave while waiting for an angkot
+            raised = Mathf.MoveTowards(raised, hand ? 0.85f : hailing ? (1f - moving) * (0.75f + 0.25f * Mathf.Sin(Time.time * 7f)) : 0f, Time.deltaTime * 4f);
+            Pose(a, (1f - t) * moving, b, t * moving, 0f, raised);
         }
 
         public void Seat(Vector3 position, Quaternion rotation)
