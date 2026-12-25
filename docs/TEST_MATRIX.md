@@ -1,15 +1,17 @@
-# Matriks uji v0.6.0
+# Matriks uji v0.7.0
 
 Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `dotnet test tools/CoreTests` | **129 lulus, 0 gagal**: 121 tes aturan dan 8 trayek penuh (T17) |
+| `dotnet test tools/CoreTests` | **143 lulus, 0 gagal**: 135 tes aturan dan 8 trayek penuh (T17) |
 | Game berjalan di Godot | Dilihat lewat gambar: menu, kamera sopir, kamera belakang, menengok, cek spion, senja, malam, hujan, tegak dan mendatar |
-| Halaman menu | 13 halaman dilihat pada 540×1170 dan 1280×590, lima yang terpadat juga pada 720×1280 |
-| Sentuhan | Dikirim sebagai kejadian sentuh: Pengaturan, Hujan, Selesai, Mulai narik, lalu pedal gas ditahan. Angkot mencapai 30 km/jam dan pilihan tersimpan |
+| Halaman menu | Garasi (tujuh kata), Pengaturan, jeda, hasil rit, bensin, peta, tentang, dan kredit dilihat tegak (540×1170) atau mendatar (1170×540) |
+| Sentuhan | Dikirim sebagai kejadian sentuh: Mulai narik di garasi, prolog mulai, ketukan melewati prolog, lalu tampilan mengemudi. Geser di garasi dan pembelian belum dicoba dengan sentuhan |
+| Prolog dan epilog | Dilihat lewat gambar pada detik 2 dan 5 (prolog) serta 1,5 dan 5,5 (epilog) |
+| Keseimbangan level | Sopir uji memainkan 10 rit penuh pada level 1, 5, 10, 15, dan 20. Semua sampai di Bubulak. Ia menang di level 1 sampai 15 dan kalah di level 20 |
 | APK debug arm64 | Jadi, 204 MB, tanda tangan sah, izin hanya getar, Android 7 ke atas |
-| Emulator Android 11 (x86_64, tanpa akselerasi) | APK terpasang. Dengan sentuhan: menu utama, Mulai narik, gas sampai 29 km/jam, jeda, menu utama, lalu keluar dengan tombol kembali. Tanpa crash, RAM sekitar 500 MB. Terlalu lambat untuk mengukur kelancaran |
+| Emulator Android 11 (x86_64, tanpa akselerasi), v0.6.0 | APK terpasang. Dengan sentuhan: menu utama, Mulai narik, gas sampai 29 km/jam, jeda, menu utama, lalu keluar dengan tombol kembali. Tanpa crash, RAM sekitar 500 MB. Terlalu lambat untuk mengukur kelancaran |
 | Uji di HP | **Belum dilakukan**. Belum ada angka fps atau RAM |
 
 | ID | Kriteria | Tes aturan | Di Godot |

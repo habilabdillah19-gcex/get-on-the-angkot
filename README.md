@@ -4,13 +4,13 @@ Simulator sopir angkot 3D untuk Android, layar tegak atau mendatar, offline. Pem
 
 | Menu utama | Kamera sopir | Kamera belakang, malam |
 |---|---|---|
-| ![Menu utama](docs/previews/godot-menu.jpg) | ![Kamera sopir](docs/previews/godot-sopir.jpg) | ![Malam](docs/previews/godot-malam.jpg) |
+| ![Garasi](docs/previews/godot-menu.jpg) | ![Kamera sopir](docs/previews/godot-sopir.jpg) | ![Malam](docs/previews/godot-malam.jpg) |
 
 ![Hujan, layar mendatar](docs/previews/godot-hujan.jpg)
 
 *Gambar dari game yang berjalan di Godot pada komputer, bukan rekaman HP.*
 
-**Status v0.6.0:** game sudah pindah ke Godot dan APK debug bisa dibuat. 129 tes aturan lulus. APK sudah dimainkan sebentar di emulator Android 11, tetapi **belum diuji di HP**, jadi kelancarannya belum diketahui. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
+**Status v0.7.0:** garasi satu halaman, level 1 sampai 20 melawan sopir lain, berhenti di mana saja, serta prolog dan epilog setiap rit. 143 tes aturan lulus. Versi 0.6.0 pernah dimainkan sebentar di emulator Android 11, tetapi **belum diuji di HP**, jadi kelancarannya belum diketahui. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
 
 Semua harga, tarif, jarak, kapasitas, dan peta adalah parameter simulasi, bukan informasi resmi atau GPS.
 

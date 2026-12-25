@@ -149,7 +149,8 @@ namespace Angkot3D
         public void Exit()
         {
             Visible = false;
-            angkot.Place = null;
+            // the scene before the trip may have moved it already
+            if (angkot.Place == stand) angkot.Place = null;
             angkot.DoorShown = null;
         }
 

@@ -50,6 +50,7 @@ namespace Angkot3D
 
         readonly Rng rng;
         readonly Queue<ShiftEvent> events = new Queue<ShiftEvent>();
+        bool silent;
         readonly List<float> horns = new List<float>();
         float time, lastHorn = -99f, mirrorUntil = -1f, mirrorAt = -99f, wrongFor, phaseTime, refuelLeft, stoppedInZone, blockingFor, unsafeUntil = -1f;
         float lastAsked = -99f;
@@ -471,6 +472,17 @@ namespace Angkot3D
             lastZ = Car.Z;
         }
 
+        /// <summary>Only the street moves, for a picture of it while the shift itself waits: no clock, no passengers, no events.</summary>
+        public void StreetGoesOn(float dt)
+        {
+            silent = true;
+            Lights.Step(dt);
+            Traffic.Step(dt, Lights, Car, Signals, People, Demand.Congestion * Level.Density);
+            People.Step(dt, Lights, Car, Traffic.Cars);
+            Strollers.Step(dt, Car, Clock.Night);
+            silent = false;
+        }
+
         /// <summary>Progress of things that take time: checking, refuelling, waiting for help.</summary>
         void Work(float dt)
         {
@@ -715,7 +727,7 @@ namespace Angkot3D
         }
 
         void Lose(int reputation) { Reputation = Math.Max(0, Reputation - reputation); }
-        void Say(string text, Tone tone, string detail) { events.Enqueue(new ShiftEvent(text, tone, detail)); }
+        void Say(string text, Tone tone, string detail) { if (!silent) events.Enqueue(new ShiftEvent(text, tone, detail)); }
         bool Refuse(string text, string detail) { Say(text, Tone.Warn, detail); return false; }
 
         void Enter(ShiftPhase phase)

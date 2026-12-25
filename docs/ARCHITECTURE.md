@@ -16,7 +16,9 @@
 | `Street.cs` | Jalan per potongan 100 m di sekitar angkot. Gedung digabung per material di luar jalur utama |
 | `Atmosphere.cs`, `sky.gdshader` | Senja ke malam, hujan, lampu jalan dan toko terdekat |
 | `CameraRig.cs` | Kamera sopir, belakang, menengok, cek spion, turun dari angkot, dan menu |
-| `Pages.cs`, `Menu.cs` | Halaman jeda, peta, hasil, menu utama, dan Pengaturan |
+| `Pages.cs`, `Menu.cs` | Halaman jeda, peta, hasil, garasi, dan Pengaturan |
+| `Garage.cs` | Ruang garasi 3D dan kamera untuk setiap kata |
+| `RitScene.cs` | Prolog dan epilog. Aturan berhenti, hanya jalan di luar yang tetap bergerak |
 | `Preview.cs` | Gambar uji di komputer. Tidak ikut ke APK |
 
 ## Dari peta asli ke game
@@ -46,6 +48,10 @@ Jalan, tembok tabrakan, halte, lampu, jalur kendaraan, dan peta kecil semuanya d
 - `HeadTurn` menghitung arah kepala, paling jauh 105 derajat, dari geseran atau kemiringan HP. Kemiringan di bawah 7 derajat diabaikan.
 - `PhonePose` membaca gravitasi terhadap gambar di layar. Layar baru berputar setelah 60 derajat selama 0,35 detik, jadi memiringkan HP untuk menengok (penuh di 32 derajat) tidak memutar layar.
 - `HudLayout` punya dua susunan: 360 dp lebar saat tegak, 360 dp tinggi saat mendatar.
+
+## Level dan saingan
+
+`Level.cs` memuat semua angka untuk level 1 sampai 20. `Rivals.cs` membuat angkot lain mencari penumpang yang menunggu, menepi, dan membawanya. `ShiftCompetition.cs` menghitung siapa yang mendapat penumpang lebih banyak dan memutuskan naik level di akhir rit. `BalanceTests` (dijalankan dengan nama) memainkan rit penuh pada lima level dan mencetak hasilnya.
 
 ## Setelah benturan
 

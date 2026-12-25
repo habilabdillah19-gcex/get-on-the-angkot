@@ -62,7 +62,7 @@ namespace Angkot3D
                 best = d;
                 near = mark;
             }
-            return s.Map.Section(s.Car.Z).name + (near == null ? "" : ", " + near.label);
+            return s.Map.Section(s.Car.Z).name + (near == null ? "" : ", " + near.label + (near.x < 0f ? " di kiri" : " di kanan"));
         }
 
         public static string Metres(float m) { return m < 950f ? m.ToString("0", CultureInfo.InvariantCulture) + " m" : (m / 1000f).ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',') + " km"; }

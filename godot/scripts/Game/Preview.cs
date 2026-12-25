@@ -9,7 +9,7 @@ namespace Angkot3D
     /// <summary>
     /// Pictures of the running game for a check on a computer without a phone:
     ///   godot --path godot --resolution 1080x2340 -- shot=/tmp/a.png z=2700 kmh=30 seconds=3 view=rear
-    /// Also: x=, night=0..1, look=degrees, mirror, weather=rain, page=menu|pause|map|fuel, entry=0..12, entries=0,1,2, flat (no street), quality=0..2, taps=x:y;x:y:hold in dp, input=gas,brake,left,right, seed=, stats.
+    /// Also: x=, night=0..1, look=degrees, mirror, weather=rain, page=menu|pause|map|fuel|done, entry=0..12, entries=0,1,2, flat (no street), scene=start|end with at=seconds, quality=0..2, taps=x:y;x:y:hold in dp, input=gas,brake,left,right, seed=, stats.
     /// It is compiled only for the editor build, never into the app.
     /// </summary>
     public sealed partial class Game
@@ -52,7 +52,28 @@ namespace Angkot3D
             else if (page == "pause") pages.Pause();
             else if (page == "map") pages.Map();
             else if (page == "fuel") pages.Fuel();
-            else Resume();
+            else if (page == "done")
+            {
+                s.Car.Speed = 0f;
+                s.Car.Place(-4.25f, s.Map.endZ, 0f);
+                Traffic(s, 5);
+                s.ToggleDoor();
+                Traffic(s, 1600);
+                s.ToggleDoor();
+                Traffic(s, 200);
+                s.FinishRit();
+                GD.Print("DONE " + s.Phase);
+                pages.ForPhase();
+            }
+            else
+            {
+                string which = wish.TryGetValue("scene", out string q) ? q : "";
+                opened = Shift.Day + "/" + Shift.Rit;
+                Resume();
+                if (which.Length > 0) running = false;
+                if (which.Length > 0) scene.Play(which == "start", s, false, () => running = true);
+                for (float at = 0f; which.Length > 0 && at < Number("at", 0f); at += 0.04f) scene.Refresh(rig, GetViewport().GetVisibleRect().Size, 0.04f);
+            }
             if (wish.ContainsKey("flat")) Flat();
         }
 
@@ -100,6 +121,50 @@ namespace Angkot3D
             return true;
         }
 
+        /// <summary>moments=2,4.8,7 takes one picture of each second of the scene: a2.png, a4.8.png.</summary>
+        bool NextMoment()
+        {
+            if (!wish.TryGetValue("moments", out string list) || list.Length == 0) return false;
+            string[] left = list.Split(',', 2);
+            wish["moments"] = left.Length > 1 ? left[1] : "";
+            bool start = wish["scene"] == "start";
+            if (!start && Shift.Car.Z < 8000f)
+            {
+                Shift.Car.Place(-4.25f, Shift.Map.endZ, 0f);
+                Shift.StreetGoesOn(0.02f);
+            }
+            running = false;
+            scene.Play(start, Shift, false, () => running = true);
+            street.Show(Shift.Car.Z, true);
+            for (float at = 0f, to = float.Parse(left[0], CultureInfo.InvariantCulture); at < to; at += 0.04f) scene.Refresh(rig, GetViewport().GetVisibleRect().Size, 0.04f);
+            wish["shot"] = wish["base"].Replace(".png", left[0] + ".png");
+            shotIn = 0f;
+            still = 0;
+            return true;
+        }
+
+        /// <summary>places=100,900,-40:2400 looks from the seat at one place after the other, with the head turned when a number stands in front.</summary>
+        bool NextPlace()
+        {
+            if (!wish.TryGetValue("places", out string list) || list.Length == 0) return false;
+            string[] left = list.Split(',', 2), one = left[0].Split(':');
+            wish["places"] = left.Length > 1 ? left[1] : "";
+            Shift.Car.Place(Number("x", Shift.Map.Section(float.Parse(one[^1], CultureInfo.InvariantCulture)).own[0]), float.Parse(one[^1], CultureInfo.InvariantCulture), 0f);
+            Shift.Car.Speed = 0f;
+            running = false;
+            wish["look"] = one.Length > 1 ? one[0] : "0";
+            rig.Head.Reset();
+            for (int i = 0; i < 40 && one.Length > 1; i++) rig.Head.Drag(float.Parse(one[0], CultureInfo.InvariantCulture) / 12f, 0f);
+            Traffic(Shift, 100);
+            angkot.Jump();
+            traffic.Step(Shift.Traffic);
+            street.Show(Shift.Car.Z, true);
+            wish["shot"] = wish["base"].Replace(".png", one[^1] + ".png");
+            shotIn = 0f;
+            still = 0;
+            return true;
+        }
+
         /// <summary>The pages lie over a dark street, and only their text is checked.</summary>
         void Flat()
         {
@@ -111,7 +176,7 @@ namespace Angkot3D
         {
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             if (wish.TryGetValue("shot", out string path)) GetViewport().GetTexture().GetImage().SavePng(path);
-            if (NextPage()) return;
+            if (NextPage() || NextMoment() || NextPlace()) return;
             Rid view = GetViewport().GetViewportRid();
             GD.Print("SHOT running=" + running + " kmh=" + (Shift.Car.Speed * 3.6f).ToString("0") + " z=" + Shift.Car.Z.ToString("0") + " draws=" + RenderingServer.ViewportGetRenderInfo(view, RenderingServer.ViewportRenderInfoType.Visible, RenderingServer.ViewportRenderInfo.DrawCallsInFrame)
                 + " shadow draws=" + RenderingServer.ViewportGetRenderInfo(view, RenderingServer.ViewportRenderInfoType.Shadow, RenderingServer.ViewportRenderInfo.DrawCallsInFrame)

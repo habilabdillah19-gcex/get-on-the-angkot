@@ -350,7 +350,9 @@ INSTITUTIONS = {  # name on the board of public places along the route; private 
     'lelang': 'KANTOR PELAYANAN LELANG', 'diploma': 'KAMPUS DIPLOMA CILIBENDE', 'pasar_gb': 'PASAR GUNUNG BATU', 'nurul_amal': "MASJID JAMI' NURUL AMAL", 'nurul_amal2': 'MASJID NURUL AMAL', 'sd_gb': 'SDN GUNUNG BATU 2', 'alumni': 'GEDUNG ALUMNI', 'smk_infokom': 'SMK INFOKOM',
     'stikes': 'STIKES WIJAYA HUSADA', 'sd_sinbar': 'SDN SINDANG BARANG 2', 'sekolah_pesat': 'SEKOLAH PESAT', 'al_azhar': 'SEKOLAH AL AZHAR', 'distan': 'DINAS PERTANIAN', 'term_laladon': 'TERMINAL LALADON', 'al_madinah': "MASJID JAMI' AL MADINATUL MUNAWAROH",
     'term_bubulak': 'TERMINAL BUBULAK', 'term_bs': 'TERMINAL BARANANGSIANG', 'pos_polisi': 'POS POLISI', 'pasar_bogor': 'PASAR BOGOR', 'hotel': 'HOTEL', 'mall': 'PUSAT BELANJA', 'ruko': 'RUKO DISEWAKAN', 'spbu_loji': 'SPBU SINDANG BARANG LOJI', 'klinik': 'KLINIK', 'kantor': 'KANTOR',
-    'ciliwung': 'SUNGAI CILIWUNG', 'cisadane': 'SUNGAI CISADANE', 'jembatan_merah': 'JEMBATAN MERAH', 'spbu_lain': 'SPBU', 'lapas': 'LEMBAGA PEMASYARAKATAN', 'penyeberangan': 'HATI-HATI MENYEBERANG', 'rel100': '100 M PERLINTASAN KERETA API'}
+    'ciliwung': 'SUNGAI CILIWUNG', 'cisadane': 'SUNGAI CISADANE', 'jembatan_merah': 'JEMBATAN MERAH', 'spbu_lain': 'SPBU', 'lapas': 'LEMBAGA PEMASYARAKATAN', 'penyeberangan': 'HATI-HATI MENYEBERANG', 'rel100': '100 M PERLINTASAN KERETA API',
+    'jalur_bubulak': '03  BARANANGSIANG - BUBULAK', 'jalur_bs': '03  BUBULAK - BARANANGSIANG', 'loket': 'LOKET BUS', 'tunggu': 'RUANG TUNGGU', 'musala': 'MUSALA', 'kantin': 'KANTIN', 'antarkota': 'BUS ANTARKOTA', 'keluar': 'KELUAR', 'bus_jakarta': 'BOGOR - JAKARTA', 'bus_bandung': 'BOGOR - BANDUNG'}
+SMALL = ('jalur_bubulak', 'jalur_bs', 'loket', 'tunggu', 'musala', 'kantin', 'antarkota', 'keluar', 'bus_jakarta', 'bus_bandung')      # read from close by
 ROUTE_TRADES = [('bakso', 'BAKSO & MIE AYAM', 'ES JERUK', '#c3261b', '#ffe45c'), ('ban', 'TAMBAL BAN', 'ANGIN  OLI', '#20242a', '#f2c21a'), ('bangunan', 'TOKO BANGUNAN', 'CAT  SEMEN  PIPA', '#0c5a8a', '#ffe45c'), ('mebel', 'MEBEL JATI', 'KURSI  LEMARI', '#5b2a17', '#ffe6b0'),
     ('gigi', 'KLINIK GIGI', 'SETIAP HARI', '#f3f3ef', '#1583a8'), ('nasi', 'WARUNG NASI', 'KHAS SUNDA', '#0b7a45', '#ffe45c'), ('motor', 'BENGKEL MOTOR', 'SERVIS  GANTI OLI', '#a02018', '#ffffff'), ('seluler', 'GERAI SELULER', 'PULSA  SERVIS', '#1b2a6b', '#ffffff'),
     ('emas', 'TOKO EMAS', 'JUAL BELI', '#e8b04a', '#7a1410'), ('jahit', 'PENJAHIT', 'SERAGAM  KEBAYA', '#e8e2d2', '#5a2a84'), ('buah', 'TOKO BUAH', 'SEGAR SETIAP HARI', '#2f7a1f', '#ffffff'), ('salon', 'SALON', 'POTONG  CREAMBATH', '#c44d7a', '#ffffff'),
@@ -381,8 +383,8 @@ def route_signs():
                 continue
     todo += [(id, t, '', '#0d5d38', '#ffffff', 94, 6) for t, id in names.items()]
     todo += [('st_' + s['id'], s['name'].upper(), '', '#0d5d38', '#ffffff', 94, 6) for s in m['sections']]
-    look = lambda id: ('#f2c21a', '#111315') if id in ('rel100', 'penyeberangan') else ('#b3231c', '#ffffff') if id.startswith('spbu') else ('#12507a', '#ffffff') if id in ('ciliwung', 'cisadane', 'jembatan_merah') else ('#7a1410', '#ffd064') if id in ('dhanagun', 'suryakencana', 'dayeuh') else ('#e9e6da', '#23272b') if len(id) % 3 == 0 else ('#143a5c', '#ffffff') if len(id) % 3 == 1 else ('#1f4a33', '#fff6dc')
-    todo += [('pl_' + id, t, '', *look(id), 100, 8) for id, t in INSTITUTIONS.items()]
+    look = lambda id: ('#f2c21a', '#111315') if id in ('rel100', 'penyeberangan', 'jalur_bubulak', 'jalur_bs', 'keluar') else ('#0a0c10', '#ffb43c') if id.startswith('bus_') else ('#b3231c', '#ffffff') if id.startswith('spbu') else ('#12507a', '#ffffff') if id in ('ciliwung', 'cisadane', 'jembatan_merah') else ('#7a1410', '#ffd064') if id in ('dhanagun', 'suryakencana', 'dayeuh') else ('#e9e6da', '#23272b') if len(id) % 3 == 0 else ('#143a5c', '#ffffff') if len(id) % 3 == 1 else ('#1f4a33', '#fff6dc')
+    todo += [('pl_' + id, t, '', *look(id), 66 if id in SMALL else 100, 8) for id, t in INSTITUTIONS.items()]
     row = 0
     for id, text, small, bg, fg, h, ar in todo:
         w = int(h * ar)
@@ -405,13 +407,13 @@ def route_signs():
             rects['st_' + s['id']] = rects[names[t]]
     x, y = 8, at[1] + row + 8
     for id, rows in ROUTE_BOARDS.items():
-        w, h = 860, 430
+        w, h = 760, 380
         if x + w > W - 8:
             x, y = 8, y + h + 8
         board(im, x, y, w, h, rows)
         rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [2, 'Signs route']
         x += w + 8
-    assert y + 440 < H, y
+    assert y + 388 < H, y
     n = np.tile(noise(2048, 24, 3), (2, 2))
     a = np.asarray(im).astype('float32') * (.82 + .26 * n[..., None]).astype('float32')
     Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(TEX / 'SignsRoute.png')

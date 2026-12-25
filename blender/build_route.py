@@ -737,7 +737,77 @@ def glass_mall(b):
         FLOODS.append(dict(x=x1 + 2, z=round(z0 + (z1 - z0) * (i + .5) / 3, 1), y=5, cool=True))
 
 
-def terminal(name, z0, z1, side, id, x=12.0, deep=26):
+def bus(paint, stripe, id):
+    """A large coach without brand, 11.6 m long, nose to +y, standing on z = 0."""
+    m, L = Mesh(), 5.8
+    half = [(1.20, .38), (1.25, .60), (1.26, 1.45), (1.24, 2.55), (1.17, 2.95), (.98, 3.18), (.55, 3.26)]
+    ring = [(-x, z) for x, z in half] + [(x, z) for x, z in half[::-1]]
+    rows = []
+    for y, k, lift in ((-L, .955, .06), (-L + .12, 1, 0), (L - .55, 1, 0), (L - .16, .985, .03), (L, .93, .10)):
+        rows.append([Vector((x * k, y - (max(0, z - 1.25) * .16 if y > L - .4 else 0), .38 + (z - .38) * (1 - lift * .4) + lift * .2)) for x, z in ring])
+    m.grid(rows, paint, close=True)
+    m.face(rows[0], paint), m.face(rows[-1][::-1], paint)
+    for s in (-1, 1):
+        x = s * 1.262
+        for z, h, mat in ((1.12, .22, stripe), (.52, .16, 'Trim')):
+            m.box((x, 0, z), (.012, 2 * L - .7, h), mat)
+        for i in range(7):                               # side windows, some with a light behind them
+            y = -L + 1.05 + 1.42 * i
+            m.box((s * 1.252, y, 2.02), (.035, 1.34, .98), 'Window cool' if i in (1, 4) else 'Car glass')
+        m.box((x, L - 1.02, 1.55), (.03, .86, 2.1), 'Car glass')
+        m.tube([(s * 1.1, L - .30, 2.75), (s * 1.42, L + .16, 2.62), (s * 1.44, L + .16, 2.1)], .025, 'Black plastic', 6)
+        m.box((s * 1.44, L + .17, 2.12), (.20, .07, .46), 'Black plastic')
+        m.box((s * .88, L - .03, .80), (.46, .10, .20), 'Head lamp')
+        m.box((s * 1.10, -L - .01, 1.05), (.16, .06, .50), 'Tail lamp')
+        for y in (L - 2.55, -L + 2.75):
+            w, r = .15, .50
+            m.lathe((s * (1.22 - w), y, r), (s, 0, 0), [(-w, r * .6), (-w, r * .95), (w * .8, r), (w, r * .95), (w, r * .62), (w * .5, r * .56), (w * .7, 0)], 'Rubber', 22)
+            m.lathe((s * (1.22 - w), y, r), (s, 0, 0), [(w * 1.03, r * .60), (w * .6, r * .5), (w * .9, r * .2), (w * .9, 0)], 'Alloy', 18)
+            m.lathe((s * 1.16, y, r + .02), (s, 0, 0), [(.10, r * 1.16), (.108, r * 1.02)], 'Trim', 22)
+    front = lambda z: L + .015 - max(0, z - 1.25) * .16
+    glass = [[Vector((x, front(z), z)) for x in (-1.06, -.5, .5, 1.06)] for z in (1.28, 1.9, 2.52)]
+    m.grid(glass, 'Car glass'), m.grid(glass, 'Car glass', flip=True)
+    m.box((0, L + .02, .52), (2.1, .10, .26), 'Dash light')
+    m.box((0, -L - .02, 2.2), (1.9, .04, .8), 'Car glass')
+    z, h = 2.72, 1.5 / SIGNS[id][4]                      # where it goes, over the windscreen
+    q = [(.75, front(z) + .03, z), (-.75, front(z) + .03, z), (-.75, front(z + h) + .03, z + h), (.75, front(z + h) + .03, z + h)]
+    m.sign(q, id)
+    return m
+
+
+def fittings(m, side, z0, z1, cx, line):
+    """What people use on a platform: benches, bins, timetable boards, kiosks and the board of the line overhead."""
+    n = max(2, int((z1 - z0 - 12) / 9))
+    for i in range(n):
+        y = z0 + 8 + (z1 - z0 - 16) * i / (n - 1)
+        for d in (-.42, .42):                            # seats back to back
+            m.box((cx + d, y, .80), (.40, 2.2, .05), 'Awning blue')
+            m.box((cx + d * .42, y, 1.05), (.05, 2.2, .42), 'Awning blue')
+            for t in (-.9, .9):
+                m.box((cx + d, y + t, .58), (.34, .05, .42), 'Steel')
+        m.lathe((cx, y + 1.9, .37), (0, 0, 1), [(0, .17), (.70, .20), (.72, 0)], 'Pole green', 10)
+    for y in (z0 + 5.5, z1 - 5.5):                       # read from both directions
+        h = 3.2 / SIGNS[line][4]
+        m.box((cx, y, 3.35), (3.3, .10, h + .10), 'Dark steel')
+        for d in (-1, 1):
+            a, b = (cx - 1.6, cx + 1.6) if d < 0 else (cx + 1.6, cx - 1.6)
+            m.sign([(a, y + d * .06, 3.35 - h / 2), (b, y + d * .06, 3.35 - h / 2), (b, y + d * .06, 3.35 + h / 2), (a, y + d * .06, 3.35 + h / 2)], line)
+        for x in (cx - 1.3, cx + 1.3):
+            m.tube([(x, y, 3.5), (x, y, 4.4)], .02, 'Steel', 6)
+
+
+def kiosk(m, x, y, side, id, colour):
+    """Small stall with a lit counter towards the street."""
+    m.box((x, y, 1.45), (2.2, 3.0, 2.5), 'Wall white')
+    f = x - side * 1.11
+    m.box((f, y, 1.75), (.05, 2.5, 1.1), 'Shop shelf')
+    m.box((f - side * .22, y, 1.16), (.5, 2.7, .07), 'Wood')
+    m.box((f - side * .45, y, 2.52), (1.1, 3.1, .07), colour)
+    h = 2.6 / SIGNS[id][4]
+    m.sign([(f - side * .03, y + side * 1.3, 2.75 - h / 2 + .1), (f - side * .03, y - side * 1.3, 2.75 - h / 2 + .1), (f - side * .03, y - side * 1.3, 2.75 + h / 2 + .1), (f - side * .03, y + side * 1.3, 2.75 + h / 2 + .1)], id)
+
+
+def terminal(name, z0, z1, side, id, x=12.0, deep=26, line=None, coaches=0):
     """Open terminal: long steel roofs over the platforms and a gate at the street. Parked angkots are props."""
     m = Mesh()
     a, b = sorted((side * x, side * (x + deep)))
@@ -757,7 +827,28 @@ def terminal(name, z0, z1, side, id, x=12.0, deep=26):
             m.box((cx, y, 4.1), (.12, 1.5, .06), 'Neon white')
         m.box((cx, (z0 + z1) / 2, .22), (1.6, L - 4, .30), 'Kerb white')
         FLOODS.append(dict(x=round(cx, 1), z=round((z0 + z1) / 2, 1), y=3.7, cool=True))
+        if line:
+            fittings(m, side, z0, z1, cx, line)
     c = (z0 + z1) / 2
+    if line:                                             # the hall of the terminal behind the platforms, and kiosks between
+        from landmarks import building
+        w, back = min(44, z1 - z0 - 4), x + deep + (17 if coaches else 3)
+        floor(m, *sorted((side * (x + deep - .1), side * (back + 12)))[:1], z0, sorted((side * (x + deep - .1), side * (back + 12)))[1], z1, KERB - .10, 'Concrete', 8)
+        q, (tx, ty, tz, size) = building(w, 11, '', 'Wall white', 'joglo' if coaches else 'tile', 'columns', 2, random.Random(len(name)))
+        L = 12.5
+        h = L / SIGNS[id][4]
+        q.box((w / 2, -.16, 6.55), (L + .5, .2, h + .4), 'Dark steel')
+        q.sign([(w / 2 - L / 2, -.28, 6.55 - h / 2), (w / 2 + L / 2, -.28, 6.55 - h / 2), (w / 2 + L / 2, -.28, 6.55 + h / 2), (w / 2 - L / 2, -.28, 6.55 + h / 2)], id)
+        T = Matrix.Translation((side * back, c + side * w / 2, 0)) @ Matrix.Rotation(-side * math.pi / 2, 4, 'Z')
+        m.add(q, T)
+        for i, (k, colour) in enumerate((('pl_loket', 'Awning blue'), ('pl_kantin', 'Awning red'), ('pl_tunggu', 'Awning green'))):
+            kiosk(m, side * (x + deep - 1.6), z0 + 9 + i * (z1 - z0 - 18) / 2, side, k, colour)
+        for i in range(coaches):                         # intercity coaches in their bays, noses to the street
+            k = i % 3
+            y = z0 + 7 + (z1 - z0 - 14) * i / max(1, coaches - 1)
+            b = bus(('Paint White', 'Paint Navy', 'Paint Silver')[k], ('Pump red', 'Paint Yellow', 'Angkot blue')[k], ('pl_bus_jakarta', 'pl_bus_bandung')[i % 2])
+            m.add(b, Matrix.Translation((side * (x + deep + 8.4), y, KERB - .09)) @ Matrix.Rotation(side * math.pi / 2, 4, 'Z'))
+        FLOODS.append(dict(x=round(side * (x + deep + 4), 1), z=round(c, 1), y=7, cool=True))
     g = side * 9.2
     for y in (c - 6, c + 6):
         m.box((g, y, 2.8), (.6, .6, 5.6), 'Dark steel')
@@ -874,9 +965,9 @@ def places():
     for y in (2206, 2224, 2242):
         garden(m, 60, y, 'cool')
     m.object('Place_Istana')
-    terminal('Terminal_Baranangsiang', 96, 158, 1, 'pl_term_bs')
+    terminal('Terminal_Baranangsiang', 96, 158, 1, 'pl_term_bs', line='pl_jalur_bubulak', coaches=6)
     terminal('Terminal_Laladon', 7925, 7950.5, -1, 'pl_term_laladon', 11, 18)
-    terminal('Terminal_Bubulak', 8824, 8872, -1, 'pl_term_bubulak', 12, 26)
+    terminal('Terminal_Bubulak', 8824, 8872, -1, 'pl_term_bubulak', 12, 26, line='pl_jalur_bs')
     filling_station('Spbu_Panaragan', 1, 3440, 3472)
     filling_station('Spbu_Sindangbarang', 1, 7270, 7292)
     filling_station('Spbu_Bubulak', 1, 8549, 8579)

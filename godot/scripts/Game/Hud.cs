@@ -115,8 +115,8 @@ namespace Angkot3D
         public static void Rivalry(Pen pen, Shift shift, DpRect r)
         {
             int all = shift.Taken + shift.RivalTaken;
-            pen.Text("Penumpang Anda " + shift.Taken, r.X, r.Y - 13f, 8f, Pen.Ivory, true);
-            pen.Text("Sopir lain " + shift.RivalTaken, r.X, r.Y - 13f, 8f, Pen.Ivory, true, Align.Right, r.W);
+            pen.Text("Anda dapat " + shift.Taken, r.X, r.Y - 13f, 8f, Pen.Ivory, true);
+            pen.Text("Sopir lain dapat " + shift.RivalTaken, r.X, r.Y - 13f, 8f, Pen.Ivory, true, Align.Right, r.W);
             pen.Bar(r, Pen.Fade(Pen.Ivory, 0.28f));
             if (all == 0) return;
             float mine = r.W * shift.Taken / all;

@@ -18,6 +18,9 @@ namespace Angkot3D
         PeopleView people;
         CameraRig rig;
         Garage garage;
+        RitScene scene;
+        /// <summary>The trip whose first scene has been shown, or that was loaded on the way.</summary>
+        string opened = "";
         string tried = "";
         float triedFor;
         Screen screen;
@@ -83,6 +86,7 @@ namespace Angkot3D
             AddChild(atmosphere = new Atmosphere(models.Materials, street));
             AddChild(rig = new CameraRig(angkot));
             AddChild(garage = new Garage(models, angkot));
+            AddChild(scene = new RitScene(models, angkot));
 
             var picture = new MapPicture(map);
             hud = new Hud(picture);
@@ -115,6 +119,7 @@ namespace Angkot3D
         void Use(Shift shift)
         {
             running = false;
+            opened = "";
             Shift = shift;
             lastImpact = shift.LastImpactAgo;
             hud.Quiet();
@@ -136,7 +141,14 @@ namespace Angkot3D
             router.Reset();
             rig.Head.Reset();
             FollowSky();
-            running = true;
+            string trip = Shift.Day + "/" + Shift.Rit;
+            if (opened == trip || Shift.Car.Z > Shift.Map.startZ + 1f)
+            {
+                running = true;
+                return;
+            }
+            opened = trip;
+            scene.Play(true, Shift, settings.reducedMotion, () => running = true);
         }
 
         void Halt(Action page)
@@ -209,7 +221,8 @@ namespace Angkot3D
 
         void Paint(Pen pen)
         {
-            if (pages.Open) pages.Draw();
+            if (scene.Active) scene.Draw(pen, layout);
+            else if (pages.Open) pages.Draw();
             else hud.Draw(pen, Shift, rig.View);
         }
 
@@ -244,13 +257,18 @@ namespace Angkot3D
         void Send(int finger, TouchPhaseKind phase, Vector2 pixel)
         {
             Vector2 dp = (pixel - screen.Pen.Corner) / screen.Pen.Scale;
-            if (running) router.Touch(finger, phase, dp.X, dp.Y);
+            if (scene.Active)
+            {
+                if (phase == TouchPhaseKind.Up) scene.Skip();
+            }
+            else if (running) router.Touch(finger, phase, dp.X, dp.Y);
             else pages.Touch(phase, dp.X, dp.Y);
         }
 
         void Back()
         {
-            if (running) Halt(pages.Pause);
+            if (scene.Active) scene.Skip();
+            else if (running) Halt(pages.Pause);
             else if (!pages.Return() && pages.AtHome) Leave();
         }
 
@@ -317,13 +335,19 @@ namespace Angkot3D
             hud.Refresh(Shift, dt);
 
             float share = running ? (float)Engine.GetPhysicsInterpolationFraction() : 1f;
-            angkot.Refresh(dt, share, rig.View == CameraView.Driver);
+            angkot.Refresh(dt, share, rig.View == CameraView.Driver || scene.Active);
             traffic.Refresh(share);
             people.Sync(Shift, dt);
             street.Lights(Shift.Lights);
             Indoors(dt);
             atmosphere.Refresh(Shift.Clock.Night, angkot.Transform, angkot, dt);
-            rig.Refresh(dt);
+            if (scene.Active)
+            {
+                Shift.StreetGoesOn(dt);
+                traffic.Step(Shift.Traffic);
+                angkot.Exterior = false;
+            }
+            if (!scene.Active || !scene.Refresh(rig, GetViewport().GetVisibleRect().Size, dt)) rig.Refresh(dt);
             Drawn();
         }
 
@@ -373,7 +397,14 @@ namespace Angkot3D
             angkot.Step();
             traffic.Step(Shift.Traffic);
             street.Show(Shift.Car.Z);
-            if (Shift.Phase == ShiftPhase.RitDone || Shift.Phase == ShiftPhase.Towed || Shift.Phase == ShiftPhase.Incident) Halt(() => pages.ForPhase());
+            if (Shift.Phase == ShiftPhase.RitDone || Shift.Phase == ShiftPhase.Towed || Shift.Phase == ShiftPhase.Incident) Halt(Ended);
+        }
+
+        /// <summary>A trip that reached the terminal ends with its scene, then comes the result.</summary>
+        void Ended()
+        {
+            if (Shift.Phase == ShiftPhase.RitDone) scene.Play(false, Shift, settings.reducedMotion, () => pages.ForPhase());
+            else pages.ForPhase();
         }
 
         void Tap(Control c)

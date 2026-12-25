@@ -1,5 +1,18 @@
 # Perubahan
 
+## 0.7.0 (25 Desember 2026)
+
+- Garasi, armada, trayek, keuangan, dan karier menjadi satu halaman: angkot 3D di garasi dengan tulisan di sekelilingnya. Kamera bergerak ke bagian yang dipilih, angkot bisa diputar dengan jari.
+- Pengaturan tampil di atas dasbor. Setir, pandangan, dan goyangan langsung bereaksi saat pilihannya diubah.
+- Level 1 sampai 20 melawan sopir angkot lain. Naik level bila penumpang yang naik lebih banyak daripada yang diangkut sopir lain dalam satu rit. Yang berubah: jumlah saingan (1 sampai 5), kecepatan mereka merebut penumpang, kepadatan jalan, jumlah orang di pinggir jalan, kesediaan memberi jalan, kesabaran pengendara di belakang, dan mobil parkir di jalan sempit.
+- Berhenti di mana saja di tepi kiri. Ada orang yang menunggu di luar halte, dan penumpang yang berseru "Kiri, Bang!". Risikonya: tanpa sein kiri kendaraan di belakang kaget, dan berhenti di dekat halte, simpang, atau zebra cross dicatat Dishub.
+- Prolog di Terminal Baranangsiang dan epilog di Terminal Bubulak, dalam gerak lambat. Bisa dilewati dengan ketukan.
+- Kedua terminal lebih lengkap: gedung, papan trayek 03, loket, bangku, dan bus antarkota di Baranangsiang. Layar menyebut bangunan di kiri atau kanan jalan.
+- Sopir berganti rupa: topi, kumis, handuk di leher, dan sepatu. Semua orang di jalan bersepatu.
+- Penyeberang yang lama menunggu diberi jalan, dan berjalan memutar kendaraan yang berhenti di zebra cross. Macet yang tidak pernah lepas di simpang sudah diperbaiki.
+- Rem dari bengkel sekarang juga terasa saat kondisi angkot 100%.
+- 143 tes aturan.
+
 ## 0.6.0 (25 Desember 2026)
 
 - Pindah dari Unity ke Godot 4.8 dengan C#. Tidak ada lisensi berbayar, akun, atau secret GitHub yang diperlukan. Aturan game tetap sama.
