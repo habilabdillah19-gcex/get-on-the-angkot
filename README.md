@@ -10,7 +10,7 @@ Simulator sopir angkot 3D untuk Android, layar tegak atau mendatar, offline. Pem
 
 *Gambar dari game yang berjalan di Godot pada komputer, bukan rekaman HP.*
 
-**Status v0.6.0:** game sudah pindah ke Godot dan APK debug bisa dibuat. 129 tes aturan lulus. **Belum diuji di HP**, jadi kelancaran dan pemakaian RAM belum diketahui. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
+**Status v0.6.0:** game sudah pindah ke Godot dan APK debug bisa dibuat. 129 tes aturan lulus. APK sudah dimainkan sebentar di emulator Android 11, tetapi **belum diuji di HP**, jadi kelancarannya belum diketahui. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
 
 Semua harga, tarif, jarak, kapasitas, dan peta adalah parameter simulasi, bukan informasi resmi atau GPS.
 
