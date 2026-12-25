@@ -11,9 +11,11 @@ import plan
 
 STRIDE = 1.35
 # hips of the driver who shouts from the right front window, as in ProjectBuilder.cs
-WINDOW = {'Car_Taxi': (.40, .05, .50), 'Car_Mpv': (.42, .10, .62), 'Car_Suv': (.46, .10, .72), 'Car_Angkot': (.42, .60, .80), 'Car_Angkot_02': (.42, .60, .80), 'Car_Truck': (.48, 1.75, 1.12)}
+WINDOW = {'Car_Taxi': (.64, .05, .70), 'Car_Mpv': (.68, .10, .84), 'Car_Suv': (.70, .10, .94), 'Car_Angkot': (.66, .60, 1.0), 'Car_Angkot_02': (.66, .60, 1.0), 'Car_Truck': (.80, 1.75, 1.32)}
 KIND = {'Sedan': 'Car_Taxi', 'Mpv': 'Car_Mpv', 'Suv': 'Car_Suv', 'Truck': 'Car_Truck'}
 ROADS = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
+
+LEAN = math.radians(24)
 
 
 def ground(x, z):
@@ -109,7 +111,7 @@ class Crowd:
                 o = frame
                 if model in WINDOW:
                     d, _ = self.st.put('Scolder', *WINDOW[model][:2], height=WINDOW[model][2])
-                    d.parent = frame
+                    d.parent, d.rotation_euler = frame, (0, -LEAN, math.pi)      # out of the window, head in the open
                     self.shout[key] = d, [c.data.shape_keys.key_blocks for c in self.st.deep(d) if c.type == 'MESH']
             self.all[key] = o, keys, glow
         return self.all[key]
@@ -209,16 +211,17 @@ class Rig:
         car, behind = (Matrix.Rotation(-a, 3, 'Z') for a in (h, g['yaw']))
         here = Vector((x, z, 0))
         eye = here + car @ (self.eye + rattle)
-        back = here + behind @ (Vector((0, -6.3 - min(1.2, v * 3.6 * .02), 2.75)) + 2 * rattle)
+        back = here + behind @ (Vector((-1.3 * g['wide'], -6.3 - 3.4 * g['wide'] - min(1.2, v * 3.6 * .02), 2.75 + .8 * g['wide'])) + 2 * rattle)
         inside = self.look(h + rad(-5.5 + g['glance']) + wheel * .25, rad(6.5 + g['pitch']), rad(-g['roll']))
-        self.o.location = eye.lerp(back, b)
-        self.o.rotation_quaternion = inside.slerp(self.look(g['yaw'], rad(9.4), 0), b)
-        self.o.data.angle = rad(lerp(72, 56, b))
+        outside = b > .25
+        self.o.location = (here + behind @ Vector((0, -4.1, 2.35))).lerp(back, (b - .25) / .75) if outside else eye
+        self.o.rotation_quaternion = self.look(g['yaw'], rad(9.4), 0) if outside else inside
+        self.o.data.angle = rad(56 if outside else 72)
         for c in self.driver:
             c.hide_render = b <= .25
         for c in self.cabin:
-            c.hide_render = b > .5
-        self.sc.view_settings.exposure = self.base + lerp(.85, .65, b)     # small phone pictures need a little more
+            c.hide_render = outside
+        self.sc.view_settings.exposure = self.base + (.65 if outside else .85)     # small phone pictures need a little more
 
 
 def film(runs, out, name, W, H, spp, threads, first, step):

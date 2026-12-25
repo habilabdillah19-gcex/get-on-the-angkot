@@ -13,7 +13,7 @@ namespace Angkot3D
         Camera view;
         Shift shift;
         Vector3 rearPosition;
-        float rearYaw, blend, glance, roll, pitch, shake, seed;
+        float rearYaw, blend, glance, mirrorTime, wide, roll, pitch, shake, seed;
 
         public CameraView View { get; private set; }
         public float ShakeScale = 1f;
@@ -45,7 +45,10 @@ namespace Angkot3D
             float ease = 1f - Mathf.Exp(-6f * dt);
             roll = Mathf.Lerp(roll, Mathf.Clamp(m.YawRate * m.Speed * 0.35f, -2.2f, 2.2f), ease);
             pitch = Mathf.Lerp(pitch, Mathf.Clamp(-m.LastAcceleration * 0.35f, -1.6f, 1.6f), ease);
-            glance = Mathf.Lerp(glance, shift.MirrorChecked && View == CameraView.Driver ? 24f : 0f, 1f - Mathf.Exp(-8f * dt));
+            // a short look at the mirror, then back to the road; while an officer gives orders, half an eye on them
+            mirrorTime = shift.MirrorChecked ? mirrorTime + dt : 0f;
+            float aside = shift.Patrol.State == PatrolState.Ordering ? -12f : mirrorTime > 0f && mirrorTime < 0.45f ? 20f : 0f;
+            glance = Mathf.Lerp(glance, View == CameraView.Driver ? aside : 0f, 1f - Mathf.Exp((aside < 0f ? -3f : -8f) * dt));
             shake = Mathf.MoveTowards(shake, 0f, dt * 1.8f);
             seed += dt * 24f;
             float road = Mathf.Min(1f, m.Kmh / 45f) * 0.0035f;
@@ -56,12 +59,16 @@ namespace Angkot3D
 
             rearYaw = Mathf.LerpAngle(rearYaw, car.eulerAngles.y, 1f - Mathf.Exp(-4.5f * dt));
             Quaternion behind = Quaternion.Euler(0f, rearYaw, 0f);
-            Vector3 back = car.position + behind * new Vector3(0f, 2.75f, -6.3f - Mathf.Min(1.2f, m.Kmh * 0.02f)) + behind * rattle * 2f;
+            // on the other side of the road the camera falls back and moves left, so the car being passed stays in the picture
+            wide = Mathf.Lerp(wide, m.X > 0f && Mathf.Cos(m.Heading) > 0.5f ? 1f : 0f, 1f - Mathf.Exp(-1.8f * dt));
+            Vector3 back = car.position + behind * new Vector3(-1.3f * wide, 2.75f + 0.8f * wide, -6.3f - 3.4f * wide - Mathf.Min(1.2f, m.Kmh * 0.02f)) + behind * rattle * 2f;
             Quaternion look = behind * Quaternion.Euler(9.4f, 0f, 0f);
 
-            transform.SetPositionAndRotation(Vector3.Lerp(eye, back, t), Quaternion.Slerp(inside, look, t));
-            view.fieldOfView = Mathf.Lerp(DriverFov, RearFov, t);
-            view.nearClipPlane = t < 0.5f ? 0.04f : 0.15f;
+            // the glide starts outside the rear window: a path through the cabin would show the inside of the roof
+            Vector3 outside = Vector3.Lerp(car.position + behind * new Vector3(0f, 2.35f, -4.1f), back, Mathf.InverseLerp(0.25f, 1f, t));
+            transform.SetPositionAndRotation(t <= 0.25f ? eye : outside, t <= 0.25f ? inside : look);
+            view.fieldOfView = t <= 0.25f ? DriverFov : RearFov;
+            view.nearClipPlane = t <= 0.25f ? 0.04f : 0.15f;
             angkot.Exterior = t > 0.25f;
         }
 

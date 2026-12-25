@@ -67,9 +67,8 @@ def display(im, f):
         if share > 0: bar(im, x, y, max(4, w * share), TONE[tone], 1)
     if f['main'] == 'Red' and 90 < f['z'] < 150: text(d, 150, 37, 'Hijau dalam %.0f dtk' % f['redLeft'], 9, RED)
     if f['low'] and f['phase'] == 'Driving':
-        text(d, 17, 184, 'PILIH SPBU, JARAK SIMULASI', 8)
-        for i, (name, modeled, near) in enumerate(h['stations'][:3]):
-            text(d, 17, 196 + 12 * i, name, 9, CITRUS if modeled else IVORY if near else AMBER)
+        for name, modeled, near in h['stations']:
+            if modeled: text(d, 17, 184, name, 9, CITRUS if near else AMBER)
     lit = f['signal'] if f['lit'] else ''
     b = H / K
     control(im, d, 'Pause', 304, 6, 48, '', CITRUS if 'Pause' in on else None)

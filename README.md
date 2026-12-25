@@ -10,7 +10,7 @@ Simulator sopir angkot 3D untuk Android, portrait 9:16, offline. Pemain menjalan
 
 *Render Blender dari model game yang sama. HUD ditempel menurut `HudLayout.cs` dengan angka contoh. Bukan tangkapan layar Unity dan bukan rekaman permainan.*
 
-**Status v0.3.0:** kode, model, pembuat scene, tes, dan CI sudah ada. 92 tes aturan lulus, dan semua C# lolos kompilasi terhadap Unity 6000.3.28f1 dan URP 17.3. Project ini **belum pernah dibuka di Unity Editor, belum ada APK, dan belum diuji di HP**. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
+**Status v0.3.0:** kode, model, pembuat scene, tes, dan CI sudah ada. 102 tes aturan lulus, dan semua C# lolos kompilasi terhadap Unity 6000.3.28f1 dan URP 17.3. Project ini **belum pernah dibuka di Unity Editor, belum ada APK, dan belum diuji di HP**. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
 
 Semua harga, tarif, jarak, kapasitas, dan peta adalah parameter simulasi, bukan informasi resmi atau GPS.
 

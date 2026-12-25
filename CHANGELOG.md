@@ -11,8 +11,12 @@
 - Tombol mundur berupa huruf R, menyala saat gigi mundur masuk.
 - Jalan padat sejak awal rit, truk, angkot lain, dan motor yang menyelip di sela lajur. JPO di depan stasiun.
 - Tombol menyala saat ditekan, termasuk kamera, jeda, dan aksi. Bayangan tepi layar menutup area status bar.
-- Alat video reels 45 detik di `tools/Showcase`: satu permainan yang dikendalikan lewat `TouchRouter`, ditampilkan di layar HP.
-- 92 tes aturan, tes EditMode dan PlayMode, dan workflow APK.
+- Jalan memakai letak sebenarnya: rel, JPO, Alun-alun, simpang, dan 20 gedung di kedua sisi (Taman Topi Square, RS Bhayangkara, Polresta, Klinik Melania, Budi Mulia, Gereja Katedral, Perpustakaan, dan lain-lain).
+- Menyalip lewat jalur lawan, petugas Satpol PP yang menyuruh jalan, dan sopir lain yang marah dari jendela.
+- Kendaraan masuk dan keluar jauh dari pandangan, tidak lagi hilang di depan pemain. Semua plat berawalan F.
+- Huruf HUD lebih kecil, setir lebih berputar, bodi angkot dan daun pohon lebih alami.
+- Alat video reels 60 detik di `tools/Showcase`: satu permainan yang dikendalikan lewat `TouchRouter`, ditampilkan di layar HP.
+- 102 tes aturan, tes EditMode dan PlayMode, dan workflow APK.
 - Nama produk menjadi Get On The Angkot.
 
 ## 0.2.1

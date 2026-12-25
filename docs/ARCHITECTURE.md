@@ -13,15 +13,16 @@ Urutan satu langkah fisika (`ShiftController.FixedUpdate`, 50 kali per detik):
 
 HUD, peta kecil, dan model hanya membaca `Shift`. Tidak ada angka hiasan.
 
-## Dari peta handover ke Unity
+## Dari peta asli ke Unity
 
-`tools/map/make_route_map.py` mengubah `scene_map.json` (Blender XY) menjadi `route_map.json` (Unity XZ, meter).
+`tools/map/make_route_map.py` membaca `kapten_muslihat.json` (letak jalan, rel, JPO, Alun-alun dan 20 gedung dari OpenStreetMap lewat Overture Maps) dan membuat `route_map.json` (Unity XZ, meter).
 
 | Hal | Aturan |
 |---|---|
-| Sumbu | X handover menjadi X Unity (kanan), Y handover menjadi Z Unity (arah jalan) |
-| Titik nol | Sama dengan titik nol handover |
-| Skala | Lebar jalan tetap. Panjang jalan direntangkan per bagian supaya ada ruang untuk mengemudi. Tabelnya ada di `stretch` |
+| Sumbu | X ke kanan, Z ke timur sepanjang Jalan Kapten Muslihat |
+| Skala | Jarak sepanjang jalan 1:1. Badan jalan disederhanakan menjadi empat lajur lurus, dan jarak gedung dihitung dari jalan itu |
+| Gedung | Letak, lebar dan jumlah lantai mengikuti data. Tampilan dimodelkan bebas di `blender/landmarks.py`, bank dan toko tanpa merek |
+| Buatan permainan | Letak halte Dewi Sartika, bengkel dan SPBU, lebar lajur |
 | Arah tangan | Blender tangan kanan dan Unity tangan kiri. `blender/common.py` memutar setiap node setengah putaran sebelum ekspor FBX, sehingga depan model menjadi +Z |
 | Jarak simulasi | 1 meter dihitung 12 meter untuk bensin (`distanceCompression`) |
 
@@ -52,8 +53,8 @@ Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ad
 
 ## Showcase film
 
-`tools/Showcase` makes the 45 second reel without Unity: the game on a phone inside an editor window. It is a render, not a recording of the app, and says so in every picture.
+`tools/Showcase` makes the 60 second reel without Unity: the game on a phone inside an editor window. It is a render, not a recording of the app, and says so in every picture.
 
-1. `dotnet run --project tools/Showcase -- runs/trip.json 7 cam=5.35,85.6,124` and `... runs/rain.json 3 rain` play two trips with the real rules and log them. Two thumbs drive through the game's own `TouchRouter`.
+1. `dotnet run -c Release --project tools/Showcase -- runs/trip.json 6 cam=10.5,16,74,86,94.3,150,169`, `... runs/late.json 6 late` and `... runs/rain.json 3 rain` play three trips with the real rules and log them. Two thumbs drive through the game's own `TouchRouter`.
 2. `python3 blender/showcase.py runs pictures <shot>` renders one cut of `plan.py` with Cycles from the exported models.
 3. `python3 tools/Showcase/reel.py runs pictures fonts reel.mp4` draws the display, the pages, the phone and the window. `fonts` holds Inter and JetBrains Mono for the window only.

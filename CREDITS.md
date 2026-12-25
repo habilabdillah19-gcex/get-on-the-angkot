@@ -16,4 +16,4 @@ Bangunan stasiun, jalan, dan taman hanya terinspirasi kawasan Stasiun Bogor. Sem
 
 ## Acuan tata letak
 
-Letak JPO Stasiun Bogor memakai data OpenStreetMap dan Overture Maps sebagai acuan (© kontributor OpenStreetMap, ODbL). Data mentahnya tidak ikut di repo, dan tidak ada gambar Google Street View yang dipakai.
+Letak jalan, rel, JPO, Alun-alun dan gedung di Jalan Kapten Muslihat memakai data OpenStreetMap dan Overture Maps sebagai acuan (© kontributor OpenStreetMap, ODbL). Data mentahnya tidak ikut di repo, dan tidak ada gambar Google Street View yang dipakai.

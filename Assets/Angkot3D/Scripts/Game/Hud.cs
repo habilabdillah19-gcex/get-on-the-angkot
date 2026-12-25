@@ -26,7 +26,7 @@ namespace Angkot3D
         readonly Text[] barNames = new Text[HudState.BarCount], barValues = new Text[HudState.BarCount];
         readonly Image[] barFills = new Image[HudState.BarCount];
         readonly HudBar[] bars = new HudBar[HudState.BarCount];
-        Text[] stations;
+        Text station;
         Image progress, traveller;
         float slow, eventLeft;
         ShiftEvent shown;
@@ -74,8 +74,7 @@ namespace Angkot3D
                 UiKit.Bar("Bar", root, r, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.28f));
                 barFills[i] = UiKit.Bar("Level", root, r, UiKit.Citrus);
             }
-            stations = new Text[4];
-            for (int i = 0; i < stations.Length; i++) stations[i] = Label(new DpRect(17, 184 + 12 * i, 290, 11), i == 0 ? 8 : 9, UiKit.Ivory);
+            station = Label(new DpRect(17, 184, 290, 11), 9, UiKit.Amber);
 
             Round(Control.Pause, Icon.Pause, "");
             Round(Control.Camera, Icon.Camera, "POV");
@@ -182,15 +181,15 @@ namespace Angkot3D
             speed.text = HudState.Speed(shift);
             gear.text = shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "km/jam" : "MESIN MATI";
 
-            bool choose = shift.Fuel.Low && shift.Phase == ShiftPhase.Driving;
-            stations[0].text = choose ? "PILIH SPBU, JARAK SIMULASI" : "";
-            List<StationOption> options = choose ? shift.FuelOptions() : null;
-            for (int i = 1; i < stations.Length; i++)
-            {
-                bool any = choose && i <= options.Count;
-                stations[i].text = any ? Station(options[i - 1]) : "";
-                if (any) stations[i].color = options[i - 1].Station.Modeled ? UiKit.Citrus : options[i - 1].Reachable ? UiKit.Ivory : UiKit.Amber;
-            }
+            // one line on the road, the whole list is on the map page
+            station.text = "";
+            if (shift.Fuel.Low && shift.Phase == ShiftPhase.Driving)
+                foreach (StationOption o in shift.FuelOptions())
+                    if (o.Station.Modeled)
+                    {
+                        station.text = Station(o);
+                        station.color = o.Reachable ? UiKit.Citrus : UiKit.Amber;
+                    }
         }
 
         public static string Station(StationOption o)

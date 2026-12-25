@@ -517,7 +517,19 @@
    "id": "polisi_1",
    "label": "Jl. Polisi 1",
    "x": 34,
-   "z": -113.0
+   "z": -133.0
+  },
+  {
+   "id": "polresta",
+   "label": "Polresta",
+   "x": 34,
+   "z": -88
+  },
+  {
+   "id": "katedral",
+   "label": "Katedral",
+   "x": 34,
+   "z": 126
   },
   {
    "id": "juanda",

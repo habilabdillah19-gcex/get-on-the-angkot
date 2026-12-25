@@ -109,8 +109,6 @@ namespace Angkot3D
             if (s.DoorOpen) return s.Passengers.DoorBusy ? "Penumpang naik turun" : "Tutup pintu sebelum jalan";
             MapSignal line = s.Map.Signal("main");
             float toLine = line.z - s.Car.Z;
-            if (s.Lights.Main == Light.Red && toLine > 0f && toLine < 45f) { tone = Tone.Bad; return "Lampu merah, berhenti"; }
-            if (s.People.OnRoad && toLine > 0f && toLine < 30f) { tone = Tone.Warn; return "Dahulukan penyeberang"; }
             if (toLine > 0f && toLine < 48f && s.Car.X < -(s.Map.laneCentres[0] + s.Map.laneCentres[1]) / 2f) return "Sein kanan, pindah ke lajur kanan";
             if (zone != null && zone.Kind == StopKind.Restricted) { tone = Tone.Warn; return "Dilarang ngetem di sini"; }
             if (zone != null && zone.Kind == StopKind.Fuel) return s.EngineOn ? "Berhenti dan matikan mesin" : "Pilih jumlah bensin";

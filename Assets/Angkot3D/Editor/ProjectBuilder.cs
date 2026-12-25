@@ -34,8 +34,8 @@ namespace Angkot3D.Editor
         /// <summary>Hips of the driver who shouts from the right front window.</summary>
         static readonly Dictionary<string, Vector3> Windows = new Dictionary<string, Vector3>
         {
-            { "Car_Taxi", new Vector3(0.40f, 0.50f, 0.05f) }, { "Car_Mpv", new Vector3(0.42f, 0.62f, 0.10f) }, { "Car_Suv", new Vector3(0.46f, 0.72f, 0.10f) },
-            { "Car_Angkot", new Vector3(0.42f, 0.80f, 0.60f) }, { "Car_Angkot_02", new Vector3(0.42f, 0.80f, 0.60f) }, { "Car_Truck", new Vector3(0.48f, 1.12f, 1.75f) }
+            { "Car_Taxi", new Vector3(0.64f, 0.70f, 0.05f) }, { "Car_Mpv", new Vector3(0.68f, 0.84f, 0.10f) }, { "Car_Suv", new Vector3(0.70f, 0.94f, 0.10f) },
+            { "Car_Angkot", new Vector3(0.66f, 1.00f, 0.60f) }, { "Car_Angkot_02", new Vector3(0.66f, 1.00f, 0.60f) }, { "Car_Truck", new Vector3(0.80f, 1.32f, 1.75f) }
         };
 
         static readonly Dictionary<string, GameObject> made = new Dictionary<string, GameObject>();
@@ -297,6 +297,7 @@ namespace Angkot3D.Editor
             {
                 Transform driver = Instantiate(ModelPrefab("Scolder"), car.transform);
                 driver.localPosition = window;
+                driver.localRotation = Quaternion.AngleAxis(-24f, Vector3.forward) * driver.localRotation;     // leans out
                 body.scolder = driver.GetComponentInChildren<SkinnedMeshRenderer>();
                 body.scolder.localBounds = new Bounds(body.scolder.localBounds.center, body.scolder.localBounds.size * 1.6f);
                 body.scolder.enabled = false;

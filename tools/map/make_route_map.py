@@ -134,7 +134,7 @@ data = dict(
     forecourts=[rect('spbu_veteran', -17, F0, -ROAD, F1)],
     landmarks=[dict(id=i, label=n, x=x, z=y) for i, n, x, y in (
         ('stasiun', 'Stasiun Bogor', -34, -227), ('jpo', 'JPO Stasiun', 7, z('jpo')), ('alun_alun', 'Alun-alun', -34, (P0 + P1) / 2), ('mayor_oking', 'Jl. Mayor Oking', -34, z('mayor_oking')), ('dewi_sartika', 'Jl. Dewi Sartika', -34, z('dewi_sartika')),
-        ('paledang', 'Jl. Paledang', 34, z('paledang')), ('polisi_1', 'Jl. Polisi 1', 34, z('polisi_1')), ('juanda', 'Jl. Ir. H. Juanda', 40, N + 14))],
+        ('paledang', 'Jl. Paledang', 34, z('paledang')), ('polisi_1', 'Jl. Polisi 1', 34, z('polisi_1') - 20), ('polresta', 'Polresta', 34, -88), ('katedral', 'Katedral', 34, 126), ('juanda', 'Jl. Ir. H. Juanda', 40, N + 14))],
     rail=rect('rel', -60, RAIL - 1.6, 60, RAIL + 1.6), footbridgeZ=z('jpo'),
     overtake=rect('overtake', 0, SARTIKA[1] + 2, ROAD, F0 - 4),
     walls=walls, stops=stops, nodes=nodes, edges=edges,
