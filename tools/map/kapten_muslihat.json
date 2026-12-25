@@ -1,5 +1,5 @@
 {
- "source": "Overture Maps 2026-12-16.0, theme transportation and places, from OpenStreetMap contributors (ODbL 1.0)",
+ "source": "Overture Maps 2026-12-16.0, themes transportation, places and buildings, from OpenStreetMap contributors (ODbL 1.0)",
  "frame": "along: metres eastwards along Jalan Kapten Muslihat from Jalan Paledang; side: metres to the north of its eastbound carriageway",
  "roads": [
   {"id": "merdeka", "name": "Jalan Merdeka / Jalan Veteran", "along": -150, "side": "north"},
@@ -15,5 +15,27 @@
   {"id": "jpo", "name": "Jembatan penyeberangan stasiun (beratap)", "along": 89, "side": 0},
   {"id": "rel", "name": "Rel Jakarta Kota - Bogor - Padalarang", "along": 96, "side": 0},
   {"id": "alun_alun", "name": "Alun-alun Kota Bogor", "from": 130, "to": 203, "side": 35}
+ ],
+ "buildings": [
+  {"id": "lapas", "name": "Lapas Kelas IIA Paledang", "side": "south", "from": -77, "to": -14, "front": 19, "depth": 40, "floors": 2},
+  {"id": "pln", "name": "Kantor PLN", "side": "south", "from": 25, "to": 76, "front": 26, "depth": 24, "floors": 2},
+  {"id": "aula", "name": "Gedung kantor", "side": "south", "from": 78, "to": 89, "front": 25, "depth": 30, "floors": 2},
+  {"id": "taman_topi", "name": "Taman Topi Square", "side": "south", "from": 108, "to": 137, "front": 24, "depth": 40, "floors": 2},
+  {"id": "toserba", "name": "Pusat belanja", "side": "south", "from": 138, "to": 156, "front": 22, "depth": 40, "floors": 3},
+  {"id": "rs_bhayangkara", "name": "Rumah Sakit Bhayangkara", "side": "south", "from": 171, "to": 187, "front": 19, "depth": 40, "floors": 2},
+  {"id": "polresta", "name": "Polresta Bogor Kota", "side": "south", "from": 189, "to": 215, "front": 31, "depth": 25, "floors": 2},
+  {"id": "polresta_annex", "name": "Bangunan samping Polresta", "side": "south", "from": 218, "to": 236, "front": 18, "depth": 28, "floors": 1},
+  {"id": "klinik", "name": "Klinik Melania", "side": "south", "from": 238, "to": 262, "front": 28, "depth": 32, "floors": 2},
+  {"id": "budi_mulia", "name": "Seminari dan Sekolah Budi Mulia", "side": "south", "from": 278, "to": 328, "front": 22, "depth": 45, "floors": 2},
+  {"id": "katedral", "name": "Gereja Katedral Bogor", "side": "south", "from": 371, "to": 430, "front": 24, "depth": 23, "floors": null},
+  {"id": "bank_1", "name": "Bank", "side": "north", "from": 222, "to": 247, "front": 25, "depth": 33, "floors": 2},
+  {"id": "bank_2", "name": "Bank", "side": "north", "from": 248, "to": 261, "front": 31, "depth": 28, "floors": 3},
+  {"id": "bank_3", "name": "Bank", "side": "north", "from": 262, "to": 276, "front": 24, "depth": 34, "floors": 1},
+  {"id": "bank_4", "name": "Bank", "side": "north", "from": 294, "to": 302, "front": 35, "depth": 34, "floors": 3},
+  {"id": "bank_5", "name": "Bank", "side": "north", "from": 304, "to": 322, "front": 29, "depth": 30, "floors": 1},
+  {"id": "kantor", "name": "Kantor", "side": "north", "from": 324, "to": 332, "front": 28, "depth": 40, "floors": 2},
+  {"id": "kemuning_gading", "name": "Gedung Kemuning Gading", "side": "north", "from": 334, "to": 352, "front": 32, "depth": 37, "floors": 1},
+  {"id": "perpustakaan", "name": "Perpustakaan dan Galeri Kota Bogor", "side": "north", "from": 355, "to": 401, "front": 24, "depth": 40, "floors": 3},
+  {"id": "bank_6", "name": "Bank", "side": "north", "from": 406, "to": 430, "front": 31, "depth": 24, "floors": 1}
  ]
 }

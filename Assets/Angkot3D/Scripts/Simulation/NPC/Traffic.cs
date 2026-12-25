@@ -48,7 +48,7 @@ namespace Angkot3D
             Width = kind == CarKind.Motor ? 0.75f : kind == CarKind.Truck ? 1.9f : kind == CarKind.Suv ? 1.86f : 1.73f;
             Reaction = rng.Range(0.45f, 0.95f);
             Headway = rng.Range(0.8f, 1.5f);
-            WantedSpeed = rng.Range(7.5f, 10.5f);
+            WantedSpeed = rng.Range(5.8f, 8.6f);
             Polite = rng.Chance(0.8f);
             if (kind == CarKind.Motor) Keep = LateralTarget = Lateral = rng.Range(-0.7f, 0.7f);
             Locate();
@@ -83,6 +83,7 @@ namespace Angkot3D
     public sealed class Traffic
     {
         const float ComfortBrake = 2.6f, HardBrake = 5.8f, Accelerate = 1.5f, MinGap = 1.8f, LaneChange = 2.6f, Between = 1.23f, FilterSpeed = 5f, Patience = 9f, ScoldEvery = 12f;
+        const int SideStreet = 5;
         readonly RouteMap map;
         readonly Rng rng;
         readonly List<TrafficCar> cars = new List<TrafficCar>();
@@ -91,7 +92,7 @@ namespace Angkot3D
         int nextId = 1;
         /// <summary>Tests switch this off to place cars by hand.</summary>
         public bool Spawning = true;
-        public int Limit = 56;
+        public int Limit = 116;
         bool filled;
         float calm;
 
@@ -152,10 +153,17 @@ namespace Angkot3D
                 if (nextSpawn[i] > 0f || cars.Count >= Limit) continue;
                 Pt at = map.traffic[i].points[0];
                 bool free = (player.Position - at).Length > 24f;
-                foreach (TrafficCar c in cars) free &= (c.Position - at).Length > 12f;
-                if (!free) continue;
+                bool side = map.traffic[i].signal == "cross" && !Oncoming(map.traffic[i]);
+                int there = 0;
+                foreach (TrafficCar c in cars)
+                {
+                    free &= (c.Position - at).Length > 12f;
+                    if (c.Path == map.traffic[i]) there++;
+                }
+                // Jalan Juanda may not use up the vehicles that Kapten Muslihat needs
+                if (!free || side && there >= SideStreet) continue;
                 Join(map.traffic[i].id, 0.1f, 7f, density);
-                nextSpawn[i] = rng.Range(3f, 8f);
+                nextSpawn[i] = side ? rng.Range(3f, 8f) : rng.Range(1.8f, 4.6f);
             }
         }
 
@@ -163,12 +171,17 @@ namespace Angkot3D
         void Fill(VehicleModel player, float density)
         {
             filled = true;
+            float street = 0f;
+            foreach (TrafficPath path in map.traffic)
+                if (path.signal != "cross" || Oncoming(path)) street += lines[path.id].Length;
+            // spread over the whole street, so that no lane stays empty when the limit is reached
+            float apart = Math.Max(18.5f / density, street / (Limit - 5));
             foreach (TrafficPath path in map.traffic)
             {
                 if (path.signal == "cross" && !Oncoming(path)) continue;
                 Polyline line = lines[path.id];
                 bool south = Oncoming(path);
-                for (float s = rng.Range(4f, 16f); s < line.Length - 20f && cars.Count < Limit - 5; s += rng.Range(11f, 26f) / density)
+                for (float s = rng.Range(4f, 16f); s < line.Length - 20f && cars.Count < Limit - 5; s += rng.Range(0.55f, 1.45f) * apart)
                 {
                     float heading;
                     Pt at = line.Point(s, out heading);
@@ -375,7 +388,9 @@ namespace Angkot3D
 
         static bool InWay(TrafficCar car, Pt p, float width, float lateral, float behind, float ahead)
         {
-            float side, s = car.Line.Project(p, out side) - car.S;
+            // never asked for more than 22 m; most cars are further away
+            if (Math.Abs(p.x - car.X) + Math.Abs(p.z - car.Z) > 45f) return false;
+            float side, s = car.Line.ProjectNear(p, car.S, 50f, out side) - car.S;
             return s > behind && s < ahead && Math.Abs(side - lateral) < (width + car.Width) / 2f + 0.15f;
         }
 
@@ -383,8 +398,9 @@ namespace Angkot3D
         /// <param name="intent">Metres to the right the other vehicle is about to move, 0 for none.</param>
         static void Look(TrafficCar car, Pt p, float heading, float speed, float length, float width, float intent, ref float gap, ref float leaderSpeed)
         {
-            if ((p - car.Position).Length > 45f) return;
-            float side, s = car.Line.Project(p, out side), along = s - car.S;
+            float dx = p.x - car.X, dz = p.z - car.Z;
+            if (dx * dx + dz * dz > 45f * 45f) return;
+            float side, s = car.Line.ProjectNear(p, car.S, 50f, out side), along = s - car.S;
             if (along <= 0f) return;
             float pathHeading;
             car.Line.Point(s, out pathHeading);

@@ -2,7 +2,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
-from human import person, reach
+from human import badge, person, reach
 
 M, F = 'male', 'female'
 C = lambda n: 'Cloth ' + n
@@ -15,6 +15,8 @@ CAST = {
     'Person_6': (F, dict(top=C('Pink'), bottom=C('Denim'), shoes=C('White'), skin='Skin 1', hair='Hair')),
     'Person_7': (M, dict(top=C('White'), bottom=C('Grey'), shoes=C('Black'), skin='Skin 2', hair='Hair')),
     'Person_8': (F, dict(top=C('Maroon'), bottom=C('Khaki'), shoes=C('Black'), skin='Skin 2', hijab=C('Pink'), hair='Hair')),
+    # Satpol PP officer: khaki uniform, black vest and cap, only the words on the vest, no emblem
+    'Officer': (M, dict(top=C('Olive'), bottom=C('Olive'), shoes=C('Black'), skin='Skin 1', hair='Hair', cap=C('Black'), vest=C('Black'), sleeve='long')),
 }
 
 
@@ -42,6 +44,9 @@ if __name__ == '__main__':
         r = empty(name)
         o = person(name + '_Mesh', sex, wear, poses(sex), 3600)
         o.parent = r
+        if name == 'Officer':
+            for back, z in ((0, 1.27), (1, 1.33)):
+                badge(o, 'Badge_%d' % back, 'satpol', .27, z, back).parent = r
         export(name, [r])
         roots.append(r)
     # the driver, seated, without forearms: those belong to the cockpit
@@ -52,6 +57,17 @@ if __name__ == '__main__':
     o = person('Driver_Mesh', M, wear, {'Basis': spec}, 3200, lambda R: not any(b.startswith(('lowerarm', 'wrist', 'finger', 'metacarpal')) for b in R))
     o.parent = r
     export('Driver', [r])
+    # another driver who shouts: seated, leaning to the window on the right with the arm out
+    r = empty('Scolder')
+    wear = dict(top=C('White'), bottom=C('Denim'), shoes=C('Black'), skin='Skin 1', hair='Hair', sleeve='short')
+    shout = {}
+    for key, (y, z, tip) in {'Basis': (-.34, .70, -.25), 'Shake': (-.46, .56, -.80)}.items():
+        spec = dict(poses(M)['Sit'], lean=9, yaw=-38)
+        spec['hands'] = dict(spec['hands'], R=((-.62, y, z), (-.4, .3, -1), (-.55, tip, .8 + tip * .6), (0, -1, -.2)))
+        shout[key] = spec
+    o = person('Scolder_Mesh', M, wear, shout, 3400)
+    o.parent = r
+    export('Scolder', [r])
     for i, r in enumerate(roots):
         r.location.x = i * .8 - 2.8
     bpy.ops.wm.save_as_mainfile(filepath='/tmp/people.blend')

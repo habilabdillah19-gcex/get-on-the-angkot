@@ -49,8 +49,8 @@ namespace Angkot3D
             page.offsetMin = new Vector2(200f, 200f);
             page.offsetMax = new Vector2(-200f, -200f);
             y = 64f;
-            Line(title, 27f, UiKit.Ivory, true, 38f);
-            if (sub.Length > 0) Line(sub, 13f, UiKit.Citrus, false, 26f);
+            Line(title, 20f, UiKit.Ivory, true, 28f);
+            if (sub.Length > 0) Line(sub, 10f, UiKit.Citrus, false, 24f);
         }
 
         Text Line(string text, float size, Color color, bool bold = false, float step = 20f)
@@ -64,9 +64,9 @@ namespace Angkot3D
 
         void Row(string name, string value, Color color)
         {
-            UiKit.Label("Name", page, new DpRect(Side, y, Wide, 18f), 14f, UiKit.Ivory).text = name;
-            UiKit.Label("Value", page, new DpRect(Side, y, Wide, 18f), 14f, color, true, TextAnchor.UpperRight).text = value;
-            y += 25f;
+            UiKit.Label("Name", page, new DpRect(Side, y, Wide, 15f), 11f, UiKit.Ivory).text = name;
+            UiKit.Label("Value", page, new DpRect(Side, y, Wide, 15f), 11f, color, true, TextAnchor.UpperRight).text = value;
+            y += 21f;
         }
 
         /// <summary>Buttons are counted from the bottom, 0 is the lowest.</summary>
@@ -78,7 +78,7 @@ namespace Angkot3D
         public void Welcome(bool canContinue)
         {
             Begin("Get On The Angkot", "Trayek 03, Bubulak ke Baranangsiang", 0.38f);
-            Line("Senja di Kapten Muslihat. Jemput penumpang di halte, antar sampai ujung segmen, dan bawa pulang setoran.", 14f, UiKit.Ivory, false, 62f);
+            Line("Senja di Kapten Muslihat. Jemput penumpang di halte, antar sampai ujung segmen, dan bawa pulang setoran.", 11f, UiKit.Ivory, false, 50f);
             Press(canContinue ? 1 : 0, canContinue ? "Lanjutkan" : "Mulai narik", () => Leave(Resume), true);
             if (canContinue) Press(0, "Mulai dari awal", () => Leave(NewGame));
         }
@@ -93,13 +93,13 @@ namespace Angkot3D
         {
             Shift s = source();
             Begin("Berhenti sejenak", s.Clock.DayName + ", " + s.Clock.Text + ", hari ke-" + s.Day);
-            Line(s.Demand.Summary, 13f, UiKit.Ivory, false, 34f);
+            Line(s.Demand.Summary, 10f, UiKit.Ivory, false, 30f);
             Row("Setoran", HudState.Setoran(s), UiKit.Citrus);
             Row("Uang", Shift.Money(s.Ledger.Cash), UiKit.Ivory);
             Row("Reputasi", s.Reputation + "%", s.Reputation < 60 ? UiKit.Red : UiKit.Ivory);
             Row("Peringatan", s.Law.Warnings + "", s.Law.Warnings > 0 ? UiKit.Amber : UiKit.Ivory);
             foreach (Violation v in Enum.GetValues(typeof(Violation)))
-                if (s.Law.Count(v) > 0 && RuleEngine.Info(v).Reference.Length > 0) Line(RuleEngine.Info(v).Text + ": " + RuleEngine.Info(v).Reference, 10.5f, UiKit.Ivory, false, 28f);
+                if (s.Law.Count(v) > 0 && RuleEngine.Info(v).Reference.Length > 0) Line(RuleEngine.Info(v).Text + ": " + RuleEngine.Info(v).Reference, 9f, UiKit.Ivory, false, 24f);
             Press(3, Settings.leftHanded ? "Kendali: kidal" : "Kendali: biasa", () => Change(() => Settings.leftHanded = !Settings.leftHanded));
             Press(2, Settings.reducedMotion ? "Goyangan kamera: mati" : "Goyangan kamera: hidup", () => Change(() => Settings.reducedMotion = !Settings.reducedMotion));
             Press(1, Settings.highFrameRate ? "Gambar: 60 fps" : "Gambar: 30 fps, hemat baterai", () => Change(() => Settings.highFrameRate = !Settings.highFrameRate));
@@ -116,14 +116,14 @@ namespace Angkot3D
         public void Map()
         {
             Shift s = source();
-            Begin("Peta segmen", "Kapten Muslihat, ilustrasi, bukan survei jalan", 0.80f);
-            float h = Mathf.Max(260f, height - y - 220f);
-            const float metres = 236f;
-            float w = Mathf.Min(Wide + 28f, h * metres / 320f);
-            map = new MapView(page, picture, s.Map, new DpRect(180f - w / 2f, y, w, w * 320f / metres), metres, false, false, new Pt(0f, 26f));
+            Begin("Peta segmen", "Jl. Kapten Muslihat, Bogor. Data peta © kontributor OpenStreetMap", 0.80f);
+            // the whole street fits, from Jalan Merdeka at the bottom to Jalan Juanda at the top
+            const float tall = 650f, wide = Wide + 28f;
+            float h = Mathf.Max(260f, height - y - 170f);
+            map = new MapView(page, picture, s.Map, new DpRect(180f - wide / 2f, y, wide, h), wide * tall / h, false, false, new Pt(0f, -132f));
             map.Refresh(s);
-            y += w * 320f / metres + 10f;
-            foreach (StationOption o in s.FuelOptions()) Line(Hud.Station(o), 12f, o.Station.Modeled ? UiKit.Citrus : UiKit.Ivory, false, 17f);
+            y += h + 8f;
+            foreach (StationOption o in s.FuelOptions()) Line(Hud.Station(o), 9f, o.Station.Modeled ? UiKit.Citrus : UiKit.Ivory, false, 13f);
             Press(0, "Tutup peta", () => Leave(Resume), true);
         }
 
@@ -137,7 +137,7 @@ namespace Angkot3D
             var amounts = new List<int>();
             foreach (int l in new[] { full, 5, 3 })
                 if (l > 0 && l <= full && l * price <= s.Ledger.Cash && !amounts.Contains(l)) amounts.Add(l);
-            if (amounts.Count == 0) Line(full < 1 ? "Tangki sudah penuh." : "Uang belum cukup untuk 3 liter.", 14f, UiKit.Amber);
+            if (amounts.Count == 0) Line(full < 1 ? "Tangki sudah penuh." : "Uang belum cukup untuk 3 liter.", 11f, UiKit.Amber);
             Press(0, "Tidak jadi", () => Leave(Resume));
             for (int i = 0; i < amounts.Count; i++)
             {
@@ -166,7 +166,7 @@ namespace Angkot3D
                     return true;
                 case ShiftPhase.Incident:
                     Begin("Narik dihentikan", "Ada pejalan kaki tersenggol");
-                    Line("Semua orang selamat dan bantuan sudah dipanggil. Kurangi kecepatan di dekat halte dan penyeberangan.", 14f, UiKit.Ivory, false, 70f);
+                    Line("Semua orang selamat dan bantuan sudah dipanggil. Kurangi kecepatan di dekat halte dan penyeberangan.", 11f, UiKit.Ivory, false, 56f);
                     Press(0, "Akhiri hari ini", () => Do(() => s.EndDay()), true);
                     return true;
                 case ShiftPhase.DayDone:

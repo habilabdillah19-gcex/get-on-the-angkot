@@ -164,7 +164,7 @@ namespace Angkot3D
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(() => click());
-            Label("Label", image.transform, new DpRect(0f, 0f, r.W, r.H), 15f, primary ? Graphite : Ivory, true, TextAnchor.MiddleCenter).text = label;
+            Label("Label", image.transform, new DpRect(0f, 0f, r.W, r.H), 12f, primary ? Graphite : Ivory, true, TextAnchor.MiddleCenter).text = label;
             return button;
         }
     }
@@ -183,7 +183,7 @@ namespace Angkot3D
             fill = Part("Fill", UiKit.Disc, 1f);
             ring = Part("Ring", UiKit.Ring, 1f);
             icon = Part("Icon", UiKit.IconSprite(picture), r.W > 90f ? 0.34f : 0.50f);
-            label = UiKit.Label("Label", Root, new DpRect(-20f, r.H + 1f, r.W + 40f, 14f), 10f, UiKit.Ivory, false, TextAnchor.UpperCenter);
+            label = UiKit.Label("Label", Root, new DpRect(-20f, r.H + 1f, r.W + 40f, 11f), 8f, UiKit.Ivory, false, TextAnchor.UpperCenter);
             label.text = caption;
             Set(false);
         }
@@ -205,9 +205,9 @@ namespace Angkot3D
         public void Set(bool active, Color accent)
         {
             Color c = active ? accent : UiKit.Ivory;
-            fill.color = active ? new Color(c.r, c.g, c.b, 0.26f) : new Color(UiKit.Charcoal.r, UiKit.Charcoal.g, UiKit.Charcoal.b, 0.22f);
+            fill.color = active ? new Color(c.r, c.g, c.b, 0.66f) : new Color(UiKit.Charcoal.r, UiKit.Charcoal.g, UiKit.Charcoal.b, 0.22f);
             ring.color = new Color(c.r, c.g, c.b, active ? 1f : 0.62f);
-            icon.color = c;
+            icon.color = active ? UiKit.Graphite : c;
         }
 
         public void Change(Icon picture, string caption)

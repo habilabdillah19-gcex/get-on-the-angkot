@@ -215,6 +215,8 @@ def ambient(st):
         spill(-27, y, 3.5, 40 + 160 * n, (1, .82, .58), .4)
     for x, y, q in ((-13, -138, 1), (-13, -112.5, 1.2), (-13, -88, 1), (-25, -112.5, 1.5)):
         spill(x, y, 3.6, (40 + 150 * n) * q, (1, .90, .72), .5)
+    for q in json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json').read_text())['floods']:
+        spill(q['x'], q['z'], q['y'], 60 + 260 * n, (.88, .95, 1) if q['cool'] else (1, .84, .6), .4)
     for x in (-3, 3):
         spill(x, MAP['footbridgeZ'], 7.3, 20 + 60 * n, (1, .85, .62), .4)
         spill(x, MAP['footbridgeZ'] - 2.2, 4.6, 10 + 30 * n, (1, .92, .8), .3)

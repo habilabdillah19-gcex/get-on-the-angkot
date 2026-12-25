@@ -16,7 +16,19 @@ namespace Angkot3D
         }
 
         [Serializable]
-        public sealed class PropTable { public Prop[] props = new Prop[0]; }
+        public sealed class PropTable
+        {
+            public Prop[] props = new Prop[0];
+            public Flood[] floods = new Flood[0];
+        }
+
+        /// <summary>Lamp in the yard of one of the buildings along the street.</summary>
+        [System.Serializable]
+        public sealed class Flood
+        {
+            public float x, y, z;
+            public bool cool;
+        }
 
         public static GameRules Rules()
         {

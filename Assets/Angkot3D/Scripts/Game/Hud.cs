@@ -50,32 +50,32 @@ namespace Angkot3D
             UiKit.EdgeShade("Top shade", root, 420f, true, 0.62f);
             UiKit.EdgeShade("Bottom shade", root, 330f, false, 0.32f);
 
-            Label(new DpRect(17, 8, 50, 26), 25, UiKit.Citrus, true).text = "03";
-            Label(new DpRect(56, 13, 240, 20), 14, UiKit.Ivory, true).text = "BUBULAK → BARANANGSIANG";
-            clock = Label(new DpRect(17, 40, 70, 24), 21, UiKit.Amber, true);
-            revenue = Label(new DpRect(92, 42, 110, 22), 17, UiKit.Ivory, true);
-            redLight = Label(new DpRect(196, 47, 110, 14), 11, UiKit.Red);
+            Label(new DpRect(17, 9, 40, 20), 18, UiKit.Citrus, true).text = "03";
+            Label(new DpRect(46, 14, 240, 14), 10, UiKit.Ivory, true).text = "BUBULAK → BARANANGSIANG";
+            clock = Label(new DpRect(17, 33, 60, 18), 14, UiKit.Amber, true);
+            revenue = Label(new DpRect(66, 35, 110, 16), 12, UiKit.Ivory, true);
+            redLight = Label(new DpRect(150, 37, 130, 12), 9, UiKit.Red);
 
             // line of the route with the real stops of this segment
             Image line = UiKit.Picture("Route", root, null, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.45f));
-            UiKit.Place(line.rectTransform, new DpRect(20, 84, 270, 1.5f));
+            UiKit.Place(line.rectTransform, new DpRect(20, 60, 270, 1.5f));
             progress = UiKit.Picture("Done", root, null, UiKit.Citrus);
-            UiKit.Place(progress.rectTransform, new DpRect(20, 83.5f, 0, 2.5f));
+            UiKit.Place(progress.rectTransform, new DpRect(20, 59.5f, 0, 2.5f));
             traveller = UiKit.Picture("Angkot", root, UiKit.Ring, UiKit.Ivory);
-            here = Label(new DpRect(17, 92, 275, 13), 10, UiKit.Citrus);
+            here = Label(new DpRect(17, 68, 280, 11), 8, UiKit.Citrus);
 
-            title = Label(new DpRect(17, 114, 280, 20), 16, UiKit.Citrus, true);
-            detail = Label(new DpRect(17, 134, 280, 15), 11.5f, UiKit.Ivory);
+            title = Label(new DpRect(17, 84, 280, 16), 12, UiKit.Citrus, true);
+            detail = Label(new DpRect(17, 100, 280, 12), 9, UiKit.Ivory);
             for (int i = 0; i < HudState.BarCount; i++)
             {
                 DpRect r = BarRect(i);
-                barNames[i] = Label(new DpRect(r.X, r.Y - 15f, r.W, 13), 10, UiKit.Ivory, true);
-                barValues[i] = Label(new DpRect(r.X, r.Y - 15f, r.W, 13), 10, UiKit.Ivory, true, TextAnchor.UpperRight);
+                barNames[i] = Label(new DpRect(r.X, r.Y - 12f, r.W, 10), 8, UiKit.Ivory, true);
+                barValues[i] = Label(new DpRect(r.X, r.Y - 12f, r.W, 10), 8, UiKit.Ivory, true, TextAnchor.UpperRight);
                 UiKit.Bar("Bar", root, r, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.28f));
                 barFills[i] = UiKit.Bar("Level", root, r, UiKit.Citrus);
             }
             stations = new Text[4];
-            for (int i = 0; i < stations.Length; i++) stations[i] = Label(new DpRect(17, 230 + 15 * i, 290, 14), i == 0 ? 10 : 11.5f, UiKit.Ivory);
+            for (int i = 0; i < stations.Length; i++) stations[i] = Label(new DpRect(17, 184 + 12 * i, 290, 11), i == 0 ? 8 : 9, UiKit.Ivory);
 
             Round(Control.Pause, Icon.Pause, "");
             Round(Control.Camera, Icon.Camera, "POV");
@@ -87,8 +87,8 @@ namespace Angkot3D
             Round(Control.Horn, Icon.Horn, "KLAKSON");
             Round(Control.Mirror, Icon.Mirror, "CEK SPION");
             foreach (Control c in new[] { Control.Action1, Control.Action2, Control.Action3 }) Round(c, Icon.Door, "");
-            speed = Label(new DpRect(150, l.Height - 74, 60, 34), 30, UiKit.Ivory, true, TextAnchor.UpperCenter);
-            gear = Label(new DpRect(140, l.Height - 36, 80, 14), 10, UiKit.Ivory, false, TextAnchor.UpperCenter);
+            speed = Label(new DpRect(150, l.Height - 62, 60, 26), 22, UiKit.Ivory, true, TextAnchor.UpperCenter);
+            gear = Label(new DpRect(140, l.Height - 34, 80, 11), 8, UiKit.Ivory, false, TextAnchor.UpperCenter);
         }
 
         Text Label(DpRect r, float size, Color color, bool bold = false, TextAnchor align = TextAnchor.UpperLeft) { return UiKit.Label("Text", root, r, size, color, bold, align); }
@@ -105,7 +105,7 @@ namespace Angkot3D
                 foreach (string id in new[] { "A", "B", "C_IN", "END" })
                 {
                     Image dot = UiKit.Picture("Stop " + id, root, UiKit.Disc, UiKit.Ivory);
-                    UiKit.Place(dot.rectTransform, new DpRect(RouteX(s.Graph.NodeProgress(id)) - 3f, 81.7f, 6, 6));
+                    UiKit.Place(dot.rectTransform, new DpRect(RouteX(s.Graph.NodeProgress(id)) - 2.5f, 58.2f, 5, 5));
                     stopDots.Add(dot);
                 }
             }
@@ -113,7 +113,7 @@ namespace Angkot3D
         }
 
         /// <summary>Two columns of three under the goal.</summary>
-        static DpRect BarRect(int i) { return new DpRect(17f + i % 2 * 142f, 169f + i / 2 * 24f, 126f, 5f); }
+        static DpRect BarRect(int i) { return new DpRect(17f + i % 2 * 120f, 130f + i / 2 * 19f, 106f, 4f); }
 
         static float RouteX(float share) { return 20f + 270f * Mathf.Clamp01(share); }
 
@@ -145,8 +145,8 @@ namespace Angkot3D
             }
             map.Refresh(shift);
             float x = RouteX(shift.RouteProgress);
-            UiKit.Place(progress.rectTransform, new DpRect(20, 83.5f, x - 20f, 2.5f));
-            UiKit.Place(traveller.rectTransform, new DpRect(x - 6f, 78.7f, 12, 12));
+            UiKit.Place(progress.rectTransform, new DpRect(20, 59.5f, x - 20f, 2.5f));
+            UiKit.Place(traveller.rectTransform, new DpRect(x - 5f, 55.7f, 10, 10));
 
             eventLeft -= Time.unscaledDeltaTime;
             slow -= Time.unscaledDeltaTime;
@@ -160,7 +160,7 @@ namespace Angkot3D
         {
             clock.text = shift.Clock.Text;
             revenue.text = Shift.Money(shift.Ledger.Revenue);
-            here.text = "KAPTEN MUSLIHAT / STASIUN, RIT " + shift.Rit;
+            here.text = HudState.Place(shift).ToUpperInvariant() + ", RIT " + shift.Rit;
             Tone tone;
             string goal = HudState.Goal(shift, out tone);
             bool news = eventLeft > 0f;

@@ -10,6 +10,8 @@ from mathutils import Quaternion
 import plan
 
 STRIDE = 1.35
+# hips of the driver who shouts from the right front window, as in ProjectBuilder.cs
+WINDOW = {'Car_Taxi': (.40, .05, .50), 'Car_Mpv': (.42, .10, .62), 'Car_Suv': (.46, .10, .72), 'Car_Angkot': (.42, .60, .80), 'Car_Angkot_02': (.42, .60, .80), 'Car_Truck': (.48, 1.75, 1.12)}
 KIND = {'Sedan': 'Car_Taxi', 'Mpv': 'Car_Mpv', 'Suv': 'Car_Suv', 'Truck': 'Car_Truck'}
 ROADS = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
 
@@ -60,7 +62,7 @@ class Player:
                     if q:
                         q.value = much
         rad = math.radians
-        deg = max(-60, min(60, math.degrees(wheel) / 28 * 60))
+        deg = max(-60, min(60, math.degrees(wheel) / 12 * 60))
         hub, ax = self.rest['ANGKOT_SteeringWheel'].translation, self.rest['SteeringAxis'].translation
         self.turn('ANGKOT_SteeringWheel', Matrix.Rotation(rad(-deg), 4, (ax - hub).normalized()))
         arm = P['ANGKOT_DriverArms'].data.shape_keys.key_blocks
@@ -84,7 +86,7 @@ class Player:
 class Crowd:
     """Cars and people of the log. Each one keeps its model for as long as the shot lasts."""
     def __init__(self, st):
-        self.st, self.all = st, {}
+        self.st, self.all, self.shout = st, {}, {}
 
     def get(self, key, model):
         if key not in self.all:
@@ -105,11 +107,15 @@ class Crowd:
                     self.st.light('SPOT', (s, L, .72), 170 * n, (1, .93, .82), .06, (0, 1, -.10), 60, .8, frame)
                     glow.append(self.st.light('POINT', (s, -L - .15, .85), 2.4 * n, (1, .04, .02), .05, parent=frame))
                 o = frame
+                if model in WINDOW:
+                    d, _ = self.st.put('Scolder', *WINDOW[model][:2], height=WINDOW[model][2])
+                    d.parent = frame
+                    self.shout[key] = d, [c.data.shape_keys.key_blocks for c in self.st.deep(d) if c.type == 'MESH']
             self.all[key] = o, keys, glow
         return self.all[key]
 
     def show(self, a, b, f, player):
-        seen = set()
+        seen, lit, angry = set(), set(), set()
         later = {k: {q[0]: q for q in b[k]} for k in ('cars', 'walkers', 'riders')}
         for c in a['cars']:
             d = later['cars'].get(c[0], c)
@@ -118,9 +124,18 @@ class Crowd:
             o, _, glow = self.get(key, KIND.get(c[1]) or ('Car_Angkot' + ('_02' if number % 3 == 0 else '') if c[1] == 'Angkot' else 'Rider_' + 'ABC'[number % 3]))
             turn = (d[4] - c[4] + math.pi) % (2 * math.pi) - math.pi
             o.location, o.rotation_euler = (lerp(c[2], d[2], f), lerp(c[3], d[3], f), 0), (0, 0, -(c[4] + turn * f))
+            far = math.hypot(c[2] - a['x'], c[3] - a['z'])
             for g in glow:
-                g.data.energy = (7 if c[6] else 2.4) * (.3 + .7 * self.st.night)
-            seen.add(key)
+                if g.data.type == 'POINT':
+                    g.data.energy = (7 if c[6] else 2.4) * (.3 + .7 * self.st.night)
+                elif c[7] > 0:           # flashes the head lights while shouting
+                    g.data.energy = (560 if c[7] % .5 > .25 else 90) * (.3 + .7 * self.st.night)
+            # lamps of far cars light nothing that can be seen, but cost time
+            (seen if far < 260 else set()).add(key)
+            (lit if far < 75 else set()).add(key)
+            if c[7] > 0 and key in self.shout:
+                angry.add(key)
+                for k in self.shout[key][1]: k['Shake'].value = .5 + .5 * math.sin(c[7] * 11)
         for kind in ('walkers', 'riders'):
             for p in a[kind]:
                 q = later[kind].get(p[0], p)
@@ -141,9 +156,22 @@ class Crowd:
                     k['Sit'].value = inside
                     k['Hail'].value = .85 if kind == 'riders' and p[6] == 'Hailing' and not moving else 0
                 seen.add(key)
+        p, q = a['officer'], b['officer']
+        o, keys, _ = self.get(('officer', 0), 'Officer')
+        x, z = lerp(p[0], q[0], f), lerp(p[1], q[1], f)
+        o.location, o.rotation_euler = (x, z, ground(x, z)), (0, 0, math.pi - p[2])
+        phase = (abs(x) + abs(z)) / STRIDE % 1 * 4
+        for k in keys:
+            for i, n in enumerate(('WalkA', 'WalkB', 'WalkC', 'WalkD')):
+                k[n].value = max(0, 1 - abs((phase - i + 2) % 4 - 2)) if p[4] else 0
+            k['Hail'].value = .75 + .25 * math.sin(a['t'] * 7) if p[3] == 'Ordering' else 0
+        seen.add(('officer', 0))
         for key, (o, _, _) in self.all.items():
             for c in self.st.deep(o):
-                c.hide_render = key not in seen
+                c.hide_render = key not in seen or c.type == 'LIGHT' and key not in lit
+            if key in self.shout:
+                for c in (self.shout[key][0], *self.st.deep(self.shout[key][0])):
+                    c.hide_render = key not in angry
 
 
 class Rig:
@@ -202,6 +230,7 @@ def film(runs, out, name, W, H, spp, threads, first, step):
     log = json.loads((runs / (shot['run'] + '.json')).read_text())['frames']
     middle = between(log, plan.moment(shot, plan.frames(shot) // 2))[0]
     Stage.main = middle['main']
+    Stage.here = middle['x'], middle['z'], 125
     st = Stage(middle['night'])
     me, crowd = Player(st, 'play'), Crowd(st)
     ambient(st)

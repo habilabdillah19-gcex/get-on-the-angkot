@@ -49,8 +49,8 @@ namespace Angkot3D
 
             if (State == PatrolState.Coming)
             {
-                // on the kerb, just in front of the windscreen
-                if (!Walk(player.X - VehicleModel.Width / 2f - 0.75f, player.Z + VehicleModel.Length / 2f + 1.1f, dt)) return;
+                // on the kerb, a few steps ahead, where the driver sees the officer through the windscreen
+                if (!Walk(player.X - VehicleModel.Width / 2f - 0.5f, player.Z + VehicleModel.Length / 2f + 3f, dt)) return;
                 State = PatrolState.Ordering;
                 said = 0f;
                 Ordered(false);

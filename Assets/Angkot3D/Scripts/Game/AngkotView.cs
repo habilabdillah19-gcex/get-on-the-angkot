@@ -7,7 +7,7 @@ namespace Angkot3D
     /// <summary>Everything that moves or lights up on the player's angkot. Only reads the shift.</summary>
     public sealed class AngkotView : MonoBehaviour
     {
-        const float WheelTurn = 60f, DialLean = 66f;
+        const float WheelTurn = 60f, WheelLock = 12f, DialLean = 66f;
         public Transform model, driver;
         public UnityEngine.Light headLeft, headRight, cabin;
         public Renderer[] mirrors = new Renderer[0];
@@ -77,7 +77,7 @@ namespace Angkot3D
             VehicleModel car = shift.Car;
             float dt = Time.deltaTime;
 
-            float steer = Mathf.Clamp(car.WheelAngle * Mathf.Rad2Deg / 32f, -1f, 1f) * WheelTurn;
+            float steer = Mathf.Clamp(car.WheelAngle * Mathf.Rad2Deg / WheelLock, -1f, 1f) * WheelTurn;
             steering.Turn(Quaternion.AngleAxis(steer, steeringAxis));
             float a = Mathf.Abs(steer);
             for (int side = 0; side < 2; side++)

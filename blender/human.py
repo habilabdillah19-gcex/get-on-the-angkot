@@ -179,6 +179,9 @@ def region_of(sex, wear, rest, region, bones):
         b, (x, y, z) = region[i], rest[i]
         if 'foot' in b or 'toe' in b or z < ankle + .02 and 'leg' in b:
             return wear['shoes']
+        limb = any(q in b for q in ('lowerarm', 'wrist', 'finger', 'metacarpal', 'upperarm02', 'leg'))
+        if wear.get('vest') and not limb and abs(x) < .158 and hipz + .115 < z < neckz + .02:
+            return wear['vest']
         if z < hipz and ('leg' in b or 'pelvis' in b or b == 'root' or not ('arm' in b or 'finger' in b or 'wrist' in b or 'metacarpal' in b)):
             return bottom
         if 'finger' in b or 'metacarpal' in b or 'wrist' in b:
@@ -193,6 +196,8 @@ def region_of(sex, wear, rest, region, bones):
         if 'neck' in b or 'head' in b or z > neckz + .035:
             if z > neckz + .02:
                 t = min(1, max(0, (y - front) / (back - front) * 2.2 - .55))
+                if wear.get('cap') and z > crown - .062 - .02 * t:
+                    return wear['cap']
                 if z > crown - (.055 + .135 * t * t * (3 - 2 * t)):
                     return wear['hair']
                 return skin
@@ -231,7 +236,7 @@ def dressed(sex, spec, wear, only=None):
         plain.append(f)
         mats.append(mat)
     # close the step between two materials with a strip of the outer one
-    rank = lambda m: (m == wear.get('hijab'), m == wear['top'], m == wear['bottom'], m == wear['shoes'], m == wear.get('hair'))
+    rank = lambda m: (m == wear.get('hijab'), m == wear.get('cap'), m == wear.get('vest'), m == wear['top'], m == wear['bottom'], m == wear['shoes'], m == wear.get('hair'))
     edges = {}
     for f, m in zip(list(plain), list(mats)):
         for a, b in zip(f, f[1:] + f[:1]):
@@ -275,7 +280,9 @@ def dressed(sex, spec, wear, only=None):
             z = rest[i]
             f = noise.noise(Vector((z[0] * 9, z[1] * 9, z[2] * 26))) + .5 * noise.noise(Vector((z[0] * 22 + 5, z[1] * 22, z[2] * 40)))
             low = 'leg' in region[i] and rest[i][2] < knee
-            if n == wear['shoes'] and ('foot' in region[i] or 'toe' in region[i] or low):
+            if n == wear.get('cap') and 'head' in region[i]:
+                loose, f = .030, f * .4
+            elif n == wear['shoes'] and ('foot' in region[i] or 'toe' in region[i] or low):
                 loose, f = .019, 0
             elif n == wear.get('hijab') and ('neck' in region[i] or 'head' in region[i] or z[2] > bones['neck01'][1][2] - .06):
                 loose, f = .030, f * .5
@@ -329,6 +336,41 @@ def person(name, sex, wear, poses, tris, only=None, offset=(0, 0, 0)):
     o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
     o.data.update()
     return o
+
+
+def badge(o, name, sign, width, z, back):
+    """A flat sign on the chest or back that follows every pose of a finished person."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    base = [v.co.copy() for v in o.data.shape_keys.key_blocks[0].data]
+    polys = [tuple(p.vertices) for p in o.data.polygons]
+    tree, side, n = BVHTree.FromPolygons(base, polys), -1 if back else 1, 6      # finished people face +Y
+    u0, v0, u1, v1, aspect = SIGNS[sign]
+    bind, uv = [], []
+    for j in range(3):
+        for i in range(n + 1):
+            x = side * width * (.5 - i / n)
+            hit, _, f, _ = tree.ray_cast(Vector((x, side, z + width / aspect * (j / 2 - .5))), Vector((0, -side, 0)))
+            bind.append((polys[f], poly_3d_calc([base[k] for k in polys[f]], hit)))
+            uv.append((u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * j / 2))
+    faces = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(2) for i in range(n)]
+    me = bpy.data.meshes.new(name)
+    q = link(bpy.data.objects.new(name, me))
+    for k, key in enumerate(o.data.shape_keys.key_blocks):
+        P = [v.co for v in key.data]
+        flat = []
+        for f, w in bind:
+            normal = (P[f[1]] - P[f[0]]).cross(P[f[2]] - P[f[0]]).normalized()
+            flat.append(sum((P[j] * a for j, a in zip(f, w)), Vector()) + normal * .012)
+        if k == 0:
+            me.from_pydata(flat, [], faces)
+            me.materials.append(material('Signs'))
+            layer = me.uv_layers.new(name='UVMap')
+            layer.data.foreach_set('uv', [c for l in me.loops for c in uv[l.vertex_index]])
+        s = q.shape_key_add(name=key.name)
+        s.data.foreach_set('co', [c for p in flat for c in p])
+        s.value = 0
+    return q
 
 
 def reach(sex, z):

@@ -88,7 +88,7 @@ namespace Angkot3D.Tests
             Assert.That(s.Patrol.State, Is.EqualTo(PatrolState.Post));
             Fixture.Run(s, 8f, Brake);
             Assert.That(s.Patrol.State, Is.EqualTo(PatrolState.Ordering));
-            Assert.That((new Pt(s.Patrol.X, s.Patrol.Z) - s.Car.Position).Length, Is.LessThan(4.5f), "in front of the windscreen");
+            Assert.That((new Pt(s.Patrol.X, s.Patrol.Z) - s.Car.Position).Length, Is.LessThan(6f), "a few steps ahead of the windscreen");
             Assert.That(Math.Abs(s.Patrol.X), Is.GreaterThan(s.Map.roadHalfWidth), "stays off the road");
             Assert.That(News(s), Has.Some.Contains("Satpol PP"));
             Assert.That(s.Ledger.Cash, Is.EqualTo(cash), "no invented fine");

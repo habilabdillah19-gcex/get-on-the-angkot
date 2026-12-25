@@ -8,6 +8,8 @@ namespace Angkot3D
     {
         public Renderer brakeGlow;
         public Renderer[] headGlow = new Renderer[0];
+        /// <summary>The driver leaning out of the window. Motorcycle riders have none.</summary>
+        public SkinnedMeshRenderer scolder;
         Rigidbody body;
         ContactId contact;
 
@@ -39,6 +41,12 @@ namespace Angkot3D
             body.MovePosition(position);
             body.MoveRotation(rotation);
             brakeGlow.enabled = car.BrakeLight;
+            bool angry = car.AngryFor > 0f;
+            // flashes the head lights while shouting
+            foreach (Renderer glow in headGlow) glow.enabled = !angry || Mathf.Repeat(car.AngryFor, 0.5f) < 0.25f;
+            if (scolder == null) return;
+            scolder.enabled = angry;
+            if (angry) scolder.SetBlendShapeWeight(Part.Shape(scolder, "Shake"), 50f + 50f * Mathf.Sin(car.AngryFor * 11f));
         }
 
         static void Pose(TrafficCar car, out Vector3 position, out Quaternion rotation)

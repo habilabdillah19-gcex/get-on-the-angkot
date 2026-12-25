@@ -3,7 +3,7 @@
  "routeId": "03",
  "name": "Bubulak - Baranangsiang",
  "direction": "Bubulak ke Baranangsiang",
- "provenance": "Letak Jalan Kapten Muslihat, simpang, rel, JPO stasiun dan Alun-alun Kota Bogor mengikuti data OpenStreetMap (ODbL) dengan jarak sebenarnya. Lebar lajur, halte, bengkel dan SPBU disusun untuk permainan.",
+ "provenance": "Letak Jalan Kapten Muslihat, simpang, rel, JPO stasiun, Alun-alun Kota Bogor dan gedung di kedua sisi mengikuti data OpenStreetMap (ODbL) dengan jarak sebenarnya. Lebar lajur, halte, bengkel dan SPBU disusun untuk permainan.",
  "roads": [
   {
    "id": "kapten_muslihat",
@@ -234,200 +234,18 @@
    "maxZ": -259.6
   },
   {
-   "id": "shop_w-179",
-   "minX": -16.2,
-   "minZ": -179.0,
-   "maxX": -8.6,
-   "maxZ": -172.1
-  },
-  {
-   "id": "shop_w-172",
-   "minX": -16.2,
-   "minZ": -172.0,
-   "maxX": -8.6,
-   "maxZ": -165.1
-  },
-  {
-   "id": "shop_w-165",
-   "minX": -16.2,
-   "minZ": -165.0,
-   "maxX": -8.6,
-   "maxZ": -158.1
-  },
-  {
-   "id": "shop_w-63",
-   "minX": -16.2,
-   "minZ": -63.0,
-   "maxX": -8.6,
-   "maxZ": -56.1
-  },
-  {
-   "id": "shop_w-56",
-   "minX": -16.2,
-   "minZ": -56.0,
-   "maxX": -8.6,
-   "maxZ": -49.1
-  },
-  {
-   "id": "shop_w-49",
-   "minX": -16.2,
-   "minZ": -49.0,
-   "maxX": -8.6,
-   "maxZ": -42.1
-  },
-  {
-   "id": "shop_w-42",
-   "minX": -16.2,
-   "minZ": -42.0,
-   "maxX": -8.6,
-   "maxZ": -35.1
-  },
-  {
-   "id": "shop_w-35",
-   "minX": -16.2,
-   "minZ": -35.0,
-   "maxX": -8.6,
-   "maxZ": -28.1
-  },
-  {
-   "id": "shop_w-28",
-   "minX": -16.2,
-   "minZ": -28.0,
-   "maxX": -8.6,
-   "maxZ": -21.1
-  },
-  {
-   "id": "shop_w-21",
-   "minX": -16.2,
-   "minZ": -21.0,
-   "maxX": -8.6,
-   "maxZ": -14.1
-  },
-  {
-   "id": "shop_w-14",
-   "minX": -16.2,
-   "minZ": -14.0,
-   "maxX": -8.6,
-   "maxZ": -7.1
-  },
-  {
-   "id": "shop_w-7",
-   "minX": -16.2,
-   "minZ": -7.0,
-   "maxX": -8.6,
-   "maxZ": -0.1
-  },
-  {
    "id": "shop_w0",
    "minX": -16.2,
-   "minZ": 0.0,
+   "minZ": 0,
    "maxX": -8.6,
    "maxZ": 6.9
   },
   {
    "id": "shop_w7",
    "minX": -16.2,
-   "minZ": 7.0,
+   "minZ": 7,
    "maxX": -8.6,
    "maxZ": 13.9
-  },
-  {
-   "id": "shop_w14",
-   "minX": -16.2,
-   "minZ": 14.0,
-   "maxX": -8.6,
-   "maxZ": 20.9
-  },
-  {
-   "id": "shop_w21",
-   "minX": -16.2,
-   "minZ": 21.0,
-   "maxX": -8.6,
-   "maxZ": 27.9
-  },
-  {
-   "id": "shop_w28",
-   "minX": -16.2,
-   "minZ": 28.0,
-   "maxX": -8.6,
-   "maxZ": 34.9
-  },
-  {
-   "id": "shop_w35",
-   "minX": -16.2,
-   "minZ": 35.0,
-   "maxX": -8.6,
-   "maxZ": 41.9
-  },
-  {
-   "id": "shop_w42",
-   "minX": -16.2,
-   "minZ": 42.0,
-   "maxX": -8.6,
-   "maxZ": 48.9
-  },
-  {
-   "id": "shop_w49",
-   "minX": -16.2,
-   "minZ": 49.0,
-   "maxX": -8.6,
-   "maxZ": 55.9
-  },
-  {
-   "id": "shop_w56",
-   "minX": -16.2,
-   "minZ": 56.0,
-   "maxX": -8.6,
-   "maxZ": 62.9
-  },
-  {
-   "id": "shop_w63",
-   "minX": -16.2,
-   "minZ": 63.0,
-   "maxX": -8.6,
-   "maxZ": 69.9
-  },
-  {
-   "id": "shop_w70",
-   "minX": -16.2,
-   "minZ": 70.0,
-   "maxX": -8.6,
-   "maxZ": 76.9
-  },
-  {
-   "id": "shop_w77",
-   "minX": -16.2,
-   "minZ": 77.0,
-   "maxX": -8.6,
-   "maxZ": 83.9
-  },
-  {
-   "id": "shop_w120",
-   "minX": -16.2,
-   "minZ": 120,
-   "maxX": -8.6,
-   "maxZ": 126.9
-  },
-  {
-   "id": "shop_w127",
-   "minX": -16.2,
-   "minZ": 127,
-   "maxX": -8.6,
-   "maxZ": 133.9
-  },
-  {
-   "id": "shop_w134",
-   "minX": -16.2,
-   "minZ": 134,
-   "maxX": -8.6,
-   "maxZ": 140.9
-  },
-  {
-   "id": "shop_w141",
-   "minX": -16.2,
-   "minZ": 141,
-   "maxX": -8.6,
-   "maxZ": 147.9
   },
   {
    "id": "far_e-427",
@@ -465,438 +283,144 @@
    "maxZ": -357.1
   },
   {
-   "id": "far_e-357",
-   "minX": 8.6,
-   "minZ": -357,
-   "maxX": 16.2,
-   "maxZ": -343.1
+   "id": "lot_lapas",
+   "minX": 12.4,
+   "minZ": -356,
+   "maxX": 36.4,
+   "maxZ": -293
   },
   {
-   "id": "far_e-343",
-   "minX": 8.6,
-   "minZ": -343,
-   "maxX": 16.2,
-   "maxZ": -329.1
+   "id": "lot_pln",
+   "minX": 19.4,
+   "minZ": -254,
+   "maxX": 43.4,
+   "maxZ": -203
   },
   {
-   "id": "far_e-329",
-   "minX": 8.6,
-   "minZ": -329,
-   "maxX": 16.2,
-   "maxZ": -315.1
+   "id": "lot_aula",
+   "minX": 18.4,
+   "minZ": -201,
+   "maxX": 42.4,
+   "maxZ": -190
   },
   {
-   "id": "far_e-315",
-   "minX": 8.6,
-   "minZ": -315,
-   "maxX": 16.2,
-   "maxZ": -301.1
+   "id": "lot_taman_topi",
+   "minX": 17.4,
+   "minZ": -171,
+   "maxX": 41.4,
+   "maxZ": -142
   },
   {
-   "id": "far_e-301",
-   "minX": 8.6,
-   "minZ": -301,
-   "maxX": 16.2,
-   "maxZ": -287.1
+   "id": "lot_toserba",
+   "minX": 15.4,
+   "minZ": -141,
+   "maxX": 39.4,
+   "maxZ": -123
   },
   {
-   "id": "shop_e-272",
-   "minX": 8.6,
-   "minZ": -272.5,
-   "maxX": 16.2,
-   "maxZ": -265.6
+   "id": "lot_rs_bhayangkara",
+   "minX": 12.4,
+   "minZ": -108,
+   "maxX": 36.4,
+   "maxZ": -92
   },
   {
-   "id": "shop_e-266",
-   "minX": 8.6,
-   "minZ": -265.5,
-   "maxX": 16.2,
-   "maxZ": -258.6
+   "id": "lot_polresta",
+   "minX": 24.4,
+   "minZ": -90,
+   "maxX": 48.4,
+   "maxZ": -64
   },
   {
-   "id": "shop_e-258",
-   "minX": 8.6,
-   "minZ": -258.5,
-   "maxX": 16.2,
-   "maxZ": -251.6
+   "id": "lot_polresta_annex",
+   "minX": 11.4,
+   "minZ": -61,
+   "maxX": 35.4,
+   "maxZ": -43
   },
   {
-   "id": "shop_e-252",
-   "minX": 8.6,
-   "minZ": -251.5,
-   "maxX": 16.2,
-   "maxZ": -244.6
+   "id": "lot_klinik",
+   "minX": 21.4,
+   "minZ": -41,
+   "maxX": 45.4,
+   "maxZ": -17
   },
   {
-   "id": "shop_e-244",
-   "minX": 8.6,
-   "minZ": -244.5,
-   "maxX": 16.2,
-   "maxZ": -237.6
+   "id": "lot_budi_mulia",
+   "minX": 15.4,
+   "minZ": -1,
+   "maxX": 39.4,
+   "maxZ": 49
   },
   {
-   "id": "shop_e-238",
-   "minX": 8.6,
-   "minZ": -237.5,
-   "maxX": 16.2,
-   "maxZ": -230.6
+   "id": "lot_katedral",
+   "minX": 17.4,
+   "minZ": 92,
+   "maxX": 40.4,
+   "maxZ": 151
   },
   {
-   "id": "shop_e-230",
-   "minX": 8.6,
-   "minZ": -230.5,
-   "maxX": 16.2,
-   "maxZ": -223.6
+   "id": "lot_bank_1",
+   "minX": -50,
+   "minZ": -57,
+   "maxX": -26,
+   "maxZ": -32
   },
   {
-   "id": "shop_e-224",
-   "minX": 8.6,
-   "minZ": -223.5,
-   "maxX": 16.2,
-   "maxZ": -216.6
+   "id": "lot_bank_2",
+   "minX": -56,
+   "minZ": -31,
+   "maxX": -32,
+   "maxZ": -18
   },
   {
-   "id": "shop_e-216",
-   "minX": 8.6,
-   "minZ": -216.5,
-   "maxX": 16.2,
-   "maxZ": -209.6
+   "id": "lot_bank_3",
+   "minX": -49,
+   "minZ": -17,
+   "maxX": -25,
+   "maxZ": -3
   },
   {
-   "id": "shop_e-210",
-   "minX": 8.6,
-   "minZ": -209.5,
-   "maxX": 16.2,
-   "maxZ": -202.6
+   "id": "lot_bank_4",
+   "minX": -60,
+   "minZ": 15,
+   "maxX": -36,
+   "maxZ": 23
   },
   {
-   "id": "shop_e-202",
-   "minX": 8.6,
-   "minZ": -202.5,
-   "maxX": 16.2,
-   "maxZ": -195.6
+   "id": "lot_bank_5",
+   "minX": -54,
+   "minZ": 25,
+   "maxX": -30,
+   "maxZ": 43
   },
   {
-   "id": "shop_e-196",
-   "minX": 8.6,
-   "minZ": -195.5,
-   "maxX": 16.2,
-   "maxZ": -188.6
+   "id": "lot_kantor",
+   "minX": -53,
+   "minZ": 45,
+   "maxX": -29,
+   "maxZ": 53
   },
   {
-   "id": "shop_e-178",
-   "minX": 8.6,
-   "minZ": -178.0,
-   "maxX": 16.2,
-   "maxZ": -171.1
+   "id": "lot_kemuning_gading",
+   "minX": -57,
+   "minZ": 55,
+   "maxX": -33,
+   "maxZ": 73
   },
   {
-   "id": "shop_e-171",
-   "minX": 8.6,
-   "minZ": -171.0,
-   "maxX": 16.2,
-   "maxZ": -164.1
+   "id": "lot_perpustakaan",
+   "minX": -49,
+   "minZ": 76,
+   "maxX": -25,
+   "maxZ": 122
   },
   {
-   "id": "shop_e-164",
-   "minX": 8.6,
-   "minZ": -164.0,
-   "maxX": 16.2,
-   "maxZ": -157.1
-  },
-  {
-   "id": "shop_e-157",
-   "minX": 8.6,
-   "minZ": -157.0,
-   "maxX": 16.2,
-   "maxZ": -150.1
-  },
-  {
-   "id": "shop_e-150",
-   "minX": 8.6,
-   "minZ": -150.0,
-   "maxX": 16.2,
-   "maxZ": -143.1
-  },
-  {
-   "id": "shop_e-143",
-   "minX": 8.6,
-   "minZ": -143.0,
-   "maxX": 16.2,
-   "maxZ": -136.1
-  },
-  {
-   "id": "shop_e-136",
-   "minX": 8.6,
-   "minZ": -136.0,
-   "maxX": 16.2,
-   "maxZ": -129.1
-  },
-  {
-   "id": "shop_e-129",
-   "minX": 8.6,
-   "minZ": -129.0,
-   "maxX": 16.2,
-   "maxZ": -122.1
-  },
-  {
-   "id": "shop_e-108",
-   "minX": 8.6,
-   "minZ": -108.5,
-   "maxX": 16.2,
-   "maxZ": -101.6
-  },
-  {
-   "id": "shop_e-102",
-   "minX": 8.6,
-   "minZ": -101.5,
-   "maxX": 16.2,
-   "maxZ": -94.6
-  },
-  {
-   "id": "shop_e-94",
-   "minX": 8.6,
-   "minZ": -94.5,
-   "maxX": 16.2,
-   "maxZ": -87.6
-  },
-  {
-   "id": "shop_e-88",
-   "minX": 8.6,
-   "minZ": -87.5,
-   "maxX": 16.2,
-   "maxZ": -80.6
-  },
-  {
-   "id": "shop_e-80",
-   "minX": 8.6,
-   "minZ": -80.5,
-   "maxX": 16.2,
-   "maxZ": -73.6
-  },
-  {
-   "id": "shop_e-74",
-   "minX": 8.6,
-   "minZ": -73.5,
-   "maxX": 16.2,
-   "maxZ": -66.6
-  },
-  {
-   "id": "shop_e-66",
-   "minX": 8.6,
-   "minZ": -66.5,
-   "maxX": 16.2,
-   "maxZ": -59.6
-  },
-  {
-   "id": "shop_e-60",
-   "minX": 8.6,
-   "minZ": -59.5,
-   "maxX": 16.2,
-   "maxZ": -52.6
-  },
-  {
-   "id": "shop_e-52",
-   "minX": 8.6,
-   "minZ": -52.5,
-   "maxX": 16.2,
-   "maxZ": -45.6
-  },
-  {
-   "id": "shop_e-46",
-   "minX": 8.6,
-   "minZ": -45.5,
-   "maxX": 16.2,
-   "maxZ": -38.6
-  },
-  {
-   "id": "shop_e-38",
-   "minX": 8.6,
-   "minZ": -38.5,
-   "maxX": 16.2,
-   "maxZ": -31.6
-  },
-  {
-   "id": "shop_e-32",
-   "minX": 8.6,
-   "minZ": -31.5,
-   "maxX": 16.2,
-   "maxZ": -24.6
-  },
-  {
-   "id": "shop_e-24",
-   "minX": 8.6,
-   "minZ": -24.5,
-   "maxX": 16.2,
-   "maxZ": -17.6
-  },
-  {
-   "id": "shop_e-18",
-   "minX": 8.6,
-   "minZ": -17.5,
-   "maxX": 16.2,
-   "maxZ": -10.6
-  },
-  {
-   "id": "shop_e-10",
-   "minX": 8.6,
-   "minZ": -10.5,
-   "maxX": 16.2,
-   "maxZ": -3.6
-  },
-  {
-   "id": "shop_e-4",
-   "minX": 8.6,
-   "minZ": -3.5,
-   "maxX": 16.2,
-   "maxZ": 3.4
-  },
-  {
-   "id": "shop_e4",
-   "minX": 8.6,
-   "minZ": 3.5,
-   "maxX": 16.2,
-   "maxZ": 10.4
-  },
-  {
-   "id": "shop_e10",
-   "minX": 8.6,
-   "minZ": 10.5,
-   "maxX": 16.2,
-   "maxZ": 17.4
-  },
-  {
-   "id": "shop_e18",
-   "minX": 8.6,
-   "minZ": 17.5,
-   "maxX": 16.2,
-   "maxZ": 24.4
-  },
-  {
-   "id": "shop_e24",
-   "minX": 8.6,
-   "minZ": 24.5,
-   "maxX": 16.2,
-   "maxZ": 31.4
-  },
-  {
-   "id": "shop_e32",
-   "minX": 8.6,
-   "minZ": 31.5,
-   "maxX": 16.2,
-   "maxZ": 38.4
-  },
-  {
-   "id": "shop_e38",
-   "minX": 8.6,
-   "minZ": 38.5,
-   "maxX": 16.2,
-   "maxZ": 45.4
-  },
-  {
-   "id": "shop_e46",
-   "minX": 8.6,
-   "minZ": 45.5,
-   "maxX": 16.2,
-   "maxZ": 52.4
-  },
-  {
-   "id": "shop_e52",
-   "minX": 8.6,
-   "minZ": 52.5,
-   "maxX": 16.2,
-   "maxZ": 59.4
-  },
-  {
-   "id": "shop_e60",
-   "minX": 8.6,
-   "minZ": 59.5,
-   "maxX": 16.2,
-   "maxZ": 66.4
-  },
-  {
-   "id": "shop_e66",
-   "minX": 8.6,
-   "minZ": 66.5,
-   "maxX": 16.2,
-   "maxZ": 73.4
-  },
-  {
-   "id": "shop_e74",
-   "minX": 8.6,
-   "minZ": 73.5,
-   "maxX": 16.2,
-   "maxZ": 80.4
-  },
-  {
-   "id": "shop_e80",
-   "minX": 8.6,
-   "minZ": 80.5,
-   "maxX": 16.2,
-   "maxZ": 87.4
-  },
-  {
-   "id": "shop_e88",
-   "minX": 8.6,
-   "minZ": 87.5,
-   "maxX": 16.2,
-   "maxZ": 94.4
-  },
-  {
-   "id": "shop_e94",
-   "minX": 8.6,
-   "minZ": 94.5,
-   "maxX": 16.2,
-   "maxZ": 101.4
-  },
-  {
-   "id": "shop_e102",
-   "minX": 8.6,
-   "minZ": 101.5,
-   "maxX": 16.2,
-   "maxZ": 108.4
-  },
-  {
-   "id": "shop_e108",
-   "minX": 8.6,
-   "minZ": 108.5,
-   "maxX": 16.2,
-   "maxZ": 115.4
-  },
-  {
-   "id": "shop_e116",
-   "minX": 8.6,
-   "minZ": 115.5,
-   "maxX": 16.2,
-   "maxZ": 122.4
-  },
-  {
-   "id": "shop_e122",
-   "minX": 8.6,
-   "minZ": 122.5,
-   "maxX": 16.2,
-   "maxZ": 129.4
-  },
-  {
-   "id": "shop_e130",
-   "minX": 8.6,
-   "minZ": 129.5,
-   "maxX": 16.2,
-   "maxZ": 136.4
-  },
-  {
-   "id": "shop_e136",
-   "minX": 8.6,
-   "minZ": 136.5,
-   "maxX": 16.2,
-   "maxZ": 143.4
-  },
-  {
-   "id": "shop_e144",
-   "minX": 8.6,
-   "minZ": 143.5,
-   "maxX": 16.2,
-   "maxZ": 150.4
+   "id": "lot_bank_6",
+   "minX": -56,
+   "minZ": 127,
+   "maxX": -32,
+   "maxZ": 151
   },
   {
    "id": "stasiun",
@@ -925,27 +449,6 @@
    "minZ": -294.5,
    "maxX": -18,
    "maxZ": -286.5
-  },
-  {
-   "id": "side_2",
-   "minX": -60,
-   "minZ": -63.0,
-   "maxX": -18,
-   "maxZ": -55.0
-  },
-  {
-   "id": "side_3",
-   "minX": 18,
-   "minZ": -291.5,
-   "maxX": 60,
-   "maxZ": -283.5
-  },
-  {
-   "id": "side_4",
-   "minX": 18,
-   "minZ": -108.5,
-   "maxX": 60,
-   "maxZ": -100.5
   }
  ],
  "parks": [

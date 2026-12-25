@@ -37,7 +37,7 @@ def width(s, size):
     return ImageFont.truetype(str(RES / 'Fonts/Manrope-ExtraBold.ttf'), size * K).getlength(s) / K
 
 
-def bar(im, x, y, w, color, alpha, h=5):
+def bar(im, x, y, w, color, alpha, h=4):
     m = Image.new('L', (round(w * K) * 2, h * K * 2))
     ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), m.height // 2, fill=round(255 * alpha))
     im.paste(rgb(color), (round(x * K), round(y * K)), m.resize((m.width // 2, m.height // 2), Image.LANCZOS))
@@ -47,29 +47,29 @@ def display(im, f):
     h = f['hud']
     on = {t[2] for t in f['touch']}
     d = ImageDraw.Draw(im)
-    text(d, 17, 8, '03', 25, CITRUS, True)
-    text(d, 56, 13, 'BUBULAK → BARANANGSIANG', 14, bold=True)
-    text(d, 17, 40, f['clock'], 21, AMBER, True)
-    text(d, 92, 42, h['revenue'], 17, bold=True)
+    text(d, 17, 9, '03', 18, CITRUS, True)
+    text(d, 46, 14, 'BUBULAK → BARANANGSIANG', 10, bold=True)
+    text(d, 17, 33, f['clock'], 14, AMBER, True)
+    text(d, 66, 35, h['revenue'], 12, bold=True)
     x = 20 + 270 * min(1, max(0, f['progress']))
-    d.rectangle((60, 252, 870, 256), fill='#7d7b74')
-    d.rectangle((60, 250, x * K, 258), fill=CITRUS)
-    for s in (.31, .55, .68, 1): disc(im, 20 + 270 * s - 3, 81.7, 6, IVORY, 1)
-    disc(im, x - 6, 78.7, 12, IVORY, 1, ring=5)
-    text(d, 17, 92, 'KAPTEN MUSLIHAT / STASIUN, RIT %d' % h['rit'], 10, CITRUS)
-    text(d, 17, 114, h['title'], 16, CITRUS if h['tone'] == 'Info' and not h['news'] else TONE[h['tone']], True)
-    text(d, 17, 134, h['detail'], 11.5)
+    d.rectangle((60, 180, 870, 184), fill='#7d7b74')
+    d.rectangle((60, 178, x * K, 186), fill=CITRUS)
+    for s in f['stops']: disc(im, 20 + 270 * s - 2.5, 58.2, 5, IVORY, 1)
+    disc(im, x - 5, 55.7, 10, IVORY, 1, ring=5)
+    text(d, 17, 68, '%s, RIT %d' % (h['place'].upper(), h['rit']), 8, CITRUS)
+    text(d, 17, 84, h['title'], 12, CITRUS if h['tone'] == 'Info' and not h['news'] else TONE[h['tone']], True)
+    text(d, 17, 100, h['detail'], 9)
     for i, (name, value, share, tone) in enumerate(h['bars']):
-        x, y, w = 17 + i % 2 * 142, 169 + i // 2 * 24, 126
-        text(d, x, y - 15, name, 10, bold=True)
-        text(d, x + w - width(value, 10), y - 15, value, 10, bold=True)
+        x, y, w = 17 + i % 2 * 120, 130 + i // 2 * 19, 106
+        text(d, x, y - 12, name, 8, bold=True)
+        text(d, x + w - width(value, 8), y - 12, value, 8, bold=True)
         bar(im, x, y, w, IVORY, .28)
-        if share > 0: bar(im, x, y, max(5, w * share), TONE[tone], 1)
-    if f['main'] == 'Red' and 90 < f['z'] < 150: text(d, 196, 47, 'Hijau dalam %.0f dtk' % f['redLeft'], 11, RED)
+        if share > 0: bar(im, x, y, max(4, w * share), TONE[tone], 1)
+    if f['main'] == 'Red' and 90 < f['z'] < 150: text(d, 150, 37, 'Hijau dalam %.0f dtk' % f['redLeft'], 9, RED)
     if f['low'] and f['phase'] == 'Driving':
-        text(d, 17, 230, 'PILIH SPBU, JARAK SIMULASI', 10)
+        text(d, 17, 184, 'PILIH SPBU, JARAK SIMULASI', 8)
         for i, (name, modeled, near) in enumerate(h['stations'][:3]):
-            text(d, 17, 245 + 15 * i, name, 11.5, CITRUS if modeled else IVORY if near else AMBER)
+            text(d, 17, 196 + 12 * i, name, 9, CITRUS if modeled else IVORY if near else AMBER)
     lit = f['signal'] if f['lit'] else ''
     b = H / K
     control(im, d, 'Pause', 304, 6, 48, '', CITRUS if 'Pause' in on else None)
@@ -81,8 +81,8 @@ def display(im, f):
     for i, ((name, label), x) in enumerate(zip(h['actions'], (292, 222, 152))):
         control(im, d, ACTION[name], x, b - 264, 52, label.upper(), CITRUS if 'Action%d' % (i + 1) in on or name == 'Reverse' and f['reverse'] else None)
     minimap(im, 14, b - 314, 84, f['x'], f['z'])
-    text(d, 150, b - 74, h['kmh'], 30, bold=True, middle=60)
-    text(d, 140, b - 36, 'km/jam' if h['engine'] else 'MESIN MATI', 10, middle=80)
+    text(d, 150, b - 62, h['kmh'], 22, bold=True, middle=60)
+    text(d, 140, b - 34, 'km/jam' if h['engine'] else 'MESIN MATI', 8, middle=80)
 
 
 def pill(im, x, y, w, h, label, primary=False, pressed=False):
@@ -90,7 +90,7 @@ def pill(im, x, y, w, h, label, primary=False, pressed=False):
     ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), m.height // 2, fill=255 if primary else 33)
     color = tuple(round(v * (.78 if pressed else 1)) for v in rgb(CITRUS if primary else IVORY))
     im.paste(color, (round(x * K), round(y * K)), m.resize((m.width // 2, m.height // 2), Image.LANCZOS))
-    text(ImageDraw.Draw(im), x, y + h / 2 - 10.5, label, 15, GRAPHITE if primary else IVORY, True, w)
+    text(ImageDraw.Draw(im), x, y + h / 2 - 8.5, label, 12, GRAPHITE if primary else IVORY, True, w)
 
 
 def press(im, from_bottom, label, primary=False, pressed=False):
@@ -99,15 +99,15 @@ def press(im, from_bottom, label, primary=False, pressed=False):
 
 def begin(im, title, sub):
     d = ImageDraw.Draw(im)
-    text(d, 28, 64, title, 27, bold=True)
-    text(d, 28, 102, sub, 13, CITRUS)
+    text(d, 28, 64, title, 20, bold=True)
+    text(d, 28, 92, sub, 10, CITRUS)
     return d
 
 
 def row(d, y, name, value, color=IVORY):
-    text(d, 28, y, name, 14)
-    f = ImageFont.truetype(str(RES / 'Fonts/Manrope-ExtraBold.ttf'), 14 * K)
-    text(d, 332 - d.textlength(value, f) / K, y, value, 14, color, True)
+    text(d, 28, y, name, 11)
+    f = ImageFont.truetype(str(RES / 'Fonts/Manrope-ExtraBold.ttf'), 11 * K)
+    text(d, 332 - d.textlength(value, f) / K, y, value, 11, color, True)
 
 
 def money(v): return ('-' if v < 0 else '') + 'Rp' + f'{abs(v):,}'.replace(',', '.')
@@ -115,18 +115,16 @@ def money(v): return ('-' if v < 0 else '') + 'Rp' + f'{abs(v):,}'.replace(',', 
 
 def page_welcome(im, f, run, pressed):
     d = begin(im, 'Get On The Angkot', 'Trayek 03, Bubulak ke Baranangsiang')
-    for i, line in enumerate(('Senja di Kapten Muslihat. Jemput penumpang', 'di halte, antar sampai ujung segmen, dan', 'bawa pulang setoran.')): text(d, 28, 128 + 19 * i, line, 14)
+    for i, line in enumerate(('Senja di Kapten Muslihat. Jemput penumpang di halte, antar', 'sampai ujung segmen, dan bawa pulang setoran.')): text(d, 28, 116 + 15 * i, line, 11)
     press(im, 0, 'Mulai narik', True, pressed)
 
 
 def page_map(im, f, run, pressed):
-    d = begin(im, 'Peta segmen', 'Kapten Muslihat, ilustrasi, bukan survei jalan')
-    y, metres = 128, 236
-    h = max(260, H / K - y - 220)
-    w = min(332, h * metres / 320)
-    h = w * 320 / metres
-    x0, px = 180 - w / 2, w / metres
-    at = lambda x, z: ((x0 + w / 2 + x * px) * K, (y + h / 2 - (z - 26) * px) * K)
+    d = begin(im, 'Peta segmen', 'Jl. Kapten Muslihat, Bogor. Data peta \u00a9 kontributor OpenStreetMap')
+    y, w, tall = 116, 332, 650
+    h = H / K - y - 170
+    px, x0, mid = h / tall, 14, -132
+    at = lambda x, z: ((x0 + w / 2 + x * px) * K, (y + h / 2 - (z - mid) * px) * K)
     box = (x0 * K, y * K, (x0 + w) * K, (y + h) * K)
     d.rectangle(box, fill='#242627')
     for key, c in (('parks', '#3C623E'), ('sidewalks', '#4A4D4D'), ('buildings', '#5E5B55'), ('roads', '#9A9C98'), ('forecourts', '#86723C')):
@@ -134,21 +132,25 @@ def page_map(im, f, run, pressed):
             a, b = at(r['minX'], r['maxZ']), at(r['maxX'], r['minZ'])
             a, b = (max(a[0], box[0]), max(a[1], box[1])), (min(b[0], box[2]), min(b[1], box[3]))
             if a[0] < b[0] and a[1] < b[1]: d.rectangle((*a, *b), fill=c)
+    for m in MAP['landmarks']:
+        a, b = at(m['x'], m['z'])
+        bold = not m['label'].startswith('Jl.')
+        font = ImageFont.truetype(str(RES / 'Fonts' / ('Manrope-ExtraBold.ttf' if bold else 'Manrope-SemiBold.ttf')), 8 * K)
+        text(d, a / K - (d.textlength(m['label'], font) / K if m['x'] < 0 else 0), b / K - 5.5, m['label'], 8, bold=bold)
     for s in MAP['stops']:
         a, b = at(s['x'], s['z'])
-        d.ellipse((a - 15, b - 15, a + 15, b + 15), fill={'Restricted': RED, 'Fuel': AMBER, 'Workshop': IVORY}.get(s['kind'], CITRUS))
+        c = {'Restricted': RED, 'Fuel': AMBER, 'Workshop': IVORY}.get(s['kind'], CITRUS)
+        d.ellipse((a - 12, b - 12, a + 12, b + 12), fill=c)
         a, b = a / K, b / K
-        if s['kind'] == 'End':
-            text(d, a - 170, b + 12, s['label'], 11)
-        else:
-            text(d, a + 19, b - 8, s['label'], 11)
-        if s['kind'] == 'Halte': text(d, a + 19, b + 5, '%d menunggu' % f['hud']['waitA' if s['id'] == 'A' else 'waitB'], 12, CITRUS, True)
+        if s['kind'] == 'End': text(d, a - 64, b + 10, s['label'], 8, c)
+        else: text(d, a + 12, b - 6, s['label'], 8, c)
+        if s['kind'] == 'Halte': text(d, a + 12, b + 4, '%d menunggu' % f['hud']['waitA' if s['id'] == 'A' else 'waitB'], 8, CITRUS, True)
     a, b = at(f['x'], f['z'])
-    icon(im, 'Left', a / K - 11, b / K - 11, 22, IVORY, -90 - math.degrees(f['h']))
-    y += h + 10
+    icon(im, 'Left', a / K - 9, b / K - 9, 18, IVORY, -90 - math.degrees(f['h']))
+    y += h + 8
     for s, modeled, _ in f['hud']['stations']:
-        text(d, 28, y, s, 12, CITRUS if modeled else IVORY)
-        y += 17
+        text(d, 28, y, s, 9, CITRUS if modeled else IVORY)
+        y += 13
     press(im, 0, 'Tutup peta', True, pressed)
 
 
@@ -156,21 +158,21 @@ def page_pump(im, f, run, pressed):
     h = f['hud']
     liters = lambda v: ('%.1f' % v).replace('.', ',') + ' L'
     d = begin(im, 'SPBU Veteran', 'Isi %s dari %s' % (liters(h['liters']), liters(f['tank'])))
-    row(d, 128, 'Uang', money(h['cash']))
-    row(d, 153, 'Harga simulasi', money(h['price']) + ' per liter')
+    row(d, 116, 'Uang', money(h['cash']))
+    row(d, 137, 'Harga simulasi', money(h['price']) + ' per liter')
     amounts = [v for v in dict.fromkeys((int(h['room']), 5, 3)) if v <= h['room'] and v * h['price'] <= h['cash']]
     press(im, 0, 'Tidak jadi')
     for i, v in enumerate(amounts): press(im, len(amounts) - i, '%d liter, %s' % (v, money(v * h['price'])), i == 0, pressed and v == 3)
 
 
 def rows(d, r):
-    y = 134
+    y = 122
     table = [('Ongkos penumpang', money(r['revenue']), CITRUS)] + [(n, money(-r[k]), AMBER) for n, k in (('Bensin', 'fuel'), ('Bengkel', 'repair'), ('Setoran', 'setoran')) if r[k]]
     table += [('Laba bersih', money(r['net']), RED if r['net'] < 0 else CITRUS), ('Uang', money(r['cash']), IVORY), ('Penumpang diantar', str(r['served']), IVORY),
               ('Kondisi angkot', '%d%%' % r['condition'], IVORY), ('Reputasi', '%d%%' % r['reputation'], RED if r['reputation'] < 60 else IVORY)]
     for name, value, color in table:
         row(d, y, name, value, color)
-        y += 25
+        y += 21
 
 
 def page_result(im, f, run, pressed):
@@ -323,7 +325,7 @@ def glass():
 
 class Reel:
     def __init__(self, runs, pictures):
-        self.runs, self.pictures, self.pages = {k: json.loads((runs / (k + '.json')).read_text()) for k in ('trip', 'rain')}, pictures, {}
+        self.runs, self.pictures, self.pages = {k: json.loads((runs / (k + '.json')).read_text()) for k in {s['run'] for s in plan.SHOTS}}, pictures, {}
 
     def moment(self, shot, i):
         log = self.runs[shot['run']]['frames']

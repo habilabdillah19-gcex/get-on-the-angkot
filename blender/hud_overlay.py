@@ -1,7 +1,6 @@
-"""Draws the driving display over a Blender preview, to check the layout without Unity.
+"""Parts of the driving display for pictures made without Unity: text, round controls and the small map.
 
-Positions follow HudLayout.cs and Hud.cs at 360 x 640 dp. The texts are examples, not a running game.
-usage: hud_overlay.py render.png out.jpg [--night]"""
+Looks follow UiKit.cs and MapView.cs. tools/Showcase/reel.py puts them in place."""
 import json, sys
 import numpy as np
 from pathlib import Path
@@ -47,11 +46,11 @@ def icon(im, name, x, y, w, color, turn=0):
 
 
 def control(im, d, name, x, y, w, caption, on=None, turn=0):
-    disc(im, x, y, w, on or CHARCOAL, .26 if on else .22)
+    disc(im, x, y, w, on or CHARCOAL, .66 if on else .22)
     disc(im, x, y, w, on or IVORY, 1 if on else .62, ring=5)
     s = w * (.34 if w > 90 else .5)
-    icon(im, name, x + (w - s) / 2, y + (w - s) / 2, s, on or IVORY, turn)
-    text(d, x - 20, y + w + 1, caption, 10, middle=w + 40)
+    icon(im, name, x + (w - s) / 2, y + (w - s) / 2, s, '#111315' if on else IVORY, turn)
+    text(d, x - 20, y + w + 1, caption, 8, middle=w + 40)
 
 
 def minimap(im, x, y, w, px, pz, metres=92):
@@ -75,42 +74,3 @@ def minimap(im, x, y, w, px, pz, metres=92):
     ImageDraw.Draw(mask).ellipse((0, 0, n * 4 - 1, n * 4 - 1), fill=255)
     im.paste(m, (round(x * K), round(y * K)), mask.resize((n, n), Image.LANCZOS))
     disc(im, x, y, w, IVORY, .6, ring=5)
-
-
-def main(src, out, night):
-    a = np.asarray(Image.open(src).convert('RGB').resize((360 * K, H * K), Image.LANCZOS)).astype('f4')
-    y = np.arange(H * K) / K
-    smooth = lambda t: t * t * (3 - 2 * t)
-    dark = np.maximum(.54 * smooth(np.clip(1 - y / 270, 0, 1)), .32 * smooth(np.clip(1 - (H - y) / 330, 0, 1)))[:, None, None]
-    im = Image.fromarray((a * (1 - dark) + np.array([10, 11, 17]) * dark).astype('u1'))
-    d = ImageDraw.Draw(im)
-    text(d, 17, 8, '03', 25, CITRUS, True)
-    text(d, 56, 13, 'BUBULAK → BARANANGSIANG', 14, bold=True)
-    text(d, 17, 40, '18:52' if night else '17:48', 21, AMBER, True)
-    text(d, 92, 42, 'Rp35.000' if night else 'Rp10.000', 17, bold=True)
-    text(d, 200, 40, '10/10 penumpang' if night else '9/10 penumpang', 11, AMBER if night else IVORY)
-    text(d, 200, 54, '4,1 L BBM, 25 km' if night else '1,3 L BBM, 8 km', 11, IVORY if night else AMBER)
-    share = .86 if night else .27
-    d.rectangle((20 * K, 84 * K, 290 * K, 85.5 * K), fill='#7d7b74')
-    d.rectangle((20 * K, 83.5 * K, (20 + 270 * share) * K, 86 * K), fill=CITRUS)
-    for s in (.31, .55, .68, 1): disc(im, 20 + 270 * s - 3, 81.7, 6, IVORY, 1)
-    disc(im, 20 + 270 * share - 6, 78.7, 12, IVORY, 1, ring=5)
-    text(d, 17, 92, 'KAPTEN MUSLIHAT / STASIUN, RIT 1', 10, CITRUS)
-    text(d, 17, 114, 'Berhenti di lampu merah' if night else 'Menuju Halte Latihan A', 16, RED if night else CITRUS, True)
-    text(d, 17, 134, 'Setoran Rp35.000 / Rp80.000' if night else 'Setoran Rp10.000 / Rp80.000', 11.5)
-    text(d, 17, 154, 'Kesabaran 82%', 11)
-    text(d, 136, 154, 'Tekanan jalan 12%', 11)
-    text(d, 17, 170, 'Kondisi angkot 100%', 11)
-    if night: text(d, 136, 170, 'Hijau dalam 9 dtk', 11, RED)
-    control(im, d, 'Pause', 304, 6, 48, '')
-    control(im, d, 'Camera', 304, 108, 48, 'BELAKANG' if night else 'POV')
-    for n, x, b, w, c, on in (('Steer', 12, 18, 116, 'SETIR', None), ('Left', 14, 156, 48, 'SEIN KIRI', None if night else CITRUS), ('Right', 78, 156, 48, 'SEIN KANAN', None), ('Brake', 284, 30, 64, 'REM', RED if night else None), ('Gas', 284, 116, 64, 'GAS', None if night else CITRUS), ('Horn', 222, 38, 48, 'KLAKSON', None), ('Mirror', 222, 116, 48, 'CEK SPION', None)):
-        control(im, d, n, x, H - b - w, w, c, on)
-    minimap(im, 14, H - 230 - 84, 84, -1.4 if night else -4, 146 if night else -44)
-    text(d, 150, H - 74, '0' if night else '24', 30, bold=True, middle=60)
-    text(d, 140, H - 36, 'km/jam', 10, middle=80)
-    im.save(out, quality=92)
-
-
-if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2], '--night' in sys.argv)

@@ -74,7 +74,7 @@ def plates():
     r = random.Random(1911)
     look = dict(y=('#f0b70e', '#111315'), w=('#f3f3ef', '#111315'), b=('#141516', '#f3f3ef'))
     return [(id, 'F %d %s' % (r.randint(1010, 9989), ''.join(r.choice('ABCDEFGHJKLMNPRSTUVW') for _ in range(2))), '%02d·%d' % (r.randint(1, 12), r.randint(27, 30)), *look[k], 3)
-            for id, k in (('plat', 'y'), ('plat_angkot', 'y'), ('plat_angkot02', 'y'), ('plat_truk', 'y'), ('plat_mpv', 'w'), ('plat_suv', 'w'), ('plat_sedan', 'b'), ('plat_motor_a', 'b'), ('plat_motor_b', 'w'), ('plat_motor_c', 'b'))]
+            for id, k in (('plat', 'y'), ('plat_angkot', 'y'), ('plat_angkot02', 'y'), ('plat_truk', 'y'), ('plat_mpv', 'w'), ('plat_suv', 'w'), ('plat_sedan', 'y'), ('plat_motor_a', 'b'), ('plat_motor_b', 'w'), ('plat_motor_c', 'b'))]
 
 
 PLATES = plates()
@@ -445,7 +445,7 @@ def table():
            ('Skin 2', (.30, .18, .115), .42, 0), ('Hair', (.012, .01, .009), .45, 0), ('Eyes', (.7, .7, .68), .8, 0), ('Helmet Black', (.015, .015, .017), .88, 0), ('Helmet White', (.78, .78, .77), .88, 0), ('Helmet Green', (.02, .24, .08), .88, 0), ('Visor', (.02, .02, .025), .97, .3)]
     for n, c, s, m in old:
         add(n, c, s, m)
-    for n, c in (('Green', (.03, .22, .07)), ('Black', (.022, .022, .025)), ('Denim', (.055, .085, .16)), ('Khaki', (.30, .25, .17)), ('White', (.72, .72, .70)), ('Maroon', (.22, .025, .03)), ('Orange', (.62, .17, .03)), ('Blue', (.04, .12, .34)),
+    for n, c in (('Green', (.03, .22, .07)), ('Black', (.022, .022, .025)), ('Denim', (.055, .085, .16)), ('Khaki', (.30, .25, .17)), ('Olive', (.19, .155, .085)), ('White', (.72, .72, .70)), ('Maroon', (.22, .025, .03)), ('Orange', (.62, .17, .03)), ('Blue', (.04, .12, .34)),
                  ('Grey', (.17, .17, .18)), ('Batik', (.28, .12, .04)), ('Teal', (.02, .20, .20)), ('Pink', (.55, .16, .20)), ('School', (.36, .38, .40))):
         add('Cloth ' + n, c, .18, normal='Fabric_N.jpg')
     json.dump(dict(materials=M), open(ART / 'Materials/materials.json', 'w'), indent=1)

@@ -290,7 +290,7 @@ def exterior(root):
     lin = [S(st, Z[-1], .034) for st in range(NH)] + [S(-st, Z[-1], .034) for st in range(NH - 2, 0, -1)]
     rows, inside = [top], [lin]
     loop = lambda d, z: [Vector((*S(st, Z[-1], d).xy, z)) for st in range(NH)] + [Vector((*S(-st, Z[-1], d).xy, z)) for st in range(NH - 2, 0, -1)]
-    for d, z in ((.012, 1.79), (.035, 1.822), (.075, 1.850), (.13, 1.870), (.21, 1.884), (.32, 1.893), (.46, 1.898), (.60, 1.900)):
+    for d, z in ((.012, 1.79), (.030, 1.832), (.062, 1.872), (.11, 1.902), (.19, 1.924), (.31, 1.937), (.46, 1.943), (.60, 1.945)):
         rows.append(loop(d, z))
         inside.append(loop(d + .034, z - .034))
     m.grid(rows, 'Angkot green', close=True, flip=True)
@@ -299,7 +299,7 @@ def exterior(root):
     m.face(inside[-1], 'Headliner', smooth=True)
     # pressed ribs along the roof, rain gutter
     for x in (-.48, -.24, 0, .24, .48):
-        h = 1.900 - .030 * (abs(x) / .5) ** 3
+        h = 1.945 - .030 * (abs(x) / .5) ** 3
         m.tube([(x, 1.02, h - .016), (x, .98, h - .006), (x, -1.45, h - .006), (x, -1.50, h - .016)], .013, 'Angkot green', 8)
     for s in (-1, 1):
         g = [S(s * st, 1.752) + out(s * st, 1.752) * .010 for st in range(I_SIDE, I_RC + 1)]
@@ -358,7 +358,7 @@ def exterior(root):
     m.sign([q(-.40, 1.555, .004), q(.40, 1.555, .004), q(.40, 1.635, .004), q(-.40, 1.635, .004)], 'spanduk')
     m.sign([q(.30, 1.10, .004), q(.46, 1.10, .004), q(.46, 1.18, .004), q(.30, 1.18, .004)], 'stiker')
     # spoiler over the tailgate
-    rows = [[Vector((x, y - .05 * (x / .70) ** 2 * -1, z - .035 * (x / .70) ** 2)) for x in (-.70 + 1.40 * i / 16 for i in range(17))] for y, z in ((-1.80, 1.880), (-1.92, 1.905), (-2.06, 1.900), (-2.085, 1.885), (-2.06, 1.870), (-1.90, 1.862))]
+    rows = [[Vector((x, y - .05 * (x / .70) ** 2 * -1, z - .035 * (x / .70) ** 2)) for x in (-.70 + 1.40 * i / 16 for i in range(17))] for y, z in ((-1.78, 1.920), (-1.90, 1.944), (-2.04, 1.936), (-2.065, 1.920), (-2.04, 1.905), (-1.88, 1.898))]
     m.grid(rows, 'Angkot green', flip=True)
     for i in (0, -1):
         m.face([w[i] for w in rows][::1 if i else -1], 'Angkot green')
@@ -458,11 +458,11 @@ def exterior(root):
         m.face([top(a, 1.642, .004), top(b, 1.642, .004), top(b, 1.694, .004), top(a, 1.694, .004)], 'Signs', [(x, v0), (y, v0), (y, v1), (x, v1)])
         a, b = 6.6 - 13.2 * i / n, 6.6 - 13.2 * (i + 1) / n             # dark sun strip on the inside
         m.face([top(b, 1.642, -.024), top(a, 1.642, -.024), top(a, 1.694, -.024), top(b, 1.694, -.024)], 'Black plastic')
-    box = [[Vector((sx * w, 1.02 + sy * d, z)) for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))] for w, d, z in ((.20, .085, 1.888), (.20, .085, 1.915), (.150, .050, 2.035), (.140, .042, 2.042))]
+    box = [[Vector((sx * w, 1.02 + sy * d, z)) for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))] for w, d, z in ((.20, .085, 1.933), (.20, .085, 1.960), (.150, .050, 2.080), (.140, .042, 2.087))]
     m.grid(box, 'Paint Red', close=True, smooth=False)
     m.face(box[-1], 'Paint Red')
     for sy in (1, -1):
-        P = lambda x, t: Vector((x * sy * -1, 1.02 + sy * (.085 + (.050 - .085) * t + .003), 1.915 + .12 * t))
+        P = lambda x, t: Vector((x * sy * -1, 1.02 + sy * (.085 + (.050 - .085) * t + .003), 1.960 + .12 * t))
         m.sign([P(-.10, .08), P(.10, .08), P(.10, .92), P(-.10, .92)], 'atap')
     o = m.object('ANGKOT_Body', root)
     soft(o, 42)
@@ -554,8 +554,8 @@ def cabin(root):
     m.box((0, -.40, .405), (1.60, 3.10, .03), 'Floor mat')
     m.box((0, 1.40, .405), (1.55, 1.0, .03), 'Floor mat')
     for s in (1, -1):
-        m.box((s * .69, WB, .52), (.24, .76, .27), 'Angkot green inside')
-        m.box((s * .69, -WB, .52), (.24, .76, .27), 'Angkot green inside')
+        m.box((s * .69, WB, .52), (.24, .76, .27), 'Dash')
+        m.box((s * .69, -WB, .52), (.24, .76, .27), 'Dash')
     # engine hump and front seats
     m.box((0, .62, .53), (1.46, .62, .24), 'Dash')
     for x in (SX, -.40):
@@ -711,8 +711,8 @@ def cockpit(root):
     # charm: beads and a small tassel, swings with the car
     g = Mesh()
     for k in range(9):
-        g.ellipsoid((0, 0, -.018 - k * .013), (.0055, .0055, .0055), 'Angkot cream' if k % 3 else 'Pump red', 10, 6)
-    g.lathe((0, 0, -.135), (0, 0, -1), [(0, .004), (.012, .011), (.03, .009), (.085, .014)], 'Vinyl accent', 14)
+        g.ellipsoid((0, 0, -.012 - k * .006), (.0027, .0027, .0027), 'Angkot cream' if k % 3 else 'Pump red', 10, 6)
+    g.lathe((0, 0, -.066), (0, 0, -1), [(0, .002), (.004, .005), (.010, .004), (.034, .006)], 'Vinyl accent', 14)
     g.object('ANGKOT_Charm', root, loc=mc + Vector((.0, .012, -.035)))
     # steering wheel, turns about its own column axis (local Z before the tilt is applied to the mesh)
     ax = Vector((0, -math.sin(math.radians(58)), math.cos(math.radians(58)) + .0)).normalized()

@@ -65,11 +65,16 @@ namespace Angkot3D
         }
 
         /// <summary>Arc length of the closest point. Lateral is positive to the right of the path.</summary>
-        public float Project(Pt p, out float lateral)
+        public float Project(Pt p, out float lateral) { return Project(p, 0, points.Length - 2, out lateral); }
+
+        /// <summary>The same for a point that is known to be within reach of the place s along the line. Much cheaper on a long line.</summary>
+        public float ProjectNear(Pt p, float s, float reach, out float lateral) { return Project(p, Segment(s - reach), Segment(s + reach), out lateral); }
+
+        float Project(Pt p, int first, int last, out float lateral)
         {
             float best = float.MaxValue, result = 0f;
             lateral = 0f;
-            for (int i = 0; i + 1 < points.Length; i++)
+            for (int i = first; i <= last; i++)
             {
                 Pt d = points[i + 1] - points[i];
                 float length = at[i + 1] - at[i];

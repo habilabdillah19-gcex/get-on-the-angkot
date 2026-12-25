@@ -11,6 +11,8 @@ namespace Angkot3D
         const int Sit = 4, Hail = 5;
         const float Stride = 1.35f;
         public SkinnedMeshRenderer skin;
+        /// <summary>Words on the clothes, with the same poses as the body.</summary>
+        public SkinnedMeshRenderer[] badges = new SkinnedMeshRenderer[0];
         public Collider solid;
         ContactId contact;
         int[] shapes;
@@ -64,6 +66,7 @@ namespace Angkot3D
                 if (Mathf.Abs(w - weight[i]) < 0.002f) continue;
                 weight[i] = w;
                 skin.SetBlendShapeWeight(shapes[i], w * 100f);
+                foreach (SkinnedMeshRenderer badge in badges) badge.SetBlendShapeWeight(shapes[i], w * 100f);
             }
         }
     }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -37,6 +38,22 @@ namespace Angkot3D
         }
 
         public static string Speed(Shift s) { return s.Car.Kmh.ToString("0", CultureInfo.InvariantCulture); }
+
+        /// <summary>The street and, on Kapten Muslihat, the landmark beside the angkot.</summary>
+        public static string Place(Shift s)
+        {
+            if (s.Car.Z > s.Map.Signal("main").z) return "Jl. Ir. H. Juanda";
+            Landmark near = null;
+            float best = 60f;
+            foreach (Landmark mark in s.Map.landmarks)
+            {
+                float d = Math.Abs(mark.z - s.Car.Z);
+                if (mark.label.StartsWith("Jl.", StringComparison.Ordinal) || d >= best) continue;
+                best = d;
+                near = mark;
+            }
+            return "Jl. Kapten Muslihat" + (near == null ? "" : ", " + near.label);
+        }
 
         /// <summary>Up to three buttons that make sense right now, the most useful first.</summary>
         public static List<DriverAction> Actions(Shift s)

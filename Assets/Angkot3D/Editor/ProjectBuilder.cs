@@ -31,6 +31,13 @@ namespace Angkot3D.Editor
             { CarKind.Angkot, new[] { "Car_Angkot", "Car_Angkot_02" } }, { CarKind.Motor, new[] { "Rider_A", "Rider_B", "Rider_C" } }
         };
 
+        /// <summary>Hips of the driver who shouts from the right front window.</summary>
+        static readonly Dictionary<string, Vector3> Windows = new Dictionary<string, Vector3>
+        {
+            { "Car_Taxi", new Vector3(0.40f, 0.50f, 0.05f) }, { "Car_Mpv", new Vector3(0.42f, 0.62f, 0.10f) }, { "Car_Suv", new Vector3(0.46f, 0.72f, 0.10f) },
+            { "Car_Angkot", new Vector3(0.42f, 0.80f, 0.60f) }, { "Car_Angkot_02", new Vector3(0.42f, 0.80f, 0.60f) }, { "Car_Truck", new Vector3(0.48f, 1.12f, 1.75f) }
+        };
+
         static readonly Dictionary<string, GameObject> made = new Dictionary<string, GameObject>();
         static MaterialLibrary library;
 
@@ -93,6 +100,7 @@ namespace Angkot3D.Editor
             var people = new GameObject("People").AddComponent<PeopleView>();
             people.angkot = view;
             people.looks = People.Select(PersonPrefab).ToArray();
+            people.officer = PersonPrefab("Officer");
 
             BuildGame(player, view, rig, traffic, people, atmosphere, signals);
             EditorSceneManager.SaveScene(scene, GameScene);
@@ -284,6 +292,15 @@ namespace Angkot3D.Editor
             body.brakeGlow = Quad(car.transform, "Brake glow", "Brake glow", new Vector3(0f, 0.85f, b.min.z - 0.06f), new Vector2(b.size.x * 1.15f, 0.55f), Quaternion.identity);
             body.brakeGlow.enabled = false;
             body.headGlow = new[] { Quad(car.transform, "Head light on road", "Lamp pool", new Vector3(0f, 0.026f, b.max.z + 3.4f), new Vector2(4.4f, 8f), Quaternion.Euler(90f, 0f, 0f)) };
+            Vector3 window;
+            if (Windows.TryGetValue(model, out window))
+            {
+                Transform driver = Instantiate(ModelPrefab("Scolder"), car.transform);
+                driver.localPosition = window;
+                body.scolder = driver.GetComponentInChildren<SkinnedMeshRenderer>();
+                body.scolder.localBounds = new Bounds(body.scolder.localBounds.center, body.scolder.localBounds.size * 1.6f);
+                body.scolder.enabled = false;
+            }
             return Save(car, model).GetComponent<TrafficBody>();
         }
 
@@ -300,7 +317,9 @@ namespace Angkot3D.Editor
             person.AddComponent<Rigidbody>().isKinematic = true;
             var view = person.AddComponent<PersonView>();
             view.solid = capsule;
-            view.skin = person.GetComponentInChildren<SkinnedMeshRenderer>();
+            SkinnedMeshRenderer[] skins = person.GetComponentsInChildren<SkinnedMeshRenderer>();
+            view.skin = skins.OrderByDescending(s => s.sharedMesh.vertexCount).First();
+            view.badges = skins.Where(s => s != view.skin).ToArray();
             // poses reach further than the resting mesh
             view.skin.localBounds = new Bounds(view.skin.localBounds.center, view.skin.localBounds.size * 1.6f);
             Quad(person.transform, "Contact shadow", "Contact shadow", new Vector3(0f, 0.015f, 0f), new Vector2(0.75f, 0.75f), Quaternion.Euler(90f, 0f, 0f));
@@ -453,7 +472,9 @@ namespace Angkot3D.Editor
                 shops.Add(Lamp(root, "Light " + s.id, LightType.Point, new Vector3(fuel ? s.x : s.waitX, fuel ? 4.6f : 2.6f, s.z), Quaternion.identity, fuel ? new Color(0.88f, 0.95f, 1f) : new Color(1f, 0.82f, 0.58f), fuel ? 12f : 7f, 0f));
             }
             MapRect station = map.buildings.First(b => b.id == "stasiun");
-            shops.Add(Lamp(root, "Light station", LightType.Point, new Vector3((station.minX + station.maxX) / 2f, 3.6f, station.minZ - 2f), Quaternion.identity, new Color(1f, 0.82f, 0.58f), 13f, 0f));
+            shops.Add(Lamp(root, "Light station", LightType.Point, new Vector3(station.maxX + 3f, 3.6f, (station.minZ + station.maxZ) / 2f), Quaternion.identity, new Color(1f, 0.82f, 0.58f), 13f, 0f));
+            foreach (GameData.Flood f in GameData.Props().floods)
+                shops.Add(Lamp(root, "Light yard", LightType.Point, new Vector3(f.x, f.y, f.z), Quaternion.identity, f.cool ? new Color(0.88f, 0.95f, 1f) : new Color(1f, 0.84f, 0.6f), 13f, 0f));
             a.shopLights = shops.ToArray();
 
             a.volume = new GameObject("Picture").AddComponent<Volume>();

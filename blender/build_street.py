@@ -408,7 +408,7 @@ def shops():
     for i in range(64):
         side = i % 4
         w, d, h = rnd.uniform(9, 18), rnd.uniform(8, 14), rnd.uniform(6, 17)
-        x, y = ((rnd.uniform(-48, -27), rnd.uniform(-420, 140)), (rnd.uniform(27, 60), rnd.uniform(-420, 140)), (rnd.uniform(27, 60), rnd.uniform(-420, 140)), (rnd.choice([-1, 1]) * rnd.uniform(172, 190), rnd.uniform(140, 200)))[side]
+        x, y = ((rnd.uniform(-72, -56), rnd.uniform(-420, 140)), (rnd.uniform(52, 78), rnd.uniform(-420, 140)), (rnd.uniform(52, 78), rnd.uniform(-420, 140)), (rnd.choice([-1, 1]) * rnd.uniform(172, 190), rnd.uniform(140, 200)))[side]
         q = (x - w / 2, y - d / 2, x + w / 2, y + d / 2)
         free = [*MOUTHS, RAIL, MAP['forecourts'][0], *MAP['parks'], *[b for b in MAP['buildings'] if not b['id'].startswith('shop_')]]
         if not any(q[0] < r['maxX'] + 1 and q[2] > r['minX'] - 1 and q[1] < r['maxZ'] + 1 and q[3] > r['minZ'] - 1 for r in free):
@@ -1047,7 +1047,7 @@ def place_props():
     rnd = random.Random(2)
     # small trees on the right pavement; the left one stays free, branches there would hang into the rear camera
     for y in range(-250, 140, 26):
-        if open_side(1, y, 4) and not JPO - 14 < y < JPO + 6:
+        if open_side(1, y, 4) and not JPO - 14 < y < JPO + 6 and not 50 < y < 100:    # the cathedral stays in sight
             prop('Tree', 7.7, y, rnd.uniform(0, 360), rnd.uniform(.40, .50))
     for y in (-246, -236, -219, -208):
         prop('Tree', -14 + rnd.uniform(-2, 2), y, rnd.uniform(0, 360), rnd.uniform(.5, .62))
@@ -1058,6 +1058,7 @@ def place_props():
 
 
 if __name__ == '__main__':
+    from landmarks import landmarks
     clear()
     ground()
     shops()
@@ -1067,15 +1068,18 @@ if __name__ == '__main__':
     furniture()
     park()
     footbridge()
+    yards, floods = landmarks()
     roots = list(bpy.context.scene.objects)
     for o in roots:
-        if o.name.startswith(('Shops', 'Station', 'Fuel', 'Furn', 'Park', 'Cables', 'Foot', 'Side', 'Palace')):
+        if o.name.startswith(('Shops', 'Station', 'Fuel', 'Furn', 'Park', 'Cables', 'Foot', 'Side', 'Palace', 'Lots')):
             soft(o, 30)
     export('Street', roots)
     bpy.ops.wm.save_as_mainfile(filepath='/tmp/street.blend')
     clear()
     lamp(), signal(), cart()
     place_props()
+    for x, y, yaw, k in yards:                           # the old trees in the yards
+        prop('Tree', x, y, yaw, k)
     out = ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/props.json'
-    out.write_text(json.dumps(dict(props=props), indent=1))
+    out.write_text(json.dumps(dict(props=props, floods=floods), indent=1))
     print(len(props), 'props')

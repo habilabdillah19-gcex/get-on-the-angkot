@@ -8,12 +8,14 @@ namespace Angkot3D
     {
         const float Pavement = 0.16f;
         public PersonView[] looks = new PersonView[0];
+        public PersonView officer;
         public AngkotView angkot;
         readonly Dictionary<string, PersonView> shown = new Dictionary<string, PersonView>();
         readonly Dictionary<string, int> look = new Dictionary<string, int>();
         Stack<PersonView>[] free;
         readonly HashSet<string> alive = new HashSet<string>();
         readonly List<string> gone = new List<string>();
+        PersonView guard;
         RouteMap map;
 
         public int Shown { get { return shown.Count; } }
@@ -37,6 +39,14 @@ namespace Angkot3D
                 if (p.Inside) person.Seat(angkot.Seat(p.seatIndex).position, angkot.model.rotation * Facing(p.seatIndex));
                 else person.Stand(Ground(p.x, p.z), p.heading, p.state == PassengerState.Hailing);
             }
+            Patrol patrol = shift.Patrol;
+            if (guard == null)
+            {
+                guard = Instantiate(officer, transform);
+                guard.transform.SetPositionAndRotation(Ground(patrol.X, patrol.Z), Quaternion.Euler(0f, patrol.Heading * Mathf.Rad2Deg, 0f));
+                guard.Appear("Satpol PP", false);
+            }
+            guard.Stand(Ground(patrol.X, patrol.Z), patrol.Heading, patrol.State == PatrolState.Ordering);
             gone.Clear();
             foreach (string id in shown.Keys)
                 if (!alive.Contains(id)) gone.Add(id);

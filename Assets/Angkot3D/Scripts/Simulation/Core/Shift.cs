@@ -48,6 +48,7 @@ namespace Angkot3D
         readonly Queue<ShiftEvent> events = new Queue<ShiftEvent>();
         readonly List<float> horns = new List<float>();
         float time, lastHorn = -99f, mirrorUntil = -1f, wrongFor, phaseTime, refuelLeft, stoppedInZone, blockingFor, unsafeUntil = -1f;
+        float lastAsked = -99f;
         int refuelCost, transaction;
         readonly List<TrafficCar> toPass = new List<TrafficCar>();
         bool passing, passedBadly;
@@ -117,7 +118,11 @@ namespace Angkot3D
             Passengers.Refused += p => Say("Angkot penuh", Tone.Warn, "Penumpang menunggu angkot berikutnya");
             Passengers.LeftAngry += p =>
             {
-                if (p.askedToLeaveEarly) Say("Penumpang minta turun", Tone.Warn, "Berhenti di halte terdekat");
+                if (p.askedToLeaveEarly && time - lastAsked > 20f)
+                {
+                    lastAsked = time;
+                    Say("Penumpang minta turun", Tone.Warn, "Berhenti di halte terdekat");
+                }
                 Lose(p.askedToLeaveEarly ? 3 : 1);
             };
             Law.Raised += r =>
@@ -405,7 +410,7 @@ namespace Angkot3D
 
             StopZone zone = Zone;
             StopZone open = DoorOpen && !DoorClosing && DoorPosition > 0.98f ? zone : null;
-            if (Car.LastAcceleration < -5f && Math.Abs(Car.Speed) > 1f) Passengers.Upset(9f * dt);
+            if (Car.LastAcceleration < -5f && Math.Abs(Car.Speed) > 1f) Passengers.Upset(3f * dt);
             Passengers.Step(dt, Demand, Car, open, Mood(zone));
             if (DoorClosing && !Passengers.DoorBusy) CloseDoor();
             Traffic.Step(dt, Lights, Car, Signals, People, Demand.Congestion);
@@ -482,8 +487,8 @@ namespace Angkot3D
 
         float Mood(StopZone zone)
         {
-            float mood = Car.Stopped ? -0.35f * Demand.Congestion : 0.12f;
-            if (Phase == ShiftPhase.Refuelling) mood = -0.8f;
+            float mood = Car.Stopped ? -0.16f * Demand.Congestion : 0.12f;
+            if (Phase == ShiftPhase.Refuelling) mood = -0.4f;
             if (stoppedInZone > Rules.ngetemSec) mood = -1.8f;
             if (Demand.Weather == Weather.Rain && DoorOpen) mood -= 0.2f;
             return mood < 0f && Career.seats ? mood * 0.7f : mood;

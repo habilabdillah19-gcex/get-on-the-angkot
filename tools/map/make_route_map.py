@@ -104,13 +104,27 @@ def row(prefix, a, b, side, step=7):
     return [rect(f'{prefix}{side}{round(a + i * step)}', *((-16.2, a + i * step, -8.6, a + (i + 1) * step - .1) if side == 'w' else (8.6, a + i * step, 16.2, a + (i + 1) * step - .1))) for i in range(n)]
 
 
-buildings = row('far_', W1 + 3, OKING[0] - 1, 'w', 14) + row('shop_', OKING[1] + 1, -253, 'w') + row('shop_', RAIL + 4, z('nyi_raja_permas') - 3, 'w') + row('shop_', SARTIKA[1] + 1, F0 - 1, 'w') + row('shop_', F1 + 2, S - 3, 'w')
-buildings += row('far_', W1 + 3, PALEDANG[0] - 1, 'e', 14) + row('shop_', PALEDANG[1] + 1, RAIL - 5, 'e') + row('shop_', RAIL + 5, POLISI[0] - 1, 'e') + row('shop_', POLISI[1] + 1, S - 3, 'e')
+def z_of(along):
+    return round((S + N) / 2 - ALONG['juanda']['along'] + along)
+
+
+def lot(b):
+    """A real building of kapten_muslihat.json: its place along the street is kept, its distance is measured from our narrower road."""
+    near = b['front'] + 1 if b['side'] == 'north' else b['front'] - 6.6
+    far = near + min(b['depth'], 24)
+    x = (-far, -near) if b['side'] == 'north' else (near, far)
+    return rect('lot_' + b['id'], x[0], z_of(b['from']), x[1], z_of(b['to']))
+
+
+# shops stand where shops really are (by the station) and round the workshop; the rest are the real buildings in their yards
+buildings = row('far_', W1 + 3, OKING[0] - 1, 'w', 14) + row('shop_', OKING[1] + 1, -253, 'w') + row('shop_', 0, 14, 'w')
+buildings += row('far_', W1 + 3, -357, 'e', 14)
+buildings += [lot(b) for b in REAL['buildings']]
 buildings += [rect('stasiun', -42, -250, -30, -204), rect('hedge_istana', -BEND + 10.5, N + 5, BEND - 10.5, N + 6.4)]
-buildings += [rect(f'side_{i}', *q) for i, q in enumerate([(-SIDE, W1 + 2, -18, W1 + 12), (-SIDE, OKING[1] + 1, -18, OKING[1] + 9), (-60, SARTIKA[1] + 1, -18, SARTIKA[1] + 9), (18, PALEDANG[0] - 9, 60, PALEDANG[0] - 1), (18, POLISI[1] + 1, 60, POLISI[1] + 9)])]
+buildings += [rect(f'side_{i}', *q) for i, q in enumerate([(-SIDE, W1 + 2, -18, W1 + 12), (-SIDE, OKING[1] + 1, -18, OKING[1] + 9)])]
 data = dict(
     version='0.3.0', routeId='03', name='Bubulak - Baranangsiang', direction='Bubulak ke Baranangsiang',
-    provenance='Letak Jalan Kapten Muslihat, simpang, rel, JPO stasiun dan Alun-alun Kota Bogor mengikuti data OpenStreetMap (ODbL) dengan jarak sebenarnya. Lebar lajur, halte, bengkel dan SPBU disusun untuk permainan.',
+    provenance='Letak Jalan Kapten Muslihat, simpang, rel, JPO stasiun, Alun-alun Kota Bogor dan gedung di kedua sisi mengikuti data OpenStreetMap (ODbL) dengan jarak sebenarnya. Lebar lajur, halte, bengkel dan SPBU disusun untuk permainan.',
     roads=[rect('kapten_muslihat', -ROAD, W1, ROAD, S), rect('cross_street', -BEND, S, BEND, N), rect('juanda_north', -BEND, N, -BEND + 10, 226), rect('juanda_south', BEND - 10, N, BEND, 226), rect('merdeka', -SIDE, W0, ROAD, W1),
            rect('mayor_oking', -60, OKING[0], -ROAD, OKING[1]), rect('dewi_sartika', -60, SARTIKA[0], -ROAD, SARTIKA[1]), rect('paledang', ROAD, PALEDANG[0], 60, PALEDANG[1]), rect('polisi_1', ROAD, POLISI[0], 60, POLISI[1])],
     sidewalks=[rect(f'walk_n{i}', -ROAD - walk, a, -ROAD, b) for i, (a, b) in enumerate(north)] + [rect(f'walk_s{i}', ROAD, a, ROAD + walk, b) for i, (a, b) in enumerate(south)]

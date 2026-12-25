@@ -13,6 +13,7 @@ namespace Angkot3D
         readonly bool follow, names;
         readonly RectTransform player;
         readonly List<KeyValuePair<StopZone, RectTransform>> stops = new List<KeyValuePair<StopZone, RectTransform>>();
+        readonly List<KeyValuePair<Landmark, RectTransform>> marks = new List<KeyValuePair<Landmark, RectTransform>>();
         readonly Dictionary<string, Text> counts = new Dictionary<string, Text>();
         readonly Pt center;
 
@@ -42,15 +43,25 @@ namespace Angkot3D
             foreach (StopZone s in map.stops)
             {
                 Image dot = UiKit.Picture(s.id, frame, UiKit.Disc, MapPicture.StopColor(s.Kind));
-                Corner(dot.rectTransform, round ? 7f : 10f);
+                Corner(dot.rectTransform, round ? 7f : 8f);
                 stops.Add(new KeyValuePair<StopZone, RectTransform>(s, dot.rectTransform));
                 if (s.Kind == StopKind.Halte)
-                    counts.Add(s.id, UiKit.Label("Waiting", dot.transform, new DpRect(round ? 8f : 13f, round ? -3f : -2f, 20f, 12f), round ? 10f : 12f, UiKit.Citrus, true));
-                if (names) UiKit.Label("Name", dot.transform, new DpRect(s.x > 20f ? -150f : 24f, s.x > 20f ? -18f : -3f, 150f, 14f), 11f, UiKit.Ivory).text = s.label;
+                    counts.Add(s.id, UiKit.Label("Waiting", dot.transform, new DpRect(round ? 8f : 13f, round ? -2f : -2f, 20f, 12f), 8f, UiKit.Citrus, true));
+                if (names) UiKit.Label("Name", dot.transform, new DpRect(s.x > 20f ? -60f : 16f, s.x > 20f ? 14f : -2f, 170f, 11f), 8f, MapPicture.StopColor(s.Kind)).text = s.label;
             }
+            if (names)
+                foreach (Landmark mark in map.landmarks)
+                {
+                    bool left = mark.x < 0f;
+                    Text label = UiKit.Label("Landmark", frame, new DpRect(0f, 0f, 120f, 12f), 8f, UiKit.Ivory, !mark.label.StartsWith("Jl."), left ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                    label.text = mark.label;
+                    label.rectTransform.anchorMin = label.rectTransform.anchorMax = Vector2.zero;
+                    label.rectTransform.pivot = new Vector2(left ? 1f : 0f, 0.5f);
+                    marks.Add(new KeyValuePair<Landmark, RectTransform>(mark, label.rectTransform));
+                }
             Image arrow = UiKit.Picture("Player", frame, UiKit.IconSprite(Icon.Left), UiKit.Ivory);
             player = arrow.rectTransform;
-            Corner(player, round ? 18f : 22f);
+            Corner(player, 18f);
         }
 
         static void Corner(RectTransform r, float size)
@@ -68,6 +79,11 @@ namespace Angkot3D
             Pt at = projection.ToMap(shift.Car.X, shift.Car.Z);
             player.anchoredPosition = new Vector2(at.x, at.z);
             player.localEulerAngles = new Vector3(0f, 0f, -90f - shift.Car.Heading * Mathf.Rad2Deg);
+            foreach (KeyValuePair<Landmark, RectTransform> mark in marks)
+            {
+                Pt p = projection.ToMap(mark.Key.x, mark.Key.z);
+                mark.Value.anchoredPosition = new Vector2(p.x, p.z);
+            }
             foreach (KeyValuePair<StopZone, RectTransform> item in stops)
             {
                 Pt p = projection.ToMap(item.Key.x, item.Key.z);
@@ -76,7 +92,7 @@ namespace Angkot3D
                 if (!counts.TryGetValue(item.Key.id, out count)) continue;
                 int waiting = shift.Passengers.WaitingAt(item.Key.id);
                 count.text = names ? waiting + " menunggu" : waiting > 0 ? waiting.ToString() : "";
-                if (names) count.rectTransform.anchoredPosition = new Vector2(24f, -11f);
+                if (names) count.rectTransform.anchoredPosition = new Vector2(16f, -8f);
             }
         }
     }
