@@ -230,7 +230,7 @@ namespace Angkot3D.Tests
         [UnityTest]
         public IEnumerator T16_DisplayOnSmallAndLargeScreens()
         {
-            foreach (var size in new[] { new Vector2Int(360, 640), new Vector2Int(1080, 1920) })
+            foreach (var size in new[] { new Vector2Int(360, 640), new Vector2Int(1080, 1920), new Vector2Int(1920, 1080) })
             {
                 ShiftController.TestScreen = size;
                 yield return Load();

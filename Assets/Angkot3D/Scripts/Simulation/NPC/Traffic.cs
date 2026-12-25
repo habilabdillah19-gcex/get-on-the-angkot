@@ -8,6 +8,9 @@ namespace Angkot3D
     /// <summary>What a driver is doing, for the view and for tests.</summary>
     public enum CarState { Cruise, Follow, Yield, Brake, Wait, Stopped }
 
+    /// <summary>What a horn changes on the road ahead.</summary>
+    public enum HornEffect { None, MadeWay, Hurried, Annoyed }
+
     public sealed class TrafficCar
     {
         public readonly string Id;
@@ -36,6 +39,10 @@ namespace Angkot3D
         public bool Filtering;
         /// <summary>Seconds this driver still shouts at the angkot: arm out of the window, lights flashing.</summary>
         public float AngryFor;
+        /// <summary>In a conversation with the driver of the angkot.</summary>
+        public bool Talking;
+        /// <summary>After a horn: seconds this driver hurries, slows down, or keeps aside for the angkot.</summary>
+        internal float HurryFor, CarefulFor, AsideFor, AsideTo;
         internal float StuckFor, StandFor;
         internal int Number;
 
@@ -97,6 +104,8 @@ namespace Angkot3D
         int nextId = 1;
         /// <summary>Tests switch this off to place cars by hand.</summary>
         public bool Spawning = true;
+        /// <summary>The driver of the angkot when out on the road. Everybody stops for them.</summary>
+        public Pt? OnFoot;
         public int Limit = 120;
         bool filled;
         float calm, nextLook;
@@ -322,6 +331,8 @@ namespace Angkot3D
             foreach (TrafficCar other in cars)
                 if (other != car && !(car.StandFor > 3f && MayGoFirst(car, other))) Look(car, other.Position, other.Heading, other.Speed, other.Length, other.Width, 0f, ref gap, ref leaderSpeed);
 
+            if (OnFoot.HasValue) Look(car, OnFoot.Value, 0f, 0f, 0.7f, 0.7f, 0f, ref gap, ref leaderSpeed);
+
             float before = gap;
             Look(car, player.Position, player.Heading, player.Speed, VehicleModel.Length, VehicleModel.Width, 0f, ref gap, ref leaderSpeed);
             if (gap < before) seesPlayer = true;
@@ -378,6 +389,10 @@ namespace Angkot3D
             float wanted = MinGap + Math.Max(0f, v * car.Headway + v * dv / (2f * (float)Math.Sqrt(Accelerate * ComfortBrake)));
             float seen = Math.Max(0.1f, car.SeenGap);
             float top = car.Filtering ? Math.Min(FilterSpeed, car.WantedSpeed) : car.WantedSpeed * map.Section(car.Z).flow;
+            car.HurryFor -= dt;
+            car.CarefulFor -= dt;
+            if (car.HurryFor > 0f) top *= 1.3f;
+            if (car.CarefulFor > 0f) top *= 0.55f;
             // nobody shouts at full speed: the driver rolls past slowly
             if (car.AngryFor > 0f && (car.Position - player.Position).Length < 11f) top = Math.Min(top, 2.4f);
             float a = Accelerate * (1f - (float)Math.Pow(v / top, 4) - wanted * wanted / (seen * seen));
@@ -405,6 +420,71 @@ namespace Angkot3D
             float gap = 999f, speed = 0f;
             Look(other, car.Position, car.Heading, car.Speed, car.Length, car.Width, 0f, ref gap, ref speed);
             return gap < 6f;
+        }
+
+        /// <summary>
+        /// The horn of the angkot. A motorcycle in front moves aside when there is room, a slow car speeds up, and
+        /// whoever stands in a queue or at a red light can do nothing and may answer. Oncoming drivers slow down.
+        /// </summary>
+        public HornEffect Honk(VehicleModel player, SignalController signal)
+        {
+            TrafficCar first = null;
+            HornEffect effect = HornEffect.None;
+            foreach (TrafficCar c in cars)
+            {
+                float ahead = c.Z - player.Z;
+                if (Math.Abs(c.X) > SideRoad || ahead < 0f) continue;
+                if (Oncoming(c.Path))
+                {
+                    if (player.X > 0f && ahead < 80f) c.CarefulFor = 4f;
+                    continue;
+                }
+                if (ahead > 24f || c.HeldFor > 0f || Math.Abs(c.X - player.X) > (VehicleModel.Width + c.Width) / 2f + 0.25f) continue;
+                if (c.Kind == CarKind.Motor && MoveAside(c, player)) effect = HornEffect.MadeWay;
+                else if (first == null || c.Z < first.Z) first = c;
+            }
+            if (first == null || effect == HornEffect.MadeWay) return effect;
+            MapSignal light = map.SignalAhead(first.Z, 40f);
+            bool red = light != null && signal.Main(light) == Light.Red;
+            if (!red && first.SeenGap > 14f)
+            {
+                first.HurryFor = 5f;
+                return HornEffect.Hurried;
+            }
+            if (calm > 0f || !rng.Chance(0.5f)) return HornEffect.None;
+            calm = ScoldEvery;
+            first.AngryFor = 4f;
+            Scolded(first, red ? "Masih merah, Bang!" : "Sabar, Bang! Macet semua!");
+            return HornEffect.Annoyed;
+        }
+
+        bool MoveAside(TrafficCar c, VehicleModel player)
+        {
+            float room = (VehicleModel.Width + c.Width) / 2f + 0.4f, edge = map.roadHalfWidth - 0.6f;
+            float middle = map.Section(c.Z).Kind == StreetKind.OneWay ? edge : -0.5f;
+            float away = c.X < player.X ? -1f : 1f;
+            for (int i = 0; i < 2; i++, away = -away)
+            {
+                float x = player.X + away * room, lateral = c.Lateral + x - c.X;
+                if (x < -edge || x > middle || !Free(c, lateral, -4f, 7f, player)) continue;
+                c.AsideFor = 6f;
+                c.AsideTo = lateral;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Somebody who shouts at the angkot within sight, or null.</summary>
+        public TrafficCar AngryNear(VehicleModel player)
+        {
+            return cars.Find(c => c.AngryFor > 0f && c.HeldFor <= 0f && (c.Position - player.Position).Length < 40f);
+        }
+
+        public void Calm(VehicleModel player)
+        {
+            foreach (TrafficCar c in cars)
+                if (c.HeldFor <= 0f && (c.Position - player.Position).Length < 40f) c.AngryFor = 0f;
+            calm = ScoldEvery;
         }
 
         /// <summary>Three reasons to shout: the angkot is on the wrong side, cuts in, or stands in the lane.</summary>
@@ -471,7 +551,14 @@ namespace Angkot3D
         {
             float side = GapSide(car);
             bool street = side != 0f && OpenStreet(car, 0f);
-            if (!street)
+            if (car.AsideFor > 0f)
+            {
+                car.AsideFor -= dt;
+                car.LateralTarget = car.AsideTo;
+                if (car.AsideFor <= 0f && Free(car, car.Keep, -7f, 7f, player)) car.LateralTarget = car.Keep;
+                else if (car.AsideFor <= 0f) car.AsideFor = 0.5f;
+            }
+            else if (!street)
             {
                 if (car.Filtering) car.LateralTarget = car.Keep;
                 car.Filtering &= side != 0f && Math.Abs(car.Lateral - car.LateralTarget) > 0.05f;

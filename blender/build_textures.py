@@ -55,7 +55,7 @@ def surface(name, src, size=1024, gain=(1, 1, 1), gamma=1.0, puddle=0.0, normal=
     s = 1 - r
     if puddle:
         n = noise(size, 3, 7)
-        wet = np.clip((n - .52) / .10, 0, 1) * puddle
+        wet = np.clip((n - .57) / .08, 0, 1) * puddle
         x *= (1 - .45 * wet)[..., None]
         s = s * (1 - wet) + .93 * wet
     Image.fromarray((np.clip(x, 0, 1) * 255).astype('uint8')).save(TEX / f'{name}.jpg', quality=88)
@@ -67,6 +67,133 @@ def surface(name, src, size=1024, gain=(1, 1, 1), gamma=1.0, puddle=0.0, normal=
         if puddle:
             q = q * (1 - .9 * wet[..., None]) + np.array([128, 128, 255]) * .9 * wet[..., None]
         Image.fromarray(q.astype('uint8')).save(TEX / f'{name}_N.jpg', quality=90)
+
+
+def leaves():
+    """Four sprays of twigs with leaflets, 2 x 2 cells. Single leaves stay readable close to the windscreen."""
+    S, K, r = 512, 3, random.Random(41)
+    sheet = Image.new('RGBA', (S * 2, S * 2))
+    for cell in range(4):
+        im = Image.new('RGBA', (S * K, S * K), (62, 88, 34, 0))
+        d = ImageDraw.Draw(im)
+        c = S * K / 2
+        for layer in range(3):                           # dark ones behind, sunlit ones in front
+            for i in range((13, 12, 9)[layer]):
+                a = i * 2.4 + layer + cell + r.uniform(-.3, .3)
+                x, y, n = c + r.uniform(-60, 60) * K, c + r.uniform(-60, 60) * K, r.randint(7, 10)
+                bend, step = r.uniform(-.07, .07), (S * K * .5 - 150) / n * r.uniform(.62, 1.0)
+                shade = (.50, .78, 1.08)[layer] * r.uniform(.88, 1.12)
+                old = r.random() < .025
+                for k in range(n):
+                    u, v = x + math.cos(a) * step, y + math.sin(a) * step
+                    d.line((x, y, u, v), fill=(74, 62, 36, 255), width=max(2, round((5 - 4 * k / n) * K / 2)))
+                    x, y, a = u, v, a + bend
+                    for s in (-1, 1) if k < n - 1 else (-1, 0, 1):
+                        L, w = r.uniform(40, 56) * K * (1 - .25 * k / n) / 1.2, r.uniform(9, 12.5) * K / 1.2
+                        b = a + s * r.uniform(.75, 1.05)
+                        t = shade * r.uniform(.84, 1.16)
+                        base = (168, 140, 52) if old else (92, 128, 46)
+                        fill = tuple(min(255, int(q * t)) for q in base) + (255,)
+                        e, f = (math.cos(b), math.sin(b)), (-math.sin(b), math.cos(b))
+                        q = lambda p, h: (x + e[0] * L * p + f[0] * w * h, y + e[1] * L * p + f[1] * w * h)
+                        prof = [(0, 0), (.12, .55), (.35, 1), (.6, .86), (.85, .38), (1.02, 0)]
+                        d.polygon([q(p, h) for p, h in prof] + [q(p, -h) for p, h in prof[::-1]], fill=fill)
+                        d.polygon([q(p, h) for p, h in prof] + [q(0, 0)], fill=tuple(int(g * .86) for g in fill[:3]) + (255,))
+                        d.line((*q(.04, 0), *q(.94, 0)), fill=tuple(min(255, int(g * 1.25)) for g in fill[:3]) + (255,), width=K)
+        im = im.resize((S, S), Image.LANCZOS)
+        # the colour goes on under the transparent part, or the edges turn dark in the distance
+        near = im
+        for blur in (2, 6, 20):
+            g = im.convert('RGBa').filter(ImageFilter.GaussianBlur(blur)).convert('RGBA')
+            g.putalpha(255 if blur == 20 else g.getchannel('A').point(lambda v: min(255, v * 6)))
+            near = Image.alpha_composite(g, near) if blur == 2 else Image.alpha_composite(g, near)
+        near.putalpha(im.getchannel('A'))
+        sheet.paste(near, (cell % 2 * S, cell // 2 * S))
+    sheet.save(TEX / 'Leaves.png')
+
+
+DECALS = ['manhole', 'cracks', 'patch', 'oil', 'tyres', 'litter', 'stain', 'posters']
+
+
+def decals():
+    """Traces of use on road and walls, 4 x 2 cells of 512 px, with alpha."""
+    S, g, r = 512, np.random.default_rng(8), random.Random(8)
+    sheet = Image.new('RGBA', (S * 4, S * 2))
+    soft = lambda seed, n=3: noise(S, n, seed)
+    Y, X = np.mgrid[0:S, 0:S] / S - .5
+    edge = np.clip((.5 - np.maximum(abs(X), abs(Y))) / .08, 0, 1)
+
+    def plate(rgb, a):
+        out = np.zeros((S, S, 4))
+        out[..., :3], out[..., 3] = rgb, np.clip(a, 0, 1) * 255
+        return Image.fromarray(out.astype('uint8'))
+    for i, name in enumerate(DECALS):
+        if name == 'manhole':
+            im = Image.new('RGBA', (S, S), (30, 30, 30, 0))
+            d = ImageDraw.Draw(im)
+            d.ellipse((14, 14, S - 14, S - 14), fill=(66, 65, 62, 235)), d.ellipse((44, 44, S - 44, S - 44), fill=(26, 26, 27, 255)), d.ellipse((52, 52, S - 52, S - 52), fill=(74, 72, 69, 255))
+            for y in range(76, S - 70, 30):
+                for x in range(76, S - 70, 30):
+                    if math.hypot(x + 9 - S / 2, y + 9 - S / 2) < 182:
+                        d.rounded_rectangle((x, y, x + 18, y + 18), 4, fill=(104, 101, 96, 255) if (x + y) // 30 % 2 else (48, 47, 46, 255))
+            d.rounded_rectangle((S / 2 - 78, S / 2 - 24, S / 2 + 78, S / 2 + 24), 6, fill=(74, 72, 69, 255))
+            d.text((S / 2, S / 2), 'AIR', fill=(122, 118, 112, 255), font=ImageFont.truetype(str(FONTS / 'Manrope-ExtraBold.ttf'), 40), anchor='mm')
+        elif name == 'cracks':
+            im = Image.new('RGBA', (S, S), (14, 14, 15, 0))
+            d = ImageDraw.Draw(im)
+            def crack(x, y, a, w, n):
+                for _ in range(n):
+                    u, v = x + math.cos(a) * 15, y + math.sin(a) * 15
+                    if not (20 < u < S - 20 and 20 < v < S - 20):
+                        return
+                    d.line((x, y, u, v), fill=(12, 12, 13, 225), width=w)
+                    x, y, a = u, v, a + r.uniform(-.55, .55)
+                    if r.random() < .16 and n > 5:
+                        crack(x, y, a + r.choice([-1, 1]) * r.uniform(.6, 1.3), max(1, w - 1), n // 2)
+            for _ in range(4):
+                crack(r.uniform(120, 390), r.uniform(120, 390), r.uniform(0, 6.3), 4, 30)
+        elif name == 'patch':                            # a repaired rectangle: darker, with a sealed joint
+            im = plate((23, 23, 25), .82 * np.clip((.42 - np.maximum(abs(X), abs(Y))) / .012 + soft(3) * 1.2 - .6, 0, 1))
+            d = ImageDraw.Draw(im)
+            q = [(S * (.5 + a * .42) + r.uniform(-5, 5), S * (.5 + b * .42) + r.uniform(-5, 5)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]
+            d.line(q[:4] + q[:1], fill=(9, 9, 10, 240), width=9, joint='curve')
+        elif name == 'oil':
+            R = np.hypot(X * 1.2, Y) + .16 * (soft(5) - .5)
+            im = plate((8, 8, 9), .74 * np.clip((.34 - R) / .14, 0, 1) ** 1.4)
+        elif name == 'tyres':
+            a = sum(np.exp(-((X - c + .02 * np.sin(Y * 5)) / .035) ** 2) for c in (-.30, .30))
+            im = plate((10, 10, 11), .55 * a * np.clip((.5 - abs(Y)) / .22, 0, 1) * (.55 + .6 * soft(6)))
+        elif name == 'litter':                           # fallen leaves along the kerb
+            im = Image.new('RGBA', (S, S), (80, 70, 30, 0))
+            d = ImageDraw.Draw(im)
+            for _ in range(150):
+                x, y, a, L = r.gauss(256, 105), r.gauss(256, 105), r.uniform(0, 6.3), r.uniform(9, 17)
+                if not (20 < x < S - 20 and 20 < y < S - 20):
+                    continue
+                e, f = (math.cos(a) * L, math.sin(a) * L), (-math.sin(a) * L * .33, math.cos(a) * L * .33)
+                t = r.uniform(.6, 1.1)
+                c = r.choice([(150, 112, 42), (112, 74, 34), (92, 104, 40), (168, 138, 58)])
+                d.polygon([(x - e[0], y - e[1]), (x + f[0], y + f[1]), (x + e[0], y + e[1]), (x - f[0], y - f[1])], fill=tuple(int(v * t) for v in c) + (255,))
+        elif name == 'stain':                            # rain streaks below a ledge, dark at the top
+            col = np.repeat(np.asarray(Image.fromarray((g.random((1, 46)) * 255).astype('uint8')).resize((S, 1), Image.BICUBIC)) / 255.0, S, 0)
+            t = Y + .5
+            a = np.clip(col * 1.5 - .35, 0, 1) * np.clip(1.02 - t / (.35 + .65 * col), 0, 1) + .5 * np.clip(1 - t / .10, 0, 1)
+            im = plate((34, 36, 28), .62 * a * np.clip((.5 - abs(X)) / .06, 0, 1) * (.6 + .6 * soft(9)))
+        else:                                            # small bills on a wall, some torn, only general words
+            im = Image.new('RGBA', (S, S), (200, 196, 180, 0))
+            for k, (word, sub, bg, fg) in enumerate((('KOST', 'PUTRA PUTRI', '#e9e4d2', '#1c4f8f'), ('SEDOT WC', 'CEPAT', '#f3d23a', '#111315'), ('BADUT', 'ULANG TAHUN', '#e9e4d2', '#b3261e'), ('LES PRIVAT', 'SD SMP', '#cfe3ee', '#1d2a55'), ('DIKONTRAKKAN', 'RUMAH', '#f0ede2', '#111315'), ('PIJAT', 'URUT', '#d9e8c8', '#22502a'))):
+                q = Image.new('RGBA', (150, 190), bg)
+                d = ImageDraw.Draw(q)
+                F = lambda n: ImageFont.truetype(str(FONTS / 'Manrope-ExtraBold.ttf'), n)
+                n = 40
+                while F(n).getlength(word) > 132: n -= 1
+                d.text((75, 62), word, fill=fg, font=F(n), anchor='mm'), d.text((75, 108), sub, fill=fg, font=F(17), anchor='mm')
+                for y in (134, 148, 162): d.rectangle((24, y, 126 - (y % 7) * 5, y + 5), fill=fg)
+                if k % 3 == 1: d.polygon([(150, 190), (150, 120), (96, 190)], fill=(0, 0, 0, 0))
+                q = q.rotate(r.uniform(-6, 6), Image.BICUBIC, expand=True)
+                im.alpha_composite(q, (8 + k % 3 * 166, 26 + k // 3 * 238))
+        sheet.paste(im, (i % 4 * S, i // 4 * S))
+    sheet.save(TEX / 'Decals.png')
 
 
 def plates():
@@ -358,13 +485,13 @@ def small_maps():
     im.save(TEX / 'ShopShelf.jpg', quality=88)
 
 
-ICONS = ['steer', 'gas', 'brake', 'horn', 'left', 'right', 'mirror', 'camera', 'pause', 'door', 'engine', 'reverse', 'inspect', 'fuel', 'wrench', 'flag']
+ICONS = ['steer', 'gas', 'brake', 'horn', 'left', 'right', 'mirror', 'camera', 'pause', 'door', 'engine', 'reverse', 'inspect', 'fuel', 'wrench', 'flag', 'walk', 'sorry', 'pay', 'refuse', 'happy', 'calm', 'scared', 'angry', 'go']
 
 
 def icons():
-    """White icons on transparent, 4 x 4 cells of 256 px, row by row from the top. Order matches UiKit.Icon."""
+    """White icons on transparent, 4 cells of 256 px in a row, row by row from the top. Order matches UiKit.Icon."""
     S, K = 128, 8                                        # drawn on a 128 grid, saved twice as large
-    sheet = Image.new('RGBA', (S * 8, S * 8), (255, 255, 255, 0))
+    sheet = Image.new('RGBA', (S * 8, S * 2 * -(-len(ICONS) // 4)), (255, 255, 255, 0))
     for n, name in enumerate(ICONS):
         im = Image.new('L', (S * K, S * K), 0)
         d = ImageDraw.Draw(im)
@@ -411,6 +538,32 @@ def icons():
             line(15, 38, 92, 78, 50), ring(86, 42, 21, 13), d.polygon(p(86, 42, 112, 10, 122, 40), fill=0), ring(36, 94, 12, 9)
         elif name == 'flag':
             line(9, 34, 18, 34, 110), d.polygon(p(40, 24, 100, 24, 84, 46, 100, 68, 40, 68), fill=255)
+        elif name == 'walk':                             # somebody who gets out and walks
+            d.ellipse([58 * K, 8 * K, 82 * K, 32 * K], fill=255)
+            line(17, 66, 46, 58, 76), line(11, 58, 78, 76, 92, 78, 116), line(11, 57, 78, 48, 98, 32, 114), line(9, 64, 44, 44, 56, 38, 74), line(9, 68, 46, 82, 62, 98, 64)
+        elif name == 'sorry':                            # two palms together
+            d.polygon(p(62, 14, 62, 96, 44, 112, 28, 96, 38, 74, 44, 46), fill=255), d.polygon(p(66, 14, 66, 96, 84, 112, 100, 96, 90, 74, 84, 46), fill=255)
+            line(7, 18, 40, 28, 50), line(7, 110, 40, 100, 50), line(7, 22, 16, 34, 30), line(7, 106, 16, 94, 30)
+        elif name == 'pay':                              # a banknote
+            box(8, 34, 120, 94, 8, 8), ring(64, 64, 15, 7), d.ellipse([22 * K, 58 * K, 34 * K, 70 * K], fill=255), d.ellipse([94 * K, 58 * K, 106 * K, 70 * K], fill=255)
+        elif name == 'refuse':
+            line(15, 34, 34, 94, 94), line(15, 94, 34, 34, 94)
+        elif name == 'go':                               # drives on: two chevrons
+            line(13, 28, 30, 60, 64, 28, 98), line(13, 66, 30, 98, 64, 66, 98)
+        elif name in ('happy', 'calm', 'scared', 'angry'):
+            d.ellipse([10 * K, 10 * K, 118 * K, 118 * K], fill=255)
+            dark = lambda x, y, rx, ry: d.ellipse([(x - rx) * K, (y - ry) * K, (x + rx) * K, (y + ry) * K], fill=0)
+            cut = lambda w, *v: (d.line(p(*v), fill=0, width=w * K, joint='curve'), [d.ellipse([(x - w / 2) * K, (y - w / 2) * K, (x + w / 2) * K, (y + w / 2) * K], fill=0) for x, y in zip(v[::2], v[1::2])])
+            tall = 11 if name == 'scared' else 7
+            dark(44, 54, 7, tall), dark(84, 54, 7, tall)
+            if name == 'happy':
+                d.chord([36 * K, 52 * K, 92 * K, 102 * K], 0, 180, fill=0)
+            elif name == 'calm':
+                cut(8, 44, 86, 84, 86)
+            elif name == 'scared':
+                dark(64, 90, 11, 14), cut(6, 32, 36, 48, 30), cut(6, 96, 36, 80, 30)
+            else:
+                d.arc([42 * K, 78 * K, 86 * K, 118 * K], 200, 340, fill=0, width=8 * K), cut(8, 32, 34, 54, 44), cut(8, 96, 34, 74, 44)
         im = im.resize((S * 2, S * 2), Image.LANCZOS)
         cell = Image.new('RGBA', (S * 2, S * 2), (255, 255, 255, 0))
         cell.putalpha(im)
@@ -441,7 +594,7 @@ def table():
     add('Grass', (.62, .82, .52), .12, albedo='Grass.png', normal='Grass_N.jpg')
     add('Hedge', (.7, 1, .62), .15, albedo='Hedge.jpg', normal='Grass_N.jpg')
     add('Bark', (1, 1, 1), .15, albedo='Bark.jpg', normal='Bark_N.jpg')
-    add('Leaves', (.9, 1, .85), .22, albedo='Leaves.png', cutout=True)
+    add('Leaves', (2.1, 2.2, 1.7), .30, albedo='Leaves.png', cutout=True)
     # buildings
     for n, c, t in (('Wall cream', (1, .93, .76), 'Plaster_White'), ('Wall white', (.92, .94, .92), 'Plaster_White'), ('Wall mint', (.55, .80, .66), 'Plaster_White'), ('Wall blue', (.42, .60, .74), 'Plaster_White'),
                     ('Wall yellow', (1, 1, 1), 'Plaster_Yellow'), ('Wall worn', (1, .95, .88), 'Plaster_Worn'), ('Wall mossy', (1, 1, .95), 'Plaster_Mossy'), ('Wall terracotta', (.78, .36, .22), 'Plaster_White')):
@@ -491,6 +644,7 @@ def table():
     add('Angkot green inside', (.12, .46, .05), .62)
     add('Angkot blue', (.02, .27, .72), .78, .05)      # skirt of route 03
     add('Angkot orange', (.86, .17, .012), .90, .05)    # skirt of route 02
+    add('Road detail', (1, 1, 1), .35, albedo='Decals.png', alpha=1.0)
     add('Road dirt', (.10, .075, .05), .1, albedo='Dirt.png', alpha=.80)
     add('Angkot cream', (.74, .70, .56), .85)
     add('Headliner', (.40, .38, .33), .1, normal='Fabric_N.jpg')
@@ -529,7 +683,7 @@ def table():
            ('Paint Black', (.012, .013, .016), .93, .05), ('Paint Navy', (.02, .05, .14), .93, .35), ('Paint Grey', (.13, .14, .15), .93, .35), ('Paint Beige', (.52, .45, .34), .93, .05), ('Paint Maroon', (.16, .012, .02), .93, .2),
            ('Car glass', (.015, .02, .022), .97, .1), ('Trim', (.018, .018, .02), .45, 0), ('Rubber', (.018, .018, .018), .18, 0), ('Alloy', (.62, .63, .65), .8, 1), ('Chrome', (.75, .75, .76), .95, 1), ('Lamp glass', (.9, .9, .85), .8, 0),
            ('Plate', (.85, .85, .83), .4, 0), ('Plate black', (.02, .02, .02), .4, 0), ('Seat', (.025, .024, .024), .4, 0), ('Interior', (.06, .055, .05), .3, 0), ('Sign white', (.9, .9, .9), .4, 0), ('Skin 0', (.40, .25, .165), .42, 0), ('Skin 1', (.52, .345, .24), .42, 0),
-           ('Skin 2', (.30, .18, .115), .42, 0), ('Hair', (.012, .01, .009), .45, 0), ('Eyes', (.7, .7, .68), .8, 0), ('Helmet Black', (.015, .015, .017), .88, 0), ('Helmet White', (.78, .78, .77), .88, 0), ('Helmet Green', (.02, .24, .08), .88, 0), ('Visor', (.02, .02, .025), .97, .3)]
+           ('Skin 2', (.30, .18, .115), .42, 0), ('Lips', (.30, .125, .10), .5, 0), ('Hair', (.012, .01, .009), .45, 0), ('Eyes', (.7, .7, .68), .8, 0), ('Helmet Black', (.015, .015, .017), .88, 0), ('Helmet White', (.78, .78, .77), .88, 0), ('Helmet Green', (.02, .24, .08), .88, 0), ('Visor', (.02, .02, .025), .97, .3)]
     for n, c, s, m in old:
         add(n, c, s, m)
     for n, c in (('Green', (.03, .22, .07)), ('Black', (.022, .022, .025)), ('Denim', (.055, .085, .16)), ('Khaki', (.30, .25, .17)), ('Olive', (.19, .155, .085)), ('White', (.72, .72, .70)), ('Maroon', (.22, .025, .03)), ('Orange', (.62, .17, .03)), ('Blue', (.04, .12, .34)),
@@ -541,8 +695,8 @@ def table():
 
 if __name__ == '__main__':
     fonts()
-    surface('Asphalt', 'clean_asphalt', gain=(.62, .63, .66), puddle=.8)
-    surface('Pavers', 'square_pavers', gain=(.85, .85, .85), puddle=.4)
+    surface('Asphalt', 'clean_asphalt', 2048, gain=(.80, .81, .84), puddle=.62)
+    surface('Pavers', 'square_pavers', 2048, gain=(.85, .85, .85), puddle=.4)
     surface('Plaza', 'patterned_paving_02', gain=(.9, .9, .9))
     surface('Plaster_White', 'white_plaster_02', 512)
     surface('Plaster_Yellow', 'yellow_plaster', 512)
@@ -557,6 +711,8 @@ if __name__ == '__main__':
     Image.open(SRC / 'tex/fabric_leather_02_nor_gl.jpg').resize((512, 512)).save(TEX / 'Leather_N.jpg', quality=90)
     signs()
     route_signs()
+    leaves()
+    decals()
     icons()
     small_maps()
     table()

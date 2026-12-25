@@ -22,11 +22,11 @@ W, FULL, BAR = 360 * K, 780 * K, 30 * K
 H = FULL - BAR
 GRAPHITE = '#111315'
 TONE = {'Good': CITRUS, 'Warn': AMBER, 'Bad': RED, 'Info': IVORY}
-ACTION = {'Door': 'Door', 'Engine': 'Engine', 'Reverse': 'Reverse', 'Inspect': 'Inspect', 'Refuel': 'Fuel', 'Repair': 'Wrench', 'Rescue': 'Fuel', 'FinishRit': 'Flag'}
+ACTION = {'Door': 'Door', 'Engine': 'Engine', 'Reverse': 'Reverse', 'Inspect': 'Inspect', 'Refuel': 'Fuel', 'Repair': 'Wrench', 'Rescue': 'Fuel', 'FinishRit': 'Flag', 'DriveOn': 'Go', 'PayDamage': 'Pay', 'RefusePay': 'Refuse', 'Sorry': 'Sorry'}
 
 
 @lru_cache(None)
-def shade(top, bottom):
+def shade(top, bottom, W=W, FULL=FULL, BAR=BAR):
     y = np.arange(FULL) / K
     s = lambda v: v * v * (3 - 2 * v)
     a = np.maximum(top[0] * s(np.clip(1 - (y - BAR / K) / top[1], 0, 1)), bottom[0] * s(np.clip(1 - (FULL / K - y) / bottom[1], 0, 1)))
@@ -41,6 +41,17 @@ def bar(im, x, y, w, color, alpha, h=4):
     m = Image.new('L', (round(w * K) * 2, h * K * 2))
     ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), m.height // 2, fill=round(255 * alpha))
     im.paste(rgb(color), (round(x * K), round(y * K)), m.resize((m.width // 2, m.height // 2), Image.LANCZOS))
+
+
+def places(wide, high):
+    """HudLayout.cs for the right hand: left, top and size of every control in dp."""
+    low = lambda x, y, w: (x, high - y - w, w)
+    if wide < high:
+        return dict(Pause=(304, 6, 48), Camera=(304, 108, 48), Steer=low(12, 18, 116), Left=low(14, 156, 48), Right=low(78, 156, 48), Map=low(14, 230, 84), Brake=low(284, 30, 64), Gas=low(284, 116, 64),
+                    Horn=low(222, 38, 48), Mirror=low(222, 116, 48), Action1=low(292, 212, 52), Action2=low(222, 212, 52), Action3=low(152, 212, 52))
+    r = wide - 360
+    return dict(Pause=(r + 304, 6, 48), Camera=(r + 304, 66, 48), Steer=low(14, 18, 116), Left=low(148, 30, 48), Right=low(212, 30, 48), Map=(r + 206, 8, 84), Brake=low(r + 284, 26, 64), Gas=low(r + 284, 98, 64),
+                Horn=low(r + 218, 30, 48), Mirror=low(r + 218, 106, 48), Action1=low(r + 148, 30, 52), Action2=low(r + 148, 106, 52), Action3=low(r + 78, 106, 52))
 
 
 def display(im, f):
@@ -65,25 +76,28 @@ def display(im, f):
         text(d, x + w - width(value, 8), y - 12, value, 8, bold=True)
         bar(im, x, y, w, IVORY, .28)
         if share > 0: bar(im, x, y, max(4, w * share), TONE[tone], 1)
+    if h.get('mood'):
+        mood, tone = h['mood'].split()
+        icon(im, mood, 17 + 120 + 46, 130 - 13.5, 12, TONE[tone])
     if f['redLeft'] > 0: text(d, 150, 37, 'Hijau dalam %.0f dtk' % f['redLeft'], 9, RED)
     if f['low'] and f['phase'] == 'Driving':
         for name, modeled, near in h['stations']:
             if modeled: text(d, 17, 184, name, 9, CITRUS if near else AMBER)
     lit = f['signal'] if f['lit'] else ''
-    b = H / K
-    control(im, d, 'Pause', 304, 6, 48, '', CITRUS if 'Pause' in on else None)
-    control(im, d, 'Camera', 304, 108, 48, 'BELAKANG' if f['rig']['rear'] else 'POV', CITRUS if 'Camera' in on else None)
-    bare(im, 'Steer', 12, b - 134, 116, CITRUS if 'Steer' in on else None, -f['steer'] * 75)
-    bare(im, 'Brake', 284, b - 94, 64, RED if f['brake'] > 0 else None)
-    bare(im, 'Gas', 284, b - 180, 64, CITRUS if f['gas'] > 0 else None)
-    for n, x, low, w, c, lights in (('Left', 14, 156, 48, 'SEIN KIRI', lit == 'Left' and CITRUS), ('Right', 78, 156, 48, 'SEIN KANAN', lit == 'Right' and CITRUS),
-                                ('Horn', 222, 38, 48, 'KLAKSON', f['horn'] < .35 and AMBER), ('Mirror', 222, 116, 48, 'CEK SPION', f['mirror'] and CITRUS)):
-        control(im, d, n, x, b - low - w, w, c, lights or None)
-    for i, ((name, label), x) in enumerate(zip(h['actions'], (292, 222, 152))):
-        control(im, d, ACTION[name], x, b - 264, 52, label.upper(), CITRUS if 'Action%d' % (i + 1) in on or name == 'Reverse' and f['reverse'] else None)
-    minimap(im, 14, b - 314, 84, f['x'], f['z'], waiting=f['waiting'])
-    text(d, 150, b - 62, h['kmh'], 22, bold=True, middle=60)
-    text(d, 140, b - 34, 'km/jam' if h['engine'] else 'MESIN MATI', 8, middle=80)
+    b, mid, at = im.height / K, im.width / K / 2 if im.width < im.height else im.width / K - 256, places(im.width / K, im.height / K)
+    control(im, d, 'Pause', *at['Pause'], '', CITRUS if 'Pause' in on else None)
+    control(im, d, 'Camera', *at['Camera'], 'BELAKANG' if f['rig']['rear'] else 'POV', CITRUS if 'Camera' in on else None)
+    bare(im, 'Steer', *at['Steer'], CITRUS if 'Steer' in on else None, -f['steer'] * 75)
+    bare(im, 'Brake', *at['Brake'], RED if f['brake'] > 0 else None)
+    bare(im, 'Gas', *at['Gas'], CITRUS if f['gas'] > 0 else None)
+    for n, c, lights in (('Left', 'SEIN KIRI', lit == 'Left' and CITRUS), ('Right', 'SEIN KANAN', lit == 'Right' and CITRUS), ('Horn', 'KLAKSON', f['horn'] < .35 and AMBER), ('Mirror', 'CEK SPION', f['mirror'] and CITRUS)):
+        control(im, d, n, *at[n], c, lights or None)
+    for i, (name, label) in enumerate(h['actions']):
+        key = 'Action%d' % (i + 1)
+        control(im, d, 'Walk' if name == 'Inspect' and h.get('stepOut') else ACTION[name], *at[key], label.upper(), CITRUS if key in on or name == 'Reverse' and f['reverse'] else None)
+    minimap(im, *at['Map'], f['x'], f['z'], waiting=f['waiting'])
+    text(d, mid - 30, b - 62, h['kmh'], 22, TONE[h.get('kmhTone', 'Info')], True, middle=60)
+    text(d, mid - 40, b - 34, 'batas %d' % h['limit'] if h['engine'] and 'limit' in h else 'km/jam' if h['engine'] else 'MESIN MATI', 8, middle=80)
 
 
 def pill(im, x, y, w, h, label, primary=False, pressed=False):

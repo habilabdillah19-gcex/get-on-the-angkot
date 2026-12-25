@@ -41,6 +41,7 @@ def base(sex):
     lo, hi = v[body, 2].min(), v[body, 2].max()
     s = (1.70 if sex == 'male' else 1.60) / (hi - lo)
     v = (v - (0, 0, lo)) * s
+    v[sorted({i for g, f in faces if g.startswith('helper') and 'eye' in g and 'lash' not in g for i in f}), 1] += .0015     # the ball stays behind the lids
     sk = json.load(open(SRC + '/default.mhskel'))
     J = {k: v[i].mean(0) for k, i in sk['joints'].items()}
     bones = {k: (b['parent'], J[b['head']], J[b['tail']]) for k, b in sk['bones'].items()}
@@ -73,9 +74,71 @@ def ik(root, a, b, goal, pole):
     return root + u * x + p * h, root + u * L
 
 
+def marks(bones):
+    """Heights of the mouth and the brows on the rest pose."""
+    eye = bones['eye.L'][1]
+    return bones['oris01'][2][2] + .002, eye[2] + .021, eye[0]
+
+
+def expression(v, bones, W, open=0, smile=0, raised=0, frown=0):
+    """How far every vertex of the face moves. All values 0 to 1, smile also down to -1. The jaw itself turns in `pose`."""
+    out = np.zeros_like(v)
+    if not (open or smile or raised or frown):
+        return out
+    mouth, brow, eye = marks(bones)
+    head = np.zeros(len(v), bool)
+    for b in W:
+        if not any(q in b for q in ('neck', 'spine', 'arm', 'clavicle', 'shoulder', 'breast')):
+            head[[p[0] for p in W[b]]] = True
+    head &= (v[:, 1] < bones['jaw'][1][1] - .03) & (v[:, 2] > mouth - .06)
+    x, z, s = np.abs(v[:, 0]), v[:, 2], np.sign(v[:, 0])
+    near = lambda cx, cz, rx, rz: np.exp(-((x - cx) / rx) ** 2 - ((z - cz) / rz) ** 2) * head
+    corner = near(.029, mouth, .013, .012)
+    out[:, 2] += corner * smile * .011
+    out[:, 0] += corner * s * (max(0, smile) * .006 - open * .004)
+    out[:, 1] += corner * max(0, smile) * .004
+    out[:, 2] += near(.040, mouth + .036, .020, .014) * max(0, smile) * .005          # cheeks
+    band, inner = near(eye, brow, .024, .011), near(.012, brow - .002, .013, .011)
+    out[:, 2] += band * raised * .010 + inner * raised * .005 - inner * frown * .010 + near(.046, brow, .014, .010) * frown * .003
+    out[:, 0] -= inner * s * frown * .004
+    out[:, 2] += near(eye, bones['eye.L'][1][2] + .007, .014, .005) * (raised * .0035 - frown * .002)
+    return out
+
+
+_brows = {}
+
+
+def brows(sex):
+    """Two bands over the eyes, each corner held by one face of the skin: (face, weights)."""
+    if sex in _brows:
+        return _brows[sex]
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    v, faces, bones, _ = base(sex)
+    skin = [f for g, f in faces if g == 'body']
+    tree = BVHTree.FromPolygons([Vector(p) for p in v], skin)
+    _, brow, eye = marks(bones)
+    hold, quads, n = [], [], 6
+    thick = .0034 if sex == 'male' else .0024
+    for s in (1, -1):
+        for i in range(n + 1):
+            t = i / n
+            x, z = eye - .017 + .040 * t, brow - .0035 + .0075 * math.sin(math.pi * min(1, t * 1.15) * .72) - .004 * max(0, t - .7) / .3
+            w = thick * (1 - .75 * max(0, t - .35) / .65)
+            for d in (w, -w):
+                hit, _, f, _ = tree.ray_cast(Vector((s * x, -.3, z + d)), Vector((0, 1, 0)))
+                hold.append((skin[f], poly_3d_calc([Vector(v[k]) for k in skin[f]], hit)))
+        a = len(hold) - 2 * (n + 1)
+        quads += [[a + 2 * i, a + 2 * i + 1, a + 2 * i + 3, a + 2 * i + 2][::s] for i in range(n)]
+    _brows[sex] = hold, quads
+    return _brows[sex]
+
+
 def pose(sex, spec):
-    """spec: root (offset), lean, hands {L:(wrist, pole, dir, palm)}, feet {L:(ankle, pole, dir)}, head pitch/yaw, curl."""
+    """spec: root (offset), lean, hands {L:(wrist, pole, dir, palm)}, feet {L:(ankle, pole, dir)}, head pitch/yaw, curl, face (see `expression`)."""
     v, faces, bones, W = base(sex)
+    rest = v
+    v = v + expression(v, bones, W, **spec.get('face', {}))
     R, H = {}, {}
     order = []
     left = dict(bones)
@@ -103,6 +166,8 @@ def pose(sex, spec):
         r = R[p]
         if b in extra:
             r = r @ extra[b]
+        if b == 'jaw':
+            r = r @ rot('X', 15 * spec.get('face', {}).get('open', 0))
         side = b[-1]
         if b == 'upperarm01.' + side and side in spec.get('hands', {}):
             g = spec['hands'][side]
@@ -164,7 +229,7 @@ def pose(sex, spec):
         dom[idx[better]] = w[better]
     ok = tot > 0
     out[ok] /= tot[ok][:, None]
-    return v, out, faces, region, H, R, bones
+    return rest, out, faces, region, H, R, bones
 
 
 def region_of(sex, wear, rest, region, bones):
@@ -193,12 +258,15 @@ def region_of(sex, wear, rest, region, bones):
         face = ((x / .066) ** 2 + ((z - (crown - .118)) / .092) ** 2) < 1 and y < front + .075
         if wear.get('hijab') and (z > neckz - .045 or 'neck' in b or 'head' in b) and 'arm' not in b:
             return skin if face else wear['hijab']
+        if any(q in b for q in ('jaw', 'oris', 'risorius', 'levator', 'tongue')):
+            return skin
         if 'neck' in b or 'head' in b or z > neckz + .035:
             if z > neckz + .02:
                 t = min(1, max(0, (y - front) / (back - front) * 2.2 - .55))
                 if wear.get('cap') and z > crown - .062 - .02 * t:
                     return wear['cap']
-                if z > crown - (.055 + .135 * t * t * (3 - 2 * t)):
+                ear = abs(x) > .069 and front + .045 < y < front + .125 and z < crown - .082
+                if z > crown - (.055 + .135 * t * t * (3 - 2 * t)) and not ear:
                     return wear['hair']
                 return skin
         return top
@@ -209,16 +277,18 @@ def dressed(sex, spec, wear, only=None):
     """One pose as arrays: points, faces, material names, uvs."""
     rest, v, faces, region, H, R, bones = pose(sex, spec)
     knee = bones['lowerleg01.L'][1][2]
+    mouth = marks(bones)[0]
+    lip = rest[[i for i in range(len(rest)) if region[i] == 'oris05']][:, 1].min()
     kind = region_of(sex, wear, rest, region, bones)
     K = [None] * len(v)
     for g, f in faces:
-        if g == 'body' or 'eye' in g and 'lash' not in g:
+        if g == 'body' or g.startswith('helper') and 'eye' in g and 'lash' not in g:
             for i in f:
                 if K[i] is None:
                     K[i] = kind(i) if g == 'body' else 'Eyes'
     used, fs, mats, plain = {}, [], [], []
     for g, f in faces:
-        eye = 'eye' in g and 'lash' not in g
+        eye = g.startswith('helper') and 'eye' in g and 'lash' not in g
         if g != 'body' and not eye or only and not only([region[i] for i in f]):
             continue
         ks = [K[i] for i in f]
@@ -229,10 +299,18 @@ def dressed(sex, spec, wear, only=None):
             front, mid = e[:, 1].min(), (e.min(0) + e.max(0)) / 2
             if c[1] < mid[1] and math.hypot(c[0] - mid[0], c[2] - mid[2]) < .0062:
                 mat = 'Hair'
-        # materials do not share vertices: hems stay straight and cloth can sit over cloth
+        # materials do not share vertices: hems stay straight and cloth can sit over cloth. Lips are part of the skin
+        hold = mat
+        if mat == wear['skin'] and any('oris' in region[i] or 'tongue' in region[i] for i in f):
+            c = rest[f].mean(0)
+            t = abs(c[0]) / .027
+            if c[1] > lip + .0115 + .010 * t and t < .75 and abs(c[2] - mouth) < .010:
+                mat = 'Hair'                     # inside of the mouth
+            elif t < 1 and abs(c[2] - mouth - .0008) < .0072 * (1 - t ** 2.4):
+                mat = 'Lips'
         for i in f:
-            used.setdefault((i, mat), len(used))
-        fs.append([used[i, mat] for i in f])
+            used.setdefault((i, hold), len(used))
+        fs.append([used[i, hold] for i in f])
         plain.append(f)
         mats.append(mat)
     # close the step between two materials with a strip of the outer one
@@ -243,7 +321,7 @@ def dressed(sex, spec, wear, only=None):
             o = edges.pop((b, a), None)
             if o is None:
                 edges[a, b] = m
-            elif o != m:
+            elif o != m and not {o, m} <= {wear['skin'], 'Lips', 'Hair'}:
                 outer = max(o, m, key=rank)
                 q = [(b, m), (a, m), (a, o), (b, o)]
                 fs.append([used[x] for x in q])
@@ -292,10 +370,20 @@ def dressed(sex, spec, wear, only=None):
                 loose = .024 + .020 * min(1, max(0, (bones['spine03'][1][2] - z[2]) / .22)) * ('arm' not in region[i])     # shirts hang away from the hip
             out[k] = loose + .009 * f
         elif n == wear.get('hair') and 'head' in region[i]:
-            out[k] = .020 + .006 * noise.noise(Vector(rest[i] * 60))
+            out[k] = .012 + .004 * noise.noise(Vector(rest[i] * 60))
     p = p[at] + nor[at] * out[:, None]
     r = rest[ids]
     uv = np.stack([np.arctan2(r[:, 1], r[:, 0] - np.copysign(.12, r[:, 0]) * (r[:, 2] < .8)) * .6, r[:, 2] * 5], 1)
+    if not only:
+        hold, quads = brows(sex)
+        strip = []
+        for f, w in hold:
+            q = v[f]
+            m = np.cross(q[1] - q[0], q[-1] - q[0])
+            strip.append(sum(a * b for a, b in zip(w, q)) + m / np.linalg.norm(m) * .0022)
+        fs = fs + [[len(p) + i for i in q] for q in quads]
+        mats = mats + ['Hair'] * len(quads)
+        p, uv = np.concatenate([p, strip]), np.concatenate([uv, np.zeros((len(strip), 2))])
     return p, fs, mats, uv
 
 
@@ -319,6 +407,13 @@ def person(name, sex, wear, poses, tris, only=None, offset=(0, 0, 0)):
         bpy.context.view_layer.objects.active = o
         d = o.modifiers.new('d', 'DECIMATE')
         d.ratio = tris / n
+        if not only:                             # the face shows feelings: it keeps nearly all of its shape
+            g = o.vertex_groups.new(name='coarse')
+            _, _, bones, _ = base(sex)
+            chin, front = marks(bones)[0] - .05, P0[P0[:, 2] > marks(bones)[0]][:, 1].min()
+            for v in o.data.vertices:
+                g.add([v.index], .06 if v.co.z > chin and v.co.y < front + .055 and abs(v.co.x) < .08 else .30 if v.co.z > chin else 1, 'REPLACE')
+            d.vertex_group = 'coarse'
         bpy.ops.object.modifier_apply(modifier='d')
     tree = BVHTree.FromPolygons([Vector(p) for p in P0], fs)
     bind = []

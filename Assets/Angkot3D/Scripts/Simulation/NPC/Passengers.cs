@@ -5,6 +5,11 @@ namespace Angkot3D
 {
     public enum PassengerState { Waiting, Hailing, Approaching, Boarding, Seated, ReadyToAlight, Alighting, Completed, Abandoned }
 
+    /// <summary>What a face shows.</summary>
+    public enum Feeling { Happy, Calm, Scared, Angry }
+    /// <summary>Why a passenger says something.</summary>
+    public enum Cause { Speed, Brake, Swerve, Oncoming, Horn, Slow, Ran }
+
     [Serializable]
     public sealed class Passenger
     {
@@ -13,10 +18,20 @@ namespace Angkot3D
         public float patience = 100f, waitSeconds, x, z, heading;
         /// <summary>Progress of climbing in or out, 0 to 1.</summary>
         public float step;
+        /// <summary>0 at ease to 100 in panic. Fades when the ride is quiet again.</summary>
+        public float fear;
+        /// <summary>Seconds since the horn during which somebody at a stop looks out for the angkot.</summary>
+        public float called;
         public bool paid, askedToLeaveEarly;
         public PassengerState state;
 
         public bool Inside { get { return state == PassengerState.Seated || state == PassengerState.ReadyToAlight; } }
+        public Feeling Feeling
+        {
+            get { return fear > 40f ? Feeling.Scared : patience < 30f ? Feeling.Angry : patience > 65f && fear < 12f ? Feeling.Happy : Feeling.Calm; }
+        }
+        /// <summary>Some people are frightened more easily than others.</summary>
+        public float Nerves { get { return 0.8f + look * 0.1f; } }
         public bool HasSeat { get { return seatIndex >= 0; } }
         public bool AtStop { get { return state == PassengerState.Waiting || state == PassengerState.Hailing || state == PassengerState.Approaching; } }
     }
@@ -29,9 +44,10 @@ namespace Angkot3D
     {
         public const float WalkSpeed = 1.35f, ClimbTime = 1.3f;
         const int QueueLimit = 6;
-        const float HailDistance = 38f, GoneDistance = 6f, Active = 320f, Passed = 170f;
+        const float HailDistance = 38f, HornDistance = 85f, GoneDistance = 6f, Active = 320f, Passed = 170f;
         /// <summary>Most people ride a few stops, some to the terminal.</summary>
         const int LongestRide = 6;
+        const float FearFades = 7f;
 
         readonly GameRules rules;
         readonly RouteMap map;
@@ -44,6 +60,8 @@ namespace Angkot3D
         bool fullAnnounced;
         /// <summary>Tests switch this off so only people they place exist.</summary>
         public bool Spawning = true;
+        /// <summary>How many people still choose this angkot. Falls with the reputation of the driver.</summary>
+        public float Appeal = 1f;
 
         public event Action<Passenger> Boarded = delegate { }, LeftAngry = delegate { };
         /// <summary>Raised once per passenger who has reached the pavement at the destination.</summary>
@@ -119,9 +137,13 @@ namespace Angkot3D
             return p;
         }
 
+        /// <summary>Neighbours never look the same.</summary>
+        const int Looks = 8;
+        int lastLook;
+
         Passenger Create(string from, string to)
         {
-            var p = new Passenger { id = "P" + nextId++, originStopId = from, destinationStopId = to, fareRp = rules.fareRp, look = rng.Below(6) };
+            var p = new Passenger { id = "P" + nextId++, originStopId = from, destinationStopId = to, fareRp = rules.fareRp, look = lastLook = (lastLook + 1 + rng.Below(4)) % Looks };
             all.Add(p);
             return p;
         }
@@ -152,7 +174,7 @@ namespace Angkot3D
                 bool station = stop == "TAMAN_TOPI";
                 // people already stand at a stop when it comes into view
                 if (seen.Add(stop)) for (int i = rng.Below(4); i > 0; i--) AddWaiting(stop, RandomDestination(stop));
-                if (WaitingAt(stop) < QueueLimit && rng.Chance(demand.ArrivalRate(station) * dt)) AddWaiting(stop, RandomDestination(stop));
+                if (WaitingAt(stop) < QueueLimit && rng.Chance(demand.ArrivalRate(station) * Appeal * dt)) AddWaiting(stop, RandomDestination(stop));
             }
             all.RemoveAll(p => p.AtStop && map.Stop(p.originStopId).z < car.Z - Passed);
             if (open == null) fullAnnounced = false;
@@ -191,8 +213,9 @@ namespace Angkot3D
         {
             p.waitSeconds += dt;
             p.patience -= dt * 0.45f * demand.Congestion;
+            p.called = Math.Max(0f, p.called - dt);
             float distance = (car.Position - new Pt(p.x, p.z)).Length;
-            p.state = distance < HailDistance && car.Z < map.Stop(p.originStopId).z + 6f ? PassengerState.Hailing : PassengerState.Waiting;
+            p.state = distance < (p.called > 0f ? HornDistance : HailDistance) && car.Z < map.Stop(p.originStopId).z + 6f ? PassengerState.Hailing : PassengerState.Waiting;
             if (p.patience <= 0f)
             {
                 Leave(p, PassengerState.Abandoned);
@@ -226,8 +249,10 @@ namespace Angkot3D
 
         void Ride(Passenger p, float dt, StopZone open, float mood)
         {
-            p.patience = Mathx.Clamp(p.patience + mood * dt, 0f, 100f);
-            if (p.patience < 12f && !p.askedToLeaveEarly)
+            p.fear = Math.Max(0f, p.fear - FearFades * dt);
+            // nobody enjoys the ride while holding on
+            p.patience = Mathx.Clamp(p.patience + (p.fear > 40f ? Math.Min(mood, -0.03f * p.fear) : mood) * dt, 0f, 100f);
+            if ((p.patience < 12f || p.fear > 92f) && !p.askedToLeaveEarly)
             {
                 p.askedToLeaveEarly = true;
                 LeftAngry(p);
@@ -292,6 +317,58 @@ namespace Angkot3D
         public void Upset(float amount)
         {
             foreach (Passenger p in all) if (p.Inside) p.patience = Math.Max(0f, p.patience - amount);
+        }
+
+        /// <summary>Speed, a hard brake, a swerve or a crash.</summary>
+        public void Scare(float amount)
+        {
+            foreach (Passenger p in all) if (p.Inside) p.fear = Math.Min(100f, p.fear + amount * p.Nerves);
+        }
+
+        /// <summary>The face that most people on board make.</summary>
+        public Feeling Mood
+        {
+            get
+            {
+                var n = new int[4];
+                foreach (Passenger p in all) if (p.Inside) n[(int)p.Feeling]++;
+                int best = OnBoard == 0 ? (int)Feeling.Calm : 0;
+                for (int i = 1; i < n.Length; i++) if (n[i] >= n[best] && n[i] > 0) best = i;
+                return (Feeling)best;
+            }
+        }
+
+        static readonly string[][] Lines =
+        {
+            new[] { "Pelan-pelan, Bang!", "Bang, jangan ngebut!", "Santai aja, Bang, saya nggak buru-buru" },
+            new[] { "Aduh! Ngeremnya pelan-pelan, Bang", "Hampir jatuh saya, Bang!" },
+            new[] { "Bang, jangan banting setir!", "Pegangan, pegangan!" },
+            new[] { "Awas depan, Bang!", "Bang, itu ada mobil!" },
+            new[] { "Berisik, Bang, klaksonnya", "Sabar, Bang, macet semua" },
+            new[] { "Ayo jalan, Bang, sudah lama nih", "Ngetemnya kelamaan, Bang" },
+            new[] { "Kok ditinggal, Bang? Turun dulu, minta maaf", "Bang, itu orangnya gimana?" }
+        };
+        int said;
+
+        /// <summary>What somebody on board says now, or null when nobody is there.</summary>
+        public string Words(Cause cause)
+        {
+            string[] lines = Lines[(int)cause];
+            return OnBoard == 0 ? null : lines[said++ % lines.Length];
+        }
+
+        /// <summary>A short horn tells people at the next stop that the angkot comes. Returns how many look up.</summary>
+        public int Call(VehicleModel car)
+        {
+            int n = 0;
+            foreach (Passenger p in all)
+            {
+                if (!p.AtStop || p.z < car.Z || p.z - car.Z > HornDistance) continue;
+                n++;
+                if (p.called <= 0f) p.patience = Math.Min(100f, p.patience + 6f);
+                p.called = 8f;
+            }
+            return n;
         }
 
         /// <summary>The trip ended early. People continue with another angkot and do not pay.</summary>

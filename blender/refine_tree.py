@@ -1,5 +1,5 @@
-"""Finer foliage for Tree.fbx: every large leaf card becomes several small ones, so a crown reads as leaves and not as blades.
-Run once on a tree with large cards (the script stops when the cards are already small)."""
+"""Foliage for Tree.fbx: puts sprays of leaves (Leaves.png, 2 x 2 kinds) where the old cards were.
+Run it on a tree that still has one kind of card; it stops when the cards already show the four kinds."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
@@ -25,7 +25,8 @@ near = (np.linalg.norm(C[:, None] - C[None], axis=2) < 2.6).sum(1)
 C, polys = C[near > 4], [q for q, k in zip(polys, near) if k > 4]                 # stray cards would float beside the crown
 size = np.mean([np.linalg.norm(V[p][0] - V[p].mean(0)) for p in polys])
 print(len(C), 'cards, half diagonal', round(float(size), 2))
-assert size > 1.6, 'the cards are already small'
+card = [q.uv[0] for q in old.data.uv_layers[0].data[:8]]
+assert max(card) - min(card) > .9, 'the sprays are already there'
 rng = np.random.default_rng(4)
 mid = C.mean(0) - (0, 0, 1.2)
 root = empty('Tree')
@@ -36,17 +37,18 @@ for p in trunk.data.polygons:
     T.face([tuple(tv[i]) for i in p.vertices], 'Bark', [tuple(uv[k].uv) for k in p.loop_indices], True)
 v, f, t, nor = [], [], [], []
 for c in C:
-    for _ in range(3):
-        p = c + rng.normal(0, .62, 3)
+    for _ in range(2):
+        p = c + rng.normal(0, .42, 3)
         out = (p - mid) / np.linalg.norm(p - mid)
         n = out + rng.normal(0, .5, 3)
         n /= np.linalg.norm(n)
         a = np.cross(n, rng.normal(0, 1, 3))
         a /= np.linalg.norm(a)
-        b, s, k = np.cross(n, a), rng.uniform(.72, 1.12), len(v)
+        b, s, k = np.cross(n, a), rng.uniform(.80, 1.18), len(v)
+        g, h = rng.integers(0, 2, 2) * .5                # which spray
         v += [p + (-a - b) * s, p + (a - b) * s, p + (a + b) * s, p + (-a + b) * s] * 2
         f += [(k, k + 1, k + 2, k + 3), (k + 7, k + 6, k + 5, k + 4)]
-        t += [(0, 0), (1, 0), (1, 1), (0, 1), (0, 1), (1, 1), (1, 0), (0, 0)]
+        t += [(g + x * .5, h + y * .5) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1), (0, 1), (1, 1), (1, 0), (0, 0))]
         up = out * .6 + np.array((0, 0, .7))
         nor += [up / np.linalg.norm(up)] * 8
 for o in list(bpy.context.scene.objects):

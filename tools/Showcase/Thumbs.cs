@@ -93,6 +93,7 @@ sealed class Thumbs
 sealed class Rig
 {
     public bool Rear;
+    public readonly HeadTurn Head = new HeadTurn();
     float blend, roll, pitch, glance, turned, round, wide, yaw, shake;
 
     public void Start(Shift s) { yaw = s.Car.Heading; }
@@ -109,10 +110,11 @@ sealed class Rig
         glance += ((Rear ? 0f : aside) - glance) * (1f - (float)Math.Exp(-3f * dt));
         turned = LookBack.Share(s.MirrorAgo);
         round = LookBack.Yaw(s.MirrorAgo, s.MirrorSide);
+        Head.Step(dt, m.Kmh > 3f);
         shake = Mathx.Toward(shake, 0f, dt * 1.8f);
         wide += ((m.X > 0f && Math.Cos(m.Heading) > 0.5 ? 1f : 0f) - wide) * (1f - (float)Math.Exp(-1.8f * dt));
         yaw += Mathx.Angle(m.Heading - yaw) * (1f - (float)Math.Exp(-4.5f * dt));
     }
 
-    public object Log() { return new { rear = Rear, blend, roll, pitch, glance, turned, round, wide, yaw, shake }; }
+    public object Log() { return new { rear = Rear, blend, roll, pitch, glance, turned, round, wide, yaw, shake, head = Head.Yaw, nod = Head.Pitch }; }
 }

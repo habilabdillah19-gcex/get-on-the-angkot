@@ -1,5 +1,19 @@
 # Perubahan
 
+## 0.5.0 (25 Desember 2026)
+
+- Menengok kiri dan kanan di kamera sopir: geser jari di bagian layar yang kosong, atau miringkan HP bila dipilih di halaman jeda. Kepala kembali ke depan sendiri.
+- Posisi HP dikenali dari sensor gravitasi. Layar mengikuti HP tegak atau mendatar, dengan tata letak kendali sendiri untuk layar mendatar. Bisa dikunci di halaman jeda.
+- Batas kecepatan 50 km/jam, dan 30 km/jam di dekat sekolah. Ngebut, belok kasar, dan rem mendadak membuat penumpang takut lalu marah.
+- Setelah benturan sopir bisa turun, meminta maaf, lalu membayar atau menolak ganti rugi. Serempetan ringan bisa selesai dengan minta maaf. Pergi begitu saja dihitung tabrak lari.
+- Benturan di jalur lawan selalu salah pemain dan ganti ruginya dua kali.
+- Penyeberang yang tersentuh pelan ditolong dulu. Benturan keras memanggil bantuan dan mengakhiri hari. Tidak ada gambar luka.
+- Klakson: motor menepi, penyeberang mempercepat langkah atau menunggu, calon penumpang di halte menoleh, dan klakson berlebihan membuat orang marah.
+- Wajah penumpang: senang, biasa, takut, marah, terlihat saat cek spion dan sebagai ikon di samping kesabaran.
+- Pejalan kaki di kedua trotoar sepanjang trayek.
+- Pemandangan lebih rinci: daun, retak dan tambalan aspal, tutup saluran, noda tembok, jendela dan pipa di sisi ruko, motor parkir, papan toko, galon, dan bangku.
+- 129 tes aturan.
+
 ## 0.4.0 (25 Desember 2026)
 
 - Satu trayek 03 penuh dari Terminal Baranangsiang ke Terminal Bubulak, 8,8 km dengan skala 1:1: Pajajaran, Otista, Juanda, Kapten Muslihat, Veteran, Gunung Batu, Sindang Barang, Laladon. Letak simpang, zebra cross, lampu lalu lintas, rel, jembatan, dan 960 gedung mengikuti OpenStreetMap.

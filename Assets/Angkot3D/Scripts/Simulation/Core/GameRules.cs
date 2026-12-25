@@ -17,7 +17,7 @@ namespace Angkot3D
         public float hornCooldownSec, hornSpamWindowSec;
         public int hornSpamCount;
         public float ngetemSec, blockingGraceSec;
-        public float collisionThresholdMps, damagePerMps, inspectionSec, maxSpeedKmh;
+        public float collisionThresholdMps, settlementRpPerMps, speedToleranceKmh, damagePerMps, inspectionSec, maxSpeedKmh;
         public int repairRpPerPoint, minDrivableCondition;
         public float rescueLiters, rescueMinutes;
         public int rescueCostRp, towCostRp;

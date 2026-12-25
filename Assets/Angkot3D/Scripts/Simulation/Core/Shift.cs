@@ -9,6 +9,8 @@ namespace Angkot3D
         Driving,
         /// <summary>Vehicle stands after a collision until the driver has checked it.</summary>
         MustInspect, Inspecting, Refuelling, WaitingForRescue,
+        /// <summary>The driver has got out after a contact: walks, talks, and waits for the decision about money.</summary>
+        OnFoot, Settling,
         /// <summary>Segment done, all passengers out.</summary>
         RitDone,
         /// <summary>Taken away: the angkot was not safe to drive.</summary>
@@ -22,7 +24,7 @@ namespace Angkot3D
     /// The whole game state and its rules, without Unity. The scene only sends input and contacts in and
     /// draws what is in here, so tests and the game run exactly the same logic.
     /// </summary>
-    public sealed class Shift
+    public sealed partial class Shift
     {
         public const float FixedStep = 0.02f;
         public readonly GameRules Rules;
@@ -35,6 +37,8 @@ namespace Angkot3D
         public readonly SignalController Lights;
         public readonly Traffic Traffic;
         public readonly Pedestrians People;
+        /// <summary>People on the pavements. They are scenery with a will of their own and never on the road.</summary>
+        public readonly Strollers Strollers;
         public readonly Passengers Passengers;
         public readonly Patrol Patrol;
         public readonly RuleEngine Law = new RuleEngine();
@@ -97,6 +101,7 @@ namespace Angkot3D
             Lights = new SignalController(rng.Range(0f, SignalController.Cycle));
             Traffic = new Traffic(map, new Rng(rng.State ^ 0x5bd1e995));
             People = new Pedestrians(map, new Rng(rng.State ^ 0x2545f491));
+            Strollers = new Strollers(map, new Rng(rng.State ^ 0x1b873593));
             Passengers = new Passengers(rules, map, rng);
             Patrol = new Patrol(map);
             Patrol.Ordered += again =>
@@ -194,11 +199,11 @@ namespace Angkot3D
 
         // ---------------------------------------------------------------- driver commands
 
-        public void PressSignal(TurnSignal side) { Signals.Press(side, Car); }
+        public void PressSignal(TurnSignal side) { if (!DriverOut) Signals.Press(side, Car); }
 
         public bool Horn()
         {
-            if (!HornReady) return false;
+            if (!HornReady || DriverOut) return false;
             lastHorn = time;
             horns.RemoveAll(t => time - t > Rules.hornSpamWindowSec);
             horns.Add(time);
@@ -208,12 +213,22 @@ namespace Angkot3D
             {
                 RoadPressure = Mathx.Clamp(RoadPressure + 8f, 0f, 100f);
                 Passengers.Upset(4f);
+                Complain(Cause.Horn);
             }
+            else HornHeard();
             return true;
+        }
+
+        /// <summary>The driver turned the head to one side and sees what is there. The road behind needs "Cek spion".</summary>
+        public void LookAside(TurnSignal side)
+        {
+            if (DriverOut || side == TurnSignal.Off || Phase != ShiftPhase.Driving) return;
+            mirrorUntil = time + 4f;
         }
 
         public void CheckMirrors()
         {
+            if (DriverOut) return;
             mirrorUntil = time + 4f;
             // a second press while the driver still looks back changes nothing
             if (MirrorAgo >= LookBack.Total)
@@ -273,7 +288,8 @@ namespace Angkot3D
 
         public bool Inspect()
         {
-            if (Phase != ShiftPhase.MustInspect || !Car.Stopped) return false;
+            if (CanStepOut) return StepOut();
+            if (Phase != ShiftPhase.MustInspect || Encounter != null || !Car.Stopped) return false;
             Enter(ShiftPhase.Inspecting);
             return true;
         }
@@ -385,6 +401,7 @@ namespace Angkot3D
             Passengers.StartOnBoard(onBoard);
             Traffic.Clear();
             People.Clear();
+            Strollers.Clear();
             Patrol.Reset();
             Signals.Off();
             Car.Place(Map.startX, Map.startZ, 0f);
@@ -393,6 +410,8 @@ namespace Angkot3D
             CloseDoor();
             EngineOn = !Fuel.Empty;
             RoadPressure = 0f;
+            Encounter = null;
+            Traffic.OnFoot = null;
             Enter(ShiftPhase.Driving);
         }
 
@@ -421,11 +440,15 @@ namespace Angkot3D
 
             StopZone zone = Zone;
             StopZone open = DoorOpen && !DoorClosing && DoorPosition > 0.98f ? zone : null;
-            if (Car.LastAcceleration < -5f && Math.Abs(Car.Speed) > 1f) Passengers.Upset(3f * dt);
+            Passengers.Appeal = 0.5f + 0.5f * Reputation / 100f;
             Passengers.Step(dt, Demand, Car, open, Mood(zone));
+            if (stoppedInZone > Rules.ngetemSec) Complain(Cause.Slow);
+            Comfort(dt);
             if (DoorClosing && !Passengers.DoorBusy) CloseDoor();
             Traffic.Step(dt, Lights, Car, Signals, People, Demand.Congestion);
             People.Step(dt, Lights, Car, Traffic.Cars);
+            Strollers.Step(dt, Car, Clock.Night);
+            StepEncounter(dt);
             Watch(dt, zone);
             lastZ = Car.Z;
         }
@@ -593,17 +616,28 @@ namespace Angkot3D
             if (Phase == ShiftPhase.Incident || Phase == ShiftPhase.Towed) return;
             if (contact.Other.StartsWith("W", StringComparison.Ordinal))
             {
-                if (contact.DeltaSpeed < 0.3f || !contact.PlayerMovedIn) return;
+                if (contact.DeltaSpeed < 0.3f || !contact.PlayerMovedIn || contact.Other == settledWith || Phase == ShiftPhase.OnFoot || Phase == ShiftPhase.MustInspect) return;
                 Car.Halt();
                 EngineOn = false;
+                Passengers.Upset(15f);
+                Passengers.Scare(60f);
+                Pedestrian person = People.Find(contact.Other);
+                if (person != null)
+                {
+                    Knocked(person, contact.DeltaSpeed);
+                    return;
+                }
                 Lose(25);
+                IncidentText = "Ada pejalan kaki tersenggol";
                 Say("Insiden dengan pejalan kaki", Tone.Bad, "Shift dihentikan dan bantuan dipanggil");
                 Enter(ShiftPhase.Incident);
                 return;
             }
             TrafficCar other = Traffic.Find(contact.Other);
+            if (Scraped(other, contact)) return;
             // Kerbs and posts forgive a gentle touch.
             if (other == null && contact.DeltaSpeed < 2f * Rules.collisionThresholdMps) return;
+            int before = Damage.RepairEstimate;
             if (!Damage.Register(contact)) return;
             LastImpact = contact.Zone;
             LastImpactSpeed = contact.DeltaSpeed;
@@ -615,12 +649,22 @@ namespace Angkot3D
             }
             bool fault = contact.PlayerMovedIn || UnsafeManoeuvre;
             Passengers.Upset(15f);
+            Passengers.Scare(25f + contact.DeltaSpeed * 8f);
             RoadPressure = Mathx.Clamp(RoadPressure + 20f, 0f, 100f);
             if (fault) Lose(5);
             Car.Halt();
             Signals.Off();
             EngineOn = false;
-            Say(other == null || contact.PlayerMovedIn ? "Angkot menabrak" : "Angkot ditabrak", Tone.Bad, ZoneText(contact.Zone) + ", berhenti dan periksa");
+            if (other != null && other.Kind == CarKind.Motor && fault && contact.DeltaSpeed >= BadlyHurt)
+            {
+                Lose(20);
+                IncidentText = "Ada pengendara motor tertabrak keras";
+                Say("Insiden dengan pengendara motor", Tone.Bad, "Shift dihentikan dan bantuan dipanggil");
+                Enter(ShiftPhase.Incident);
+                return;
+            }
+            if (other != null) Met(other, contact, fault, before);
+            Say(other == null || contact.PlayerMovedIn ? "Angkot menabrak" : "Angkot ditabrak", Tone.Bad, ZoneText(contact.Zone) + (other == null ? ", berhenti dan periksa" : ", turun dan selesaikan"));
             Enter(ShiftPhase.MustInspect);
         }
 
@@ -698,7 +742,7 @@ namespace Angkot3D
                 condition = Damage.Condition, repairEstimate = Damage.RepairEstimate, collisions = Damage.Collisions, damageZones = Damage.Zones,
                 nextPassenger = Passengers.NextId, passengersServed = PassengersServed, random = rng.State, x = Car.X, z = Car.Z, heading = Car.Heading,
                 fuel = Fuel.Liters, roadPressure = RoadPressure, signalTime = Lights.Time, violations = Law.Counts, rain = Demand.Weather == Weather.Rain,
-                doorOpen = DoorOpen, engineOn = EngineOn, mustInspect = Phase == ShiftPhase.MustInspect || Phase == ShiftPhase.Inspecting,
+                doorOpen = DoorOpen, engineOn = EngineOn, mustInspect = Phase == ShiftPhase.MustInspect || Phase == ShiftPhase.OnFoot || Phase == ShiftPhase.Settling || Phase == ShiftPhase.Inspecting,
                 phase = Phase.ToString(), ledger = entries.ToArray(), passengers = people.ToArray(), career = Career
             };
         }

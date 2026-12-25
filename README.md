@@ -1,16 +1,20 @@
 # Get On The Angkot
 
-Simulator sopir angkot 3D untuk Android, portrait 9:16, offline. Pemain menjalankan angkot hijau trayek 03 di Bogor, satu trayek penuh 8,8 km dari Baranangsiang ke Bubulak, dari senja sampai malam: menjemput penumpang, menerima ongkos, mengisi bensin, menaati lampu merah, dan mengejar setoran.
+Simulator sopir angkot 3D untuk Android, layar tegak atau mendatar, offline. Pemain menjalankan angkot hijau trayek 03 di Bogor, satu trayek penuh 8,8 km dari Baranangsiang ke Bubulak, dari senja sampai malam: menjemput penumpang, menerima ongkos, mengisi bensin, menaati lampu merah, dan mengejar setoran.
 
-![Tugu Kujang](docs/previews/tugu-kujang.jpg)
+![Layar mendatar di Jalan Otista](docs/previews/layar-mendatar.jpg)
 
-| Halte Tugu Kujang | Penyeberang di Gunung Batu | Masuk SPBU | Cek spion |
+| Menengok ke kanan | Turun dan minta maaf | Ganti rugi | Penumpang takut |
+|---|---|---|---|
+| ![Menengok](docs/previews/menengok-kanan.jpg) | ![Minta maaf](docs/previews/minta-maaf.jpg) | ![Ganti rugi](docs/previews/ganti-rugi.jpg) | ![Takut](docs/previews/penumpang-takut.jpg) |
+
+| Halte Tugu Kujang (v0.4.0) | Penyeberang di Gunung Batu | Masuk SPBU | Cek spion |
 |---|---|---|---|
 | ![Halte](docs/previews/halte.jpg) | ![Penyeberang](docs/previews/penyeberang.jpg) | ![SPBU](docs/previews/spbu.jpg) | ![Cek spion](docs/previews/cek-spion.jpg) |
 
 *Render Blender dari model game yang sama. HUD dan keadaan jalan berasal dari satu perjalanan simulasi dengan aturan game yang sama. Bukan tangkapan layar Unity dan bukan rekaman permainan.*
 
-**Status v0.4.0:** kode, model, pembuat scene, tes, dan CI sudah ada. 98 tes aturan lulus, dan semua C# lolos kompilasi terhadap Unity 6000.3.28f1 dan URP 17.3. Project ini **belum pernah dibuka di Unity Editor, belum ada APK, dan belum diuji di HP**. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
+**Status v0.5.0:** kode, model, pembuat scene, tes, dan CI sudah ada. 129 tes aturan lulus, dan semua C# lolos kompilasi terhadap Unity 6000.3.28f1 dan URP 17.3. Project ini **belum pernah dibuka di Unity Editor, belum ada APK, dan belum diuji di HP**. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
 
 Semua harga, tarif, jarak, kapasitas, dan peta adalah parameter simulasi, bukan informasi resmi atau GPS.
 
@@ -34,9 +38,11 @@ Commit folder `Scenes`, `Prefabs`, dan `Generated` setelah scene pertama kali ja
 | SEIN KIRI, SEIN KANAN | | Lampu sein, mati sendiri setelah manuver |
 | CEK SPION | | Menoleh ke belakang sebelum pindah lajur |
 | KLAKSON | | Jeda 2 detik, berlebihan menurunkan reputasi |
+| Geser jari di bagian layar yang kosong | Q / E | Menengok kiri dan kanan di kamera sopir. Memiringkan HP juga bisa, nyalakan di halaman jeda |
+| Putar HP | | Layar tegak atau mendatar. Bisa dikunci di halaman jeda |
 | POV / BELAKANG | | Ganti kamera |
 | Peta kecil | | Perbesar peta |
-| Tombol sesuai keadaan | | Pintu, mesin, mundur, periksa, isi bensin, bengkel, akhiri rit |
+| Tombol sesuai keadaan | | Pintu, mesin, mundur, turun, minta maaf, bayar atau tolak ganti rugi, isi bensin, bengkel, akhiri rit |
 
 ## Tes
 

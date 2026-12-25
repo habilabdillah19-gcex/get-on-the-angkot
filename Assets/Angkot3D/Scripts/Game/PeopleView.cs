@@ -8,14 +8,14 @@ namespace Angkot3D
     {
         const float Pavement = 0.16f;
         public PersonView[] looks = new PersonView[0];
-        public PersonView officer;
+        public PersonView officer, driver;
         public AngkotView angkot;
         readonly Dictionary<string, PersonView> shown = new Dictionary<string, PersonView>();
         readonly Dictionary<string, int> look = new Dictionary<string, int>();
         Stack<PersonView>[] free;
         readonly HashSet<string> alive = new HashSet<string>();
         readonly List<string> gone = new List<string>();
-        PersonView guard;
+        PersonView guard, walker;
         RouteMap map;
 
         public int Shown { get { return shown.Count; } }
@@ -34,13 +34,16 @@ namespace Angkot3D
                 Get(p.Id, p.Look, true, p.X, p.Z, p.Heading).Stand(Ground(p.X, p.Z), p.Heading, false, p.Hand);
             foreach (Pedestrian p in shift.People.Left)
                 Get(p.Id, p.Look, false, p.X, p.Z, p.Heading).Stand(Ground(p.X, p.Z), p.Heading, false);
+            foreach (Pedestrian p in shift.Strollers.People)
+                Get(p.Id, p.Look, false, p.X, p.Z, p.Heading).Stand(Ground(p.X, p.Z), p.Heading, false);
             foreach (Passenger p in shift.Passengers.All)
             {
                 if (p.state == PassengerState.Completed || p.state == PassengerState.Abandoned) continue;
                 PersonView person = Get(p.id, p.look, false, p.x, p.z, p.heading);
-                if (p.Inside) person.Seat(angkot.Seat(p.seatIndex).position, angkot.model.rotation * Facing(p.seatIndex));
+                if (p.Inside) person.Seat(angkot.Seat(p.seatIndex).position, angkot.model.rotation * Facing(p.seatIndex), p.Feeling);
                 else person.Stand(Ground(p.x, p.z), p.heading, p.state == PassengerState.Hailing);
             }
+            Driver(shift);
             Patrol patrol = shift.Patrol;
             if (guard == null)
             {
@@ -59,6 +62,25 @@ namespace Angkot3D
                 shown.Remove(id);
                 look.Remove(id);
             }
+        }
+
+        /// <summary>The driver out on the street, on the way to somebody or with them.</summary>
+        void Driver(Shift shift)
+        {
+            bool there = walker != null && walker.gameObject.activeSelf;
+            if (!shift.DriverOut)
+            {
+                if (there) walker.gameObject.SetActive(false);
+                return;
+            }
+            Encounter e = shift.Encounter;
+            if (walker == null) walker = Instantiate(driver, transform);
+            if (!there)
+            {
+                walker.transform.SetPositionAndRotation(Ground(e.X, e.Z), Quaternion.Euler(0f, e.Heading * Mathf.Rad2Deg, 0f));
+                walker.Appear("Sopir", false);
+            }
+            walker.Stand(Ground(e.X, e.Z), e.Heading, false, false, e.Fault && !e.Moving);
         }
 
         /// <summary>Seat 1 looks forward, the two benches face the aisle.</summary>

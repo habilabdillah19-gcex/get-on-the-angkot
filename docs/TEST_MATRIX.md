@@ -1,10 +1,10 @@
-# Matriks uji v0.4.0
+# Matriks uji v0.5.0
 
 Dijalankan 25 Desember 2026 di Linux tanpa Unity Editor.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `dotnet test tools/CoreTests` | **98 lulus, 0 gagal**: 90 tes aturan dan 8 trayek penuh (T17) |
+| `dotnet test tools/CoreTests` | **129 lulus, 0 gagal**: 121 tes aturan dan 8 trayek penuh (T17) |
 | Kompilasi C# game, Editor, dan tes terhadap DLL Unity 6000.3.28f1, dengan URP 17.3 dan uGUI 2.0 dikompilasi dari sumbernya | Lolos. Atribut Test Framework dan dua fungsi material URP Editor diganti stub, dan `Handheld` diganti stub di profil pemain |
 | Shader langit | Belum dikompilasi |
 | Tes EditMode (8) dan PlayMode (7) | **Belum dijalankan**, perlu Unity Editor berlisensi |
@@ -31,6 +31,7 @@ Dijalankan 25 Desember 2026 di Linux tanpa Unity Editor.
 | T14 | Snapshot demo dan buku kas cocok | Lulus | Belum ada tes |
 | T15 | Simpan dan muat menjaga semua keadaan | Lulus | Menunggu Unity: file di perangkat |
 | T16 | 360×640 dan 1080×1920, kontrol minimal 48 dp | Lulus untuk ukuran dan jarak | Menunggu Unity: gambar layar |
+| Baru | Menengok, posisi HP, layar mendatar, batas kecepatan, turun, ganti rugi, klakson, pejalan kaki | Lulus | **Sensor dan putaran layar belum diuji di HP**. Layar 1920×1080 menunggu Unity |
 | T17 | APK terpasang dan satu perjalanan di HP | 8 perjalanan otomatis Baranangsiang sampai Bubulak lulus, tanpa Unity | **Belum diuji** di Unity dan HP |
 | T18 | CI, log, dan APK berversi | Tes aturan lulus di GitHub Actions | Tes Unity dan APK **dilewati**, menunggu secret lisensi |
 

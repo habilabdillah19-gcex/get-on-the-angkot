@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace Angkot3D
 {
-    public enum DriverAction { Door, Engine, Reverse, Inspect, Refuel, Repair, Rescue, FinishRit }
+    public enum DriverAction { Door, Engine, Reverse, Inspect, Refuel, Repair, Rescue, FinishRit, DriveOn, PayDamage, RefusePay, Sorry }
 
     /// <summary>One status bar: how full it is, how good that is, and a short value beside the name.</summary>
     public readonly struct HudBar
@@ -22,6 +22,17 @@ namespace Angkot3D
         public static string Fuel(Shift s) { return Shift.Liters(s.Fuel.Liters); }
         public static string Range(Shift s) { return "±" + s.RangeKm.ToString("0", CultureInfo.InvariantCulture) + " km"; }
         public static string Setoran(Shift s) { return Shift.Money(s.Ledger.Revenue) + " / " + Shift.Money(s.Rules.setoranTargetRp); }
+        /// <summary>The face beside the patience bar, and its colour.</summary>
+        public static Feeling Mood(Shift s, out Tone tone)
+        {
+            Feeling f = s.Passengers.Mood;
+            tone = f == Feeling.Angry ? Tone.Bad : f == Feeling.Scared ? Tone.Warn : f == Feeling.Happy ? Tone.Good : Tone.Info;
+            return f;
+        }
+
+        /// <summary>Colour of the speed: amber at the limit, red above it.</summary>
+        public static Tone SpeedTone(Shift s) { return s.Speeding ? Tone.Bad : s.Car.Kmh > s.SpeedLimit ? Tone.Warn : Tone.Info; }
+
         public const int BarCount = 6;
 
         /// <summary>The status bars, row by row in two columns.</summary>
@@ -60,8 +71,18 @@ namespace Angkot3D
         public static List<DriverAction> Actions(Shift s)
         {
             var list = new List<DriverAction>();
+            if (s.CanStepOut) list.Add(DriverAction.Inspect);
+            if (s.CanSaySorry && !s.CanStepOut) list.Add(DriverAction.Sorry);
             if (!s.Car.Stopped) return list;
-            if (s.Phase == ShiftPhase.MustInspect) list.Add(DriverAction.Inspect);
+            if (s.Phase == ShiftPhase.MustInspect) {
+                if (s.Encounter == null) list.Add(DriverAction.Inspect);
+                else if (s.Encounter.Person == null) list.Add(DriverAction.DriveOn);
+            }
+            if (s.Phase == ShiftPhase.Settling)
+            {
+                list.Add(DriverAction.PayDamage);
+                list.Add(DriverAction.RefusePay);
+            }
             if (s.Phase != ShiftPhase.Driving) return list;
             StopZone zone = s.Zone;
             if (s.Fuel.Empty) list.Add(DriverAction.Rescue);
@@ -72,9 +93,9 @@ namespace Angkot3D
             }
             if (s.AtEnd && s.Passengers.SeatsTaken == 0) list.Add(DriverAction.FinishRit);
             else if (s.CanOpenDoor) list.Add(DriverAction.Door);
-            if (zone != null && zone.Kind == StopKind.Fuel && !s.EngineOn) list.Add(DriverAction.Refuel);
-            if (zone != null && zone.Kind == StopKind.Workshop && s.Damage.RepairEstimate > 0) list.Add(DriverAction.Repair);
-            if (!s.Fuel.Empty) list.Add(DriverAction.Engine);
+            if (zone != null && zone.Kind == StopKind.Fuel && !s.EngineOn && list.Count < 3) list.Add(DriverAction.Refuel);
+            if (zone != null && zone.Kind == StopKind.Workshop && s.Damage.RepairEstimate > 0 && list.Count < 3) list.Add(DriverAction.Repair);
+            if (!s.Fuel.Empty && list.Count < 3) list.Add(DriverAction.Engine);
             if (s.EngineOn && list.Count < 3) list.Add(DriverAction.Reverse);
             return list;
         }
@@ -86,7 +107,11 @@ namespace Angkot3D
                 case DriverAction.Door: return s.DoorOpen ? "Tutup pintu" : "Buka pintu";
                 case DriverAction.Engine: return s.EngineOn ? "Matikan" : "Nyalakan";
                 case DriverAction.Reverse: return ""; // the button shows an R, lit while reverse is in
-                case DriverAction.Inspect: return "Periksa";
+                case DriverAction.Inspect: return s.CanStepOut ? "Turun" : "Periksa";
+                case DriverAction.DriveOn: return "Jalan terus";
+                case DriverAction.PayDamage: return "Bayar " + (s.Encounter == null ? "" : s.Encounter.AmountRp / 1000 + " rb");
+                case DriverAction.RefusePay: return "Tolak";
+                case DriverAction.Sorry: return "Maaf";
                 case DriverAction.Refuel: return "Isi bensin";
                 case DriverAction.Repair: return "Perbaiki";
                 case DriverAction.Rescue: return "Bantuan";
@@ -100,12 +125,16 @@ namespace Angkot3D
             tone = Tone.Info;
             switch (s.Phase)
             {
-                case ShiftPhase.MustInspect: tone = Tone.Bad; return "Berhenti dan periksa kendaraan";
+                case ShiftPhase.MustInspect: tone = Tone.Bad; return s.Encounter == null ? "Berhenti dan periksa kendaraan" : s.Encounter.Person != null ? "Turun dan tolong penyeberang" : "Turun dan selesaikan baik-baik";
+                case ShiftPhase.OnFoot: return s.Encounter == null || s.Encounter.Step == EncounterStep.Returning ? "Kembali ke angkot" : s.Encounter.Step == EncounterStep.Walking ? s.Encounter.Person != null ? "Menolong penyeberang" : "Menghampiri pengemudi lain" : "Bicara baik-baik";
+                case ShiftPhase.Settling: tone = Tone.Warn; return "Bayar ganti rugi atau tolak";
                 case ShiftPhase.Inspecting: return "Memeriksa kendaraan";
                 case ShiftPhase.Refuelling: return "Mengantre dan mengisi bensin";
                 case ShiftPhase.WaitingForRescue: return "Menunggu bensin darurat";
             }
             if (s.Fuel.Empty) { tone = Tone.Bad; return "Bensin habis, panggil bantuan"; }
+            if (s.Encounter != null && s.Encounter.Fault) { tone = Tone.Bad; return s.Car.Stopped ? "Turun dan minta maaf" : "Berhenti, ada yang terserempet"; }
+            if (s.Speeding) { tone = Tone.Bad; return "Kurangi kecepatan, batas " + s.SpeedLimit + " km/jam"; }
             StopZone zone = s.Zone;
             if (s.DoorOpen) return s.Passengers.DoorBusy ? "Penumpang naik turun" : "Tutup pintu sebelum jalan";
             if (zone != null && zone.Kind == StopKind.Restricted) { tone = Tone.Warn; return "Dilarang ngetem di sini"; }

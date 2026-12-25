@@ -10,7 +10,7 @@ The Unity builder and the previews read props.json. The look of the buildings is
 depth and distance from the street come from the map data."""
 import bisect, random
 import build_street as B
-from build_street import flat, floor, shop, workshop, prop, props, plate, street_name, gantry, post_sign, arch_window, hip, soft, H1, KERB
+from build_street import decal, flat, floor, shop, workshop, prop, props, plate, street_name, gantry, post_sign, arch_window, hip, soft, H1, KERB
 from common import *
 
 MAP = json.loads((ROOT / 'Assets/Angkot3D/Resources/Angkot3D/Data/route_map.json').read_text())
@@ -341,12 +341,23 @@ def furniture(road):
 # ---------------------------------------------------------------- what stands between pavement and buildings
 def verge(road, taken):
     """Walls, fences, hedges and trees where the data has no building, and yards in front of set back ones."""
-    rnd = random.Random(12)
+    rnd, marks = random.Random(12), random.Random(13)
 
     def wall(s, a, b, x=8.5, mat='Wall white', h=2.0, cap='Trim stone'):
         for c, d in cuts(a, b):
             road[c].box((s * x, (c + d) / 2, h / 2), (.18, d - c, h), mat)
             road[c].box((s * x, (c + d) / 2, h + .04), (.30, d - c, .08), cap)
+            y, u = c + .1, s * (x - .102)
+            while y < d - 1.2:                           # rain marks, some bills, and green that hangs over
+                k = min(d - y, marks.uniform(1.4, 2.6))
+                q = [(u, y, 0), (u, y + k, 0)] if s < 0 else [(u, y + k, 0), (u, y, 0)]
+                decal(road[c], 'stain', [(*q[0][:2], h * .2), (*q[1][:2], h * .2), (*q[1][:2], h), (*q[0][:2], h)])
+                if marks.random() < .16:
+                    decal(road[c], 'posters', [(*q[0][:2], .8), (*q[1][:2], .8), (*q[1][:2], .8 + k * .8), (*q[0][:2], .8 + k * .8)]) if k * .8 < h - .9 else None
+                elif marks.random() < .22:
+                    for _ in range(3):
+                        road[c].ellipsoid((s * (x + marks.uniform(-.12, .25)), y + marks.uniform(0, k), h + marks.uniform(-.25, .15)), (.32, .55, .36), 'Hedge', 7, 5)
+                y += k * marks.uniform(1.0, 1.7)
 
     def fence(s, a, b, x=8.5, iron='Dark steel', post='Wall white', every=3.2, base='Wall white'):
         for c, d in cuts(a, b):
@@ -972,6 +983,104 @@ def kapten_muslihat():
     clear()
 
 
+def wear(road):
+    """Traces of use on the road: covers, repairs, cracks, oil, tyre marks, and leaves along the kerb."""
+    rnd = random.Random(77)
+
+    def lay(name, x, y, a, b, turn=0.0, h=.0075, m=None):
+        c, s = math.cos(turn), math.sin(turn)
+        decal(m or road[y], name, [(x + c * u - s * v, y + s * u + c * v, h) for u, v in ((-a / 2, -b / 2), (a / 2, -b / 2), (a / 2, b / 2), (-a / 2, b / 2))])
+    clear_of = [(c['z'] - c['half'] - 1.5, c['z'] + c['half'] + 1.5) for c in MAP['crossings']] + [(r['minZ'] - 1, r['maxZ'] + 1) for r in MAP['bridges']] + [(RAIL['minZ'] - 3, RAIL['maxZ'] + 3)]
+    y = FIRST + 4
+    while y < LAST - 6:
+        lanes = section(y)['own'] + section(y)['back']
+        if not any(a < y < b for a, b in clear_of):
+            x, name = rnd.choice(lanes), rnd.choices(['manhole', 'cracks', 'patch', 'oil', 'tyres'], [2, 5, 4, 3, 4])[0]
+            if name == 'manhole':
+                lay(name, x + rnd.uniform(-.7, .7), y, .78, .78, rnd.uniform(0, 3), .009)
+            elif name == 'cracks':
+                k = rnd.uniform(1.6, 3.2)
+                lay(name, x + rnd.uniform(-.4, .4), y, k, k * rnd.uniform(1, 1.6), rnd.uniform(0, 6))
+            elif name == 'patch':
+                lay(name, x, y, rnd.uniform(1.0, 2.4), rnd.uniform(1.4, 5), 0, .006)
+            elif name == 'oil':
+                k = rnd.uniform(.5, 1.3)
+                lay(name, x, y, k, k * 1.4, rnd.uniform(0, 6))
+            else:
+                lay(name, x, y, 2.3, rnd.uniform(5, 11), rnd.uniform(-.03, .03))
+        y += rnd.uniform(2.5, 7)
+    for s in (-1, 1):                                    # wind and rain carry the leaves to the kerb
+        y = FIRST + 5
+        while y < LAST - 5:
+            if free(s, y - 1, y + 1, 1) and not any(a < y < b for a, b in clear_of):
+                k = rnd.uniform(1.0, 2.2)
+                lay('litter', s * (E - .55), y, 1.0, k * 1.4, 0)
+                if rnd.random() < .6:
+                    lay('litter', s * 7.0, y + 1, 1.8, 1.8, rnd.uniform(0, 6), KERB + .006)
+            y += rnd.uniform(5, 15)
+
+
+def clutter(road, taken):
+    """What stands in front of the shops: parked motorcycles, folding signs, crates, gallons and stools."""
+    rnd = random.Random(55)
+    keep = [(q['z'] - 11, q['z'] + 11) for q in MAP['stops']] + [(p['z'] - 3, p['z'] + 3) for p in props if p['model'] == 'FoodCart'] + [(KM0, KM1)]
+    shops = [(p, p['x'] / abs(p['x'])) for p in props if p['model'].startswith(('Kit_Shop', 'Kit_Row')) and abs(p['x']) < 10.5]
+    for p, s in shops:
+        y, dice = p['z'], rnd.random()
+        if not free(s, y - 2.6, y + 2.6, .5) or any(a < y < b for a, b in keep):
+            continue
+        if dice < .42:                                   # a row of motorcycles, noses to the shop
+            n = rnd.choice([1, 2, 2, 3, 4])
+            for k in range(n):
+                prop('Moto_' + rnd.choice('ABC'), s * rnd.uniform(7.55, 7.65), y + (k - (n - 1) / 2) * .82, (90 if s > 0 else -90) + rnd.uniform(-9, 9))
+        elif dice < .72:
+            m, x = road[y], s * 7.75
+            q = rnd.choice(TRADES)
+            z, h = KERB, 1.0
+            for t in (-1, 1):                            # folding sign, one face for each direction
+                a, b = (x - .36, x + .36) if t < 0 else (x + .36, x - .36)
+                m.face([(a, y + t * .22, z + .05), (b, y + t * .22, z + .05), (b, y + t * .03, z + h), (a, y + t * .03, z + h)], 'Frame white')
+                m.sign([(a, y + t * .20 + t * .012, z + .52), (b, y + t * .20 + t * .012, z + .52), (b, y + t * .175 + t * .012, z + .665), (a, y + t * .175 + t * .012, z + .665)], q)
+            for k in range(rnd.randint(1, 3)):
+                m.box((s * 7.85, y + .9 + .5 * k, KERB + .14), (.36, .44, .28), rnd.choice(['Wood', 'Paint Taxi', 'Pump red', 'Awning green']))
+        else:
+            m = road[y]
+            for k in range(rnd.randint(2, 5)):           # water gallons
+                m.lathe((s * 7.85, y - .7 + .32 * k, KERB), (0, 0, 1), [(0, 0), (0, .13), (.32, .135), (.40, .06), (.46, .055), (.46, 0)], 'Glass blue', 10)
+            for k in range(rnd.randint(1, 3)):           # plastic stools
+                m.lathe((s * rnd.uniform(7.6, 7.9), y + 1.3 + .5 * k, KERB), (0, 0, 1), [(0, .17), (.42, .13), (.44, .14), (.44, 0)], rnd.choice(['Pump red', 'Awning blue', 'Awning green']), 10)
+
+
+def motorcycles():
+    """The motorcycles of the traffic without the person and the helmet, leaning on the side stand."""
+    for k in 'ABC':
+        bpy.ops.import_scene.fbx(filepath=str(MODELS / f'Rider_{k}.fbx'))
+        root, part = empty('Moto_' + k), []
+        for o in list(bpy.context.selected_objects):
+            if o.type != 'MESH' or o.name.startswith('Person'):
+                continue
+            me, M = o.data.copy(), HALF @ o.matrix_world
+            for i, q in enumerate(me.materials):
+                me.materials[i] = material(q.name.split('.')[0].replace('imported ', ''))
+            n = link(bpy.data.objects.new('Moto_%s_%s' % (k, o.name.split('.')[0]), me))
+            me.transform(Matrix.Rotation(math.radians(-9), 4, 'Y') @ M)
+            helmet = [i for i, q in enumerate(me.materials) if q.name.startswith(('Helmet', 'Visor'))]
+            if helmet:
+                import bmesh
+                b = bmesh.new()
+                b.from_mesh(me)
+                bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index in helmet], context='FACES')
+                b.to_mesh(me), b.free()
+            part.append(n)
+        for o in list(bpy.context.scene.objects):
+            if o is not root and o not in part:
+                bpy.data.objects.remove(o)
+        for o in part:
+            o.parent = root
+        export('Moto_' + k, [root])
+        clear()
+
+
 def lamps_and_carts(taken):
     rnd = random.Random(9)
     for i, y in enumerate(range(FIRST + 10, LAST, 30)):
@@ -997,6 +1106,7 @@ def lamps_and_carts(taken):
 
 if __name__ == '__main__':
     clear()
+    motorcycles()
     kit()
     kapten_muslihat()
     places()
@@ -1017,6 +1127,8 @@ if __name__ == '__main__':
             taken[-1 if q['maxX'] < 0 else 1].append((q['minZ'], q['maxZ']))
     verge(road, taken)
     lamps_and_carts(taken)
+    wear(road)
+    clutter(road, taken)
     export('Route_Ground', road.objects() + skyline().objects())
     clear()
     B.lamp(), B.signal(), B.cart()

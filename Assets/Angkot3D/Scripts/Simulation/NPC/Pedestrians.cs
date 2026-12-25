@@ -15,6 +15,12 @@ namespace Angkot3D
         /// <summary>Seconds this person still waits at the kerb, at least.</summary>
         public float Wait;
         public bool Started;
+        /// <summary>Seconds this person still walks faster because somebody honked.</summary>
+        public float HurryFor;
+        /// <summary>Touched by the angkot: stays where they are until the driver has helped.</summary>
+        public bool Held;
+        /// <summary>For people on the pavement: direction along the road, and the line they keep, metres from the middle.</summary>
+        public float Way = 1f, Keep;
         /// <summary>-1 walks to the left side of the road, 1 to the right.</summary>
         internal float Side { get { return Math.Sin(Heading) < 0.0 ? -1f : 1f; } }
     }
@@ -46,6 +52,8 @@ namespace Angkot3D
             kerb = map.roadHalfWidth + 0.7f;
             this.rng = rng;
         }
+
+        public Pedestrian Find(string id) { return people.Find(p => p.Id == id); }
 
         /// <summary>Somebody at the kerb of a crossing.</summary>
         public Pedestrian Add(Crossing at, bool fromLeft)
@@ -81,9 +89,14 @@ namespace Angkot3D
             for (int i = people.Count - 1; i >= 0; i--)
             {
                 Pedestrian p = people[i];
-                if (p.Z < player.Z - Behind || p.Z > player.Z + Ahead + 20f)
+                if (!p.Held && p.Z < player.Z - Behind || p.Z > player.Z + Ahead + 20f)
                 {
                     people.RemoveAt(i);
+                    continue;
+                }
+                if (p.Held)
+                {
+                    p.Walking = p.Hand = false;
                     continue;
                 }
                 if (!p.Started)
@@ -94,9 +107,10 @@ namespace Angkot3D
                     if (p.Wait > 0f || !MayStart(p, lights, player, cars)) continue;
                     p.Started = true;
                 }
+                p.HurryFor -= dt;
                 p.Walking = !Waits(p, player) && !Blocked(p, cars);
                 p.Hand = p.At.signal.Length == 0 && OnRoad(p);
-                if (p.Walking) p.X += p.Side * p.Speed * dt;
+                if (p.Walking) p.X += p.Side * p.Speed * (p.HurryFor > 0f ? 1.35f : 1f) * dt;
                 if (p.X * p.Side <= kerb + 0.4f) continue;
                 // walks on along the pavement and is gone when out of the way of everybody
                 p.X = p.Side * (kerb + 0.4f);
@@ -112,6 +126,21 @@ namespace Angkot3D
                 p.Z += (p.Look % 2 == 0 ? 1f : -1f) * p.Speed * dt;
                 if (p.Z < player.Z - 30f || p.Z > player.Z + Ahead || Math.Abs(p.Z - p.At.z) > Hidden) Left.RemoveAt(i);
             }
+        }
+
+        /// <summary>The horn: whoever is on the road walks faster, whoever still stands at the kerb waits. Returns how many noticed.</summary>
+        public int Honk(VehicleModel player)
+        {
+            int n = 0;
+            foreach (Pedestrian p in people)
+            {
+                float ahead = p.Z - player.Z;
+                if (ahead < 0f || ahead > 32f || p.At.signal.Length > 0) continue;
+                n++;
+                if (p.Started) p.HurryFor = 2.5f;
+                else p.Wait = Math.Max(0f, p.Wait) + 2.5f;
+            }
+            return n;
         }
 
         /// <summary>People who have crossed and walk away along the pavement. Nobody can touch them.</summary>

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "note": "Semua angka adalah parameter simulasi untuk keseimbangan permainan, bukan tarif, harga, kapasitas izin, atau denda resmi.",
   "capacity": 10,
   "startingCashRp": 60000,
@@ -34,7 +34,9 @@
   "rescueCostRp": 25000,
   "rescueMinutes": 3,
   "towCostRp": 30000,
-  "maxSpeedKmh": 55,
+  "maxSpeedKmh": 80,
+  "speedToleranceKmh": 5,
+  "settlementRpPerMps": 8000,
   "weekendStationMultiplier": 1.5,
   "holidayMultiplier": 1.2,
   "rainMultiplier": 1.3,

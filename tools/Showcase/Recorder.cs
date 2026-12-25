@@ -12,6 +12,8 @@ using Angkot3D.Tests;
 /// through the game's own touch code. The showcase video is rendered from this log, so its cars, passengers,
 /// numbers and fingers come from the simulation.
 /// usage: Recorder out.json [seed] [rain] [late] [cam=seconds,seconds] [scan]
+/// do=second:what,... stages something: horn, sorry, fast (six seconds of full gas), scrape (touches the nearest motorcycle),
+/// out (the driver gets out), pay, refuse.
 /// late: passes a car although somebody comes. cam: when the view button is pressed. scan: only the first 90 seconds, no file.
 /// </summary>
 static class Recorder
@@ -35,6 +37,10 @@ static class Recorder
         keep = args.Where(a => a.StartsWith("keep=")).SelectMany(a => a.Substring(5).Split(',')).Select(a => a.Split('-').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray()).ToArray();
         var looks = new Queue<float>(args.Where(a => a.StartsWith("cam=")).SelectMany(a => a.Substring(4).Split(',')).Select(a => float.Parse(a, CultureInfo.InvariantCulture)));
         var mirrors = new Queue<float>(args.Where(a => a.StartsWith("look=")).SelectMany(a => a.Substring(5).Split(',')).Select(a => float.Parse(a, CultureInfo.InvariantCulture)));
+        var staged = new Queue<string[]>(args.Where(a => a.StartsWith("do=")).SelectMany(a => a.Substring(3).Split(',')).Select(a => a.Split(':')));
+        // head=12:60 slides a finger at 12 s until the driver looks 60 degrees to the right, and holds it for two seconds
+        var heads = new Queue<float[]>(args.Where(a => a.StartsWith("head=")).SelectMany(a => a.Substring(5).Split(',')).Select(a => a.Split(':').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray()));
+        float fast = -99f, headAt = -99f, headTo = 0f;
         s = Fixture.Shift(seed, null, rain ? Weather.Rain : Weather.Clear);
         var bot = new BotDriver(s) { WantsFuel = !rain && !late };
         var story = new Story(s, rain, late);
@@ -45,12 +51,26 @@ static class Recorder
         {
             Buttons before = Buttons.Of(s);
             if (!acted || !story.Drive(out input)) input = bot.Decide();
+            if (staged.Count > 0 && time >= float.Parse(staged.Peek()[0], CultureInfo.InvariantCulture))
+            {
+                string what = staged.Dequeue()[1];
+                if (what == "fast") fast = time;
+                else Console.WriteLine(time.ToString("0.0") + " " + what + ": " + Stage(what));
+            }
+            if (time < fast + 6f) input = new DriverInput(input.Steer, 1f, 0f);
             if (acted && !horn && s.Car.Z > -84f) horn = s.Horn();
             if (mirrors.Count > 0 && time >= mirrors.Peek())
             {
                 mirrors.Dequeue();
                 s.CheckMirrors();
             }
+            if (heads.Count > 0 && time >= heads.Peek()[0])
+            {
+                headAt = time;
+                headTo = heads.Dequeue()[1];
+            }
+            if (time < headAt + 0.5f) rig.Head.Drag(headTo * 2f * Shift.FixedStep / 0.5f, 0f);
+            else if (time > headAt + 2.5f) rig.Head.LetGo();
             Control pressed;
             if (before.Changed(s, out pressed)) thumbs.Press(pressed);
             else if (looks.Count > 0 && time >= looks.Peek())
@@ -75,6 +95,41 @@ static class Recorder
         object day = Result();
         File.WriteAllText(args[0], JsonSerializer.Serialize(new { seed, frames, result, day }));
         Console.WriteLine("phase " + s.Phase + " after " + end + " s, day " + more + ", " + frames.Count + " frames, collisions " + s.Damage.Collisions + ", served " + s.PassengersServed + ", cash " + s.Ledger.Cash);
+    }
+
+    /// <summary>The driver out on the street, who they talk to, and the camera that shows both.</summary>
+    static object Foot()
+    {
+        if (!s.DriverOut) return null;
+        Encounter e = s.Encounter;
+        Pt eye, look;
+        e.Seen(out eye, out look);
+        return new { x = e.X, z = e.Z, h = e.Heading, moving = e.Moving, sorry = e.Fault && !e.Moving, with = e.With, eye = new[] { eye.x, eye.z }, look = new[] { look.x, look.z } };
+    }
+
+    static string Mood()
+    {
+        Tone tone;
+        Feeling f = HudState.Mood(s, out tone);
+        return s.Passengers.OnBoard == 0 ? "" : f + " " + tone;
+    }
+
+    static bool Stage(string what)
+    {
+        switch (what)
+        {
+            case "horn": return s.Horn();
+            case "sorry": return s.SaySorry();
+            case "out": return s.Inspect();
+            case "pay": return s.PayDamage();
+            case "refuse": return s.RefusePay();
+            case "scrape":
+                TrafficCar bike = s.Traffic.Cars.Where(c => c.Kind == CarKind.Motor && c.Path.way > 0).OrderBy(c => (c.Position - s.Car.Position).Length).FirstOrDefault();
+                if (bike == null || Math.Abs(bike.X - s.Car.X) > 2.4f || Math.Abs(bike.Z - s.Car.Z) > 4f) return false;
+                s.Touch(new Contact(bike.Id, ImpactZone.Front, 0.6f, true));
+                return true;
+            default: throw new ArgumentException(what);
+        }
     }
 
     static object Result()
@@ -115,13 +170,14 @@ static class Recorder
             waiting = s.Map.stops.Where(p => p.Kind == StopKind.Halte && Math.Abs(p.z - s.Car.Z) < 92f).ToDictionary(p => p.id, p => s.Passengers.WaitingAt(p.id)),
             cars = s.Traffic.Cars.Select(c => new object[] { c.Id, c.Kind.ToString(), c.X, c.Z, c.Heading, c.Speed, c.BrakeLight, c.AngryFor }).ToArray(),
             officer = new object[] { s.Patrol.X, s.Patrol.Z, s.Patrol.Heading, s.Patrol.State.ToString(), s.Patrol.Walking },
-            walkers = s.People.People.Select(p => new object[] { p.Id, p.Look, p.X, p.Z, p.Heading, p.Hand }).ToArray(),
-            riders = s.Passengers.All.Where(p => p.state != PassengerState.Completed && p.state != PassengerState.Abandoned).Select(p => new object[] { p.id, p.look, p.x, p.z, p.heading, p.Inside ? p.seatIndex : -1, p.state.ToString() }).ToArray(),
+            walkers = s.People.People.Select(p => new object[] { p.Id, p.Look, p.X, p.Z, p.Heading, p.Hand }).Concat(s.Strollers.People.Select(p => new object[] { p.Id, p.Look, p.X, p.Z, p.Heading, false })).ToArray(),
+            foot = Foot(),
+            riders = s.Passengers.All.Where(p => p.state != PassengerState.Completed && p.state != PassengerState.Abandoned).Select(p => new object[] { p.id, p.look, p.x, p.z, p.heading, p.Inside ? p.seatIndex : -1, p.state.ToString(), p.Feeling.ToString() }).ToArray(),
             hud = new
             {
                 revenue = Shift.Money(s.Ledger.Revenue), cash = s.Ledger.Cash, liters = s.Fuel.Liters, room = s.Fuel.Room, price = s.Rules.fuelPriceRpPerLiter, people = HudState.Capacity(s), full = s.Passengers.OnBoard >= s.Rules.capacity, fuel = HudState.Fuel(s), range = HudState.Range(s), rit = s.Rit, setoran = HudState.Setoran(s),
                 place = HudState.Place(s), title = fresh ? news.Text : goal, tone = (fresh ? news.Tone : tone).ToString(), news = fresh, detail = fresh ? news.Detail : "Setoran " + HudState.Setoran(s), patience = s.Passengers.AveragePatience, pressure = s.RoadPressure,
-                condition = s.Damage.Condition, bars = bars.Select(b => new object[] { b.Name, b.Value, b.Share, b.Tone.ToString() }).ToArray(), repair = s.Damage.RepairEstimate > 0 ? Shift.Money(s.Damage.RepairEstimate) : "", kmh = HudState.Speed(s), engine = s.EngineOn,
+                condition = s.Damage.Condition, bars = bars.Select(b => new object[] { b.Name, b.Value, b.Share, b.Tone.ToString() }).ToArray(), repair = s.Damage.RepairEstimate > 0 ? Shift.Money(s.Damage.RepairEstimate) : "", kmh = HudState.Speed(s), kmhTone = HudState.SpeedTone(s).ToString(), limit = s.SpeedLimit, mood = Mood(), stepOut = s.CanStepOut, engine = s.EngineOn,
                 actions = HudState.Actions(s).Select(a => new[] { a.ToString(), HudState.Label(a, s) }).ToArray(),
                 stations = s.FuelOptions().Select(o => new object[] { o.Km < 0f ? o.Station.name + ", sudah terlewat" : o.Station.name + ", " + o.Km.ToString("0.0").Replace('.', ',') + " km, " + (!o.Station.Modeled ? "di seberang jalan" : o.Reachable ? "bisa dituju" : "cadangan tipis"), o.Station.Modeled, o.Reachable }).ToArray()
             }

@@ -179,11 +179,11 @@
   {
    "name": "Leaves",
    "color": [
-    0.9,
-    1,
-    0.85
+    2.1,
+    2.2,
+    1.7
    ],
-   "smoothness": 0.22,
+   "smoothness": 0.3,
    "metallic": 0.0,
    "albedo": "Leaves.png",
    "cutout": true
@@ -766,6 +766,18 @@
    ],
    "smoothness": 0.9,
    "metallic": 0.05
+  },
+  {
+   "name": "Road detail",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smoothness": 0.35,
+   "metallic": 0.0,
+   "albedo": "Decals.png",
+   "alpha": 1.0
   },
   {
    "name": "Road dirt",
@@ -1392,6 +1404,16 @@
     0.115
    ],
    "smoothness": 0.42,
+   "metallic": 0
+  },
+  {
+   "name": "Lips",
+   "color": [
+    0.3,
+    0.125,
+    0.1
+   ],
+   "smoothness": 0.5,
    "metallic": 0
   },
   {

@@ -28,7 +28,8 @@ namespace Angkot3D
 
         public Vector3 Eye { get { return model.TransformPoint(eye); } }
         public Transform Seat(int index) { return seats[index]; }
-        public bool Exterior { set { driver.gameObject.SetActive(value); } }
+        /// <summary>Seen from outside. The driver sits there unless they are out on the street.</summary>
+        public bool Exterior { set { driver.gameObject.SetActive(value && !shift.DriverOut); } }
 
         void Awake()
         {
@@ -79,6 +80,7 @@ namespace Angkot3D
 
             float steer = Mathf.Clamp(car.WheelAngle * Mathf.Rad2Deg / WheelLock, -1f, 1f) * WheelTurn;
             steering.Turn(Quaternion.AngleAxis(steer, steeringAxis));
+            arms.enabled = !shift.DriverOut;
             float a = Mathf.Abs(steer);
             for (int side = 0; side < 2; side++)
             {

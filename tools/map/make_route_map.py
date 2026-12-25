@@ -235,8 +235,11 @@ marks = [('terminal_baranangsiang', 'Terminal Baranangsiang', 34, 129), ('tugu_k
          ('kantor_pos', 'Kantor Pos', 34, 1957), ('balai_kota', 'Balai Kota', 34, 2030), ('istana', 'Istana Bogor', 34, 2190), ('katedral', 'Katedral', -34, 2394), ('polresta', 'Polresta', -34, 2595), ('alun_alun', 'Alun-alun', 34, 2633),
          ('stasiun', 'Stasiun Bogor', 34, 2747), ('jembatan_merah', 'Jembatan Merah', 34, 2904), ('panaragan', 'Panaragan', -34, 3150), ('gunung_batu', 'Pasar Gunung Batu', 34, 4316), ('loji', 'Loji', -34, 5700), ('sindang_barang', 'Sindang Barang', 34, 6760),
          ('laladon', 'Terminal Laladon', -34, 7943), ('bubulak', 'Terminal Bubulak', -34, END)]
+# the food carts and parked motorcycles that blender/build_route.py found room for; run this script again after it moved them
+PROPS = OUT.with_name('props.json')
+stalls = [dict(x=p['x'], z=p['z']) for p in json.loads(PROPS.read_text())['props'] if p['model'] == 'FoodCart' or p['model'].startswith('Moto_')] if PROPS.exists() else []
 data = dict(
-    version='0.4.0', routeId='03', name='Baranangsiang - Bubulak', direction='Baranangsiang ke Bubulak',
+    version='0.5.0', routeId='03', name='Baranangsiang - Bubulak', direction='Baranangsiang ke Bubulak',
     provenance='Trayek 03 penuh. Nama jalan, jarak, simpang, zebra cross, lampu lalu lintas, jembatan dan gedung mengikuti data OpenStreetMap (ODbL), 1 meter di game = 1 meter di lapangan. Jalan digambar lurus; tikungan aslinya ada di peta. Lebar lajur, sebagian halte, bengkel dan zona larangan disusun untuk permainan.',
     sections=ends, shape=[dict(s=s, x=x, z=y) for s, x, y in REAL['shape'] if s <= LAST],
     roads=[rect('main', -ROAD, FIRST, ROAD, LAST)] + [rect(q['id'], -80 if q['side'] == 'L' else ROAD, q['s'] - q['w'] / 2, -ROAD if q['side'] == 'L' else 80, q['s'] + q['w'] / 2) for q in streets]
@@ -248,6 +251,7 @@ data = dict(
     bridges=[rect(n, -ROAD - WALK, a, ROAD + WALK, b) for a, b, n in bridges],
     overtake=overtake, rail=rect('rel', -60, 2701.6, 60, 2704.8), footbridgeZ=2710,
     walls=walls, stops=stops, crossings=crossings, signals=signals, traffic=traffic,
+    stalls=stalls, limit=50, slow=[dict(minZ=stop['z'] - 70, maxZ=stop['z'] + 70, limit=30) for stop in stops if stop['id'] in ('SD_GUNUNG_BATU', 'PESAT')],     # city street; slower beside the two schools
     roadHalfWidth=ROAD, startX=-4.15, startZ=START, endZ=END)
 OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('},{', '},\n{'))
 print(len(streets), 'streets', len(houses), 'buildings', [(s['id'], s['z']) for s in stops], OUT.stat().st_size // 1024, 'KB')

@@ -35,6 +35,13 @@ namespace Angkot3D
         }
 
         /// <summary>Unity adds the mesh name in front of shape names of some files, so the end is compared.</summary>
+        public static bool HasShape(SkinnedMeshRenderer skin, string name)
+        {
+            for (int i = 0; i < skin.sharedMesh.blendShapeCount; i++)
+                if (skin.sharedMesh.GetBlendShapeName(i).EndsWith(name, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
         public static int Shape(SkinnedMeshRenderer skin, string name)
         {
             for (int i = 0; i < skin.sharedMesh.blendShapeCount; i++)

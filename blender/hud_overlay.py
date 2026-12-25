@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'Assets/Angkot3D/Resources/Angkot3D'
 MAP = json.loads((RES / 'Data/route_map.json').read_text())
 IVORY, CITRUS, AMBER, RED, CHARCOAL = '#FBF7E5', '#C2EB5D', '#FFD064', '#FF6B5D', '#242627'
-ICONS = 'Steer Gas Brake Horn Left Right Mirror Camera Pause Door Engine Reverse Inspect Fuel Wrench Flag'.split()
+ICONS = 'Steer Gas Brake Horn Left Right Mirror Camera Pause Door Engine Reverse Inspect Fuel Wrench Flag Walk Sorry Pay Refuse Happy Calm Scared Angry Go'.split()
 K, H = 3, 640
 sheet = Image.open(RES / 'UI/Icons.png').convert('RGBA')
 

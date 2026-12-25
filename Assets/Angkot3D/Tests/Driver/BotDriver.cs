@@ -31,7 +31,9 @@ namespace Angkot3D.Tests
         public DriverInput Decide()
         {
             wait -= Shift.FixedStep;
-            if (s.Phase == ShiftPhase.MustInspect) s.Inspect();
+            // takes a breath first, like anybody after a shock
+            if ((s.Phase == ShiftPhase.MustInspect || s.CanStepOut) && s.LastImpactAgo > 2f) s.Inspect();
+            if (s.Phase == ShiftPhase.Settling && s.Encounter.Seconds > 2f) s.PayDamage();
             if (s.Phase != ShiftPhase.Driving) return new DriverInput(0f, 0f, 1f);
 
             string goal = Goal();
@@ -42,6 +44,8 @@ namespace Angkot3D.Tests
             if (Math.Abs(toStop) < 1.2f && car.Stopped && stop.Contains(car.X, car.Z)) return Serve(goal, fuelStop, end);
 
             float target = Math.Min(s.Rules.maxSpeedKmh / 3.6f * 0.8f, 11f);
+            target = Math.Min(target, Math.Min(s.Map.LimitAt(car.Z), s.Map.LimitAt(car.Z + 25f)) / 3.6f * 0.95f);
+            if (s.Encounter != null) target = 0f;
             if (toStop > -1f) target = Math.Min(target, Allowed(toStop));
             foreach (MapSignal light in s.Map.signals)
             {

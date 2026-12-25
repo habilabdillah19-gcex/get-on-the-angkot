@@ -123,6 +123,86 @@ namespace Angkot3D.Tests
             }
         }
 
+        [TestCase(640f)] [TestCase(780f)] [TestCase(840f)]
+        public void SidewaysTheControlsStayUnderTheThumbs(float width)
+        {
+            foreach (bool leftHanded in new[] { false, true })
+            {
+                var l = new HudLayout(width, 360f, leftHanded);
+                Assert.That(l.Sideways, Is.True);
+                // the text block in the corner and the speed in the middle
+                var texts = new[] { new DpRect(17f, 9f, 300f, 187f), new DpRect(l.SpeedX - 30f, l.Height - 62f, 60f, 40f) };
+                foreach (KeyValuePair<Control, DpRect> a in l.All)
+                {
+                    DpRect r = a.Value;
+                    Assert.That(r.X >= 0f && r.X + r.W <= width && r.Y >= 0f && r.Y + r.H <= 360f && r.W >= HudLayout.MinTouch, Is.True, a.Key.ToString());
+                    foreach (DpRect t in texts) Assert.That(r.Overlaps(t), Is.False, a.Key + " covers text");
+                    foreach (KeyValuePair<Control, DpRect> b in l.All)
+                        if (a.Key != b.Key) Assert.That(r.Overlaps(b.Value), Is.False, a.Key + " and " + b.Key);
+                }
+                Assert.That(l[Control.Steer].CenterX < width / 2f, Is.EqualTo(!leftHanded));
+                Assert.That(l[Control.Gas].CenterX > width / 2f, Is.EqualTo(!leftHanded));
+            }
+            Assert.That(HudLayout.Scale(1920f, 1080f), Is.EqualTo(3f).Within(0.001f));
+            Assert.That(HudLayout.Scale(1080f, 1920f), Is.EqualTo(3f).Within(0.001f));
+        }
+
+        /// <summary>Holds the phone turned by so many degrees, clockwise as the player sees it. The picture turns along.</summary>
+        static void Hold(PhonePose p, float degrees, float seconds = 2f, float flat = 0f)
+        {
+            for (float t = 0f; t < seconds; t += 0.02f)
+            {
+                float shown = p.Now == Pose.TurnedRight ? 90f : p.Now == Pose.TurnedLeft ? -90f : 0f;
+                double a = (degrees - shown) * Math.PI / 180.0;
+                p.Step((float)Math.Sin(a) * (1f - flat), -(float)Math.Cos(a) * (1f - flat), 0.02f);
+            }
+        }
+
+        [Test]
+        public void TheGameKnowsHowThePhoneIsHeld()
+        {
+            var p = new PhonePose();
+            Hold(p, 0f);
+            Assert.That(p.Now, Is.EqualTo(Pose.Upright));
+            Hold(p, 45f);
+            Assert.That(p.Now, Is.EqualTo(Pose.Upright), "leaning is for looking around");
+            Hold(p, 88f, 0.2f);
+            Assert.That(p.Now, Is.EqualTo(Pose.Upright), "a short jerk");
+            Hold(p, 88f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedRight));
+            Hold(p, 55f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedRight), "leaning works sideways too");
+            Hold(p, 5f, 2f, 0.8f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedRight), "flat on the table says nothing");
+            Hold(p, 5f);
+            Assert.That(p.Now, Is.EqualTo(Pose.Upright));
+            Hold(p, -90f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedLeft));
+            Hold(p, 90f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedRight), "from one side straight to the other");
+            Hold(p, 0f);
+            Hold(p, 178f);
+            Assert.That(p.Now, Is.EqualTo(Pose.Upright), "nobody plays upside down");
+        }
+
+        [Test]
+        public void ThePlayerCanFixTheScreen()
+        {
+            var p = new PhonePose { Choice = PoseChoice.Upright };
+            Hold(p, 90f);
+            Assert.That(p.Now, Is.EqualTo(Pose.Upright));
+            p.Choice = PoseChoice.Sideways;
+            Hold(p, 0f);
+            Assert.That(p.Now, Is.Not.EqualTo(Pose.Upright));
+            Hold(p, 90f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedRight));
+            Hold(p, -90f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedLeft));
+            p.Choice = PoseChoice.Auto;
+            Hold(p, 0f);
+            Assert.That(p.Now, Is.EqualTo(Pose.Upright));
+        }
+
         static TouchRouter Router(out HudLayout layout)
         {
             layout = new HudLayout(780f);
@@ -152,6 +232,75 @@ namespace Angkot3D.Tests
             Assert.That(r.Input.Steer, Is.EqualTo(-0.5f).Within(0.01f));
             r.Touch(0, TouchPhaseKind.Up, 0f, 0f);
             Assert.That(r.Input.Steer, Is.Zero);
+        }
+
+        [Test]
+        public void SlidingBesideTheControlsTurnsTheHeadWhileDriving()
+        {
+            HudLayout l;
+            TouchRouter r = Router(out l);
+            var head = new HeadTurn();
+            float right, down;
+            Press(r, l, 0, Control.Steer, 23f);
+            Press(r, l, 1, Control.Gas);
+            r.Touch(2, TouchPhaseKind.Down, 180f, 330f);
+            Assert.That(r.Looking, Is.True);
+            Control c;
+            Assert.That(r.TryTap(out c), Is.False, "looking presses nothing");
+            r.Touch(2, TouchPhaseKind.Move, 100f, 330f);
+            // over the pedals: still the finger that looks
+            r.Touch(2, TouchPhaseKind.Move, l[Control.Brake].CenterX - 200f, l[Control.Brake].CenterY);
+            r.TakeLook(out right, out down);
+            Assert.That(right, Is.LessThan(-60f));
+            Assert.That(r.Input.Steer, Is.EqualTo(0.5f).Within(0.01f));
+            Assert.That(r.Input.Gas, Is.EqualTo(1f));
+            Assert.That(r.Input.Brake, Is.Zero);
+            head.Drag(-400f, 0f);
+            for (int i = 0; i < 50; i++) head.Step(0.02f, true);
+            Assert.That(head.Yaw, Is.EqualTo(-HeadTurn.MaxYaw).Within(0.5f), "as far as a neck goes, and no farther");
+            r.Touch(2, TouchPhaseKind.Up, 100f, 330f);
+            Assert.That(r.Looking, Is.False);
+            head.LetGo();
+            for (int i = 0; i < 100; i++) head.Step(0.02f, true);
+            Assert.That(head.Yaw, Is.Zero.Within(1f), "eyes on the road again");
+        }
+
+        [Test]
+        public void StandingStillTheDriverMayLookLonger()
+        {
+            var head = new HeadTurn();
+            head.Drag(120f, 0f);
+            head.LetGo();
+            for (int i = 0; i < 100; i++) head.Step(0.02f, false);
+            Assert.That(head.Yaw, Is.EqualTo(60f).Within(1f));
+        }
+
+        [TestCase(0f)] [TestCase(12f)]
+        public void LeaningThePhoneTurnsTheHeadFromHoweverItIsHeld(float held)
+        {
+            var head = new HeadTurn();
+            Lean(head, held);
+            Assert.That(head.Yaw, Is.Zero, "the way it is held is straight ahead");
+            Lean(head, held + 5f);
+            Assert.That(head.Yaw, Is.Zero, "a hand may shake");
+            Lean(head, held + 20f);
+            Assert.That(head.Yaw, Is.InRange(40f, 70f));
+            Lean(head, held - 40f);
+            Assert.That(head.Yaw, Is.EqualTo(-HeadTurn.MaxYaw).Within(0.5f));
+            head.StopLeaning();
+            for (int i = 0; i < 100; i++) head.Step(0.02f, true);
+            Assert.That(head.Yaw, Is.Zero.Within(1f));
+        }
+
+        static void Lean(HeadTurn head, float degrees)
+        {
+            double a = degrees * Math.PI / 180.0;
+            for (int i = 0; i < 60; i++)
+            {
+                // the screen faces the player, tipped back by half
+                head.Lean((float)Math.Sin(a), (float)(-Math.Cos(a) * 0.7), (float)(-Math.Cos(a) * 0.71));
+                head.Step(0.02f, true);
+            }
         }
 
         [Test]

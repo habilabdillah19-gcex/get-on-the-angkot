@@ -206,6 +206,46 @@ def ac(m, x, z):
     m.tube([(x + .3, -.1, z - .2), (x + .5, -.05, z - .5), (x + .5, -.05, z - 1.6)], .02, 'Frame white', 6)
 
 
+DECALS = ['manhole', 'cracks', 'patch', 'oil', 'tyres', 'litter', 'stain', 'posters']
+
+
+def decal(m, name, pts):
+    """pts: bottom left, bottom right, top right, top left as seen by the reader. Lies a little above its surface."""
+    i = DECALS.index(name)
+    u, v = i % 4 / 4, 1 - (i // 4 + 1) / 2
+    m.face(pts, 'Road detail', [(u + .002, v + .004), (u + .248, v + .004), (u + .248, v + .496), (u + .002, v + .496)])
+
+
+def sides(m, w, depth, H, floors, rnd):
+    """The walls beside a building, which show wherever the neighbour is lower: rain marks, vents, pipes, air conditioners."""
+    for s in (-1, 1):
+        x = -.012 if s < 0 else w + .012
+        at = lambda y, z, out=0.0: (x + s * out, y, z)
+        def quad(name, y0, y1, z0, z1):
+            a, b = (y1, y0) if s < 0 else (y0, y1)
+            decal(m, name, [at(a, z0), at(b, z0), at(b, z1), at(a, z1)])
+        y = .1
+        while y < depth - 1.5:
+            k = rnd.uniform(1.8, 3.2)
+            quad('stain', y, min(depth - .1, y + k), H - rnd.uniform(1.8, min(4.5, H - .4)), H)
+            y += k * rnd.uniform(.8, 1.3)
+        y = rnd.uniform(.5, 1.1)
+        m.tube([at(y, H - .2, .07), at(y, .2, .07)], .05, rnd.choice(['Frame white', 'Dark steel']), 6)
+        for f in range(floors):
+            z = H1 + 1.3 + 3 * f
+            for y in ((2.4, 5.2) if rnd.random() < .6 else (3.6,)):
+                if y > depth - 1:
+                    continue
+                m.box(at(y, z + .4, .02), (.10, 1.0, 1.0), 'Frame white')
+                q = [at(y - .42, z - .02, .08), at(y + .42, z - .02, .08), at(y + .42, z + .82, .08), at(y - .42, z + .82, .08)]
+                m.face(q if s > 0 else q[::-1], rnd.choice(['Window dark', 'Window dark', 'Window lit']))
+                m.box(at(y, z + 1.0, .20), (.44, 1.2, .07), 'Concrete')
+                quad('stain', y - .5, y + .5, z - 1.5, z - .1)
+                if rnd.random() < .5:
+                    m.box(at(y + 1.1, z + .1, .20), (.30, .80, .54), 'Frame white')
+                    m.lathe(at(y + 1.0, z + .1, .352), (s, 0, 0), [(0, .21), (.006, .20), (.006, .03)], 'Dark steel', 14)
+
+
 def shop(w, depth, rnd, trade, floors, wall, open_front):
     """Local frame: facade on y = 0 looking to -y, x from 0 to w."""
     m = Mesh()
@@ -311,6 +351,10 @@ def shop(w, depth, rnd, trade, floors, wall, open_front):
         for k in range(4):
             m.box((w * .15, depth * .4, H + 2.2 + .22 * k), (.7 - .12 * k, .012, .012), 'Steel')
     m.tube([(w - .12, -.05, H - .2), (w - .12, -.05, .2)], .045, rnd.choice(['Frame white', 'Dark steel']), 8)
+    sides(m, w, depth, H, floors, random.Random(int(w * 100) + depth))       # its own dice: the fronts stay as they are
+    for k in range(2):                                    # rain marks under the ledge of the front
+        x = w * (.05 + .5 * k)
+        decal(m, 'stain', [(x, -.012, H1 + .9), (x + w * .42, -.012, H1 + .9), (x + w * .42, -.012, H - .3), (x, -.012, H - .3)]) if floors else None
     return m
 
 

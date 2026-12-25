@@ -24,6 +24,8 @@ namespace Angkot3D
     /// <summary>A real place, for the map page.</summary>
     [Serializable] public sealed class Landmark { public string id = "", label = ""; public float x, z; }
     [Serializable] public sealed class SideStreet { public string id = "", label = ""; public float z, width; public int side; }
+    /// <summary>A stretch with a lower speed limit, near a school.</summary>
+    [Serializable] public sealed class SlowZone { public float minZ, maxZ; public int limit; }
     /// <summary>Point of the true, winding route: s metres driven, x east and z north of the origin in metres.</summary>
     [Serializable] public sealed class ShapePoint { public float s, x, z; }
 
@@ -90,12 +92,22 @@ namespace Angkot3D
         public StopZone[] stops = new StopZone[0];
         public Crossing[] crossings = new Crossing[0];
         public MapSignal[] signals = new MapSignal[0];
+        /// <summary>Speed limit in km/h, and the stretches where it is lower.</summary>
+        public int limit = 50;
+        public SlowZone[] slow = new SlowZone[0];
+        /// <summary>Food carts and parked motorcycles on the pavement, people walk round them.</summary>
+        public Pt[] stalls = new Pt[0];
         public TrafficPath[] traffic = new TrafficPath[0];
         public Landmark[] landmarks = new Landmark[0];
         public MapRect rail = new MapRect();
         public float footbridgeZ, roadHalfWidth, startX, startZ, endZ;
 
         public StopZone Stop(string id) { return Find(stops, s => s.id == id, id); }
+        public int LimitAt(float z)
+        {
+            foreach (SlowZone s in slow) if (z >= s.minZ && z <= s.maxZ) return s.limit;
+            return limit;
+        }
         public MapSignal Signal(string id) { return Find(signals, s => s.id == id, id); }
         public StopZone First(StopKind kind) { return Find(stops, s => s.Kind == kind, kind.ToString()); }
         public float RouteLength { get { return endZ - startZ; } }

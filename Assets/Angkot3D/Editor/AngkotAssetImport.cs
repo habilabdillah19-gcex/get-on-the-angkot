@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,9 +9,11 @@ namespace Angkot3D.Editor
     sealed class AngkotAssetImport : AssetPostprocessor
     {
         const string Textures = "Assets/Angkot3D/Art/Textures/", Interface = "Assets/Angkot3D/Resources/Angkot3D/UI/";
+        /// <summary>Seen from less than two metres through the windscreen.</summary>
+        static readonly string[] Fine = { "Asphalt", "Pavers", "Decals" };
 
         /// <summary>Raise after a change here, so that every asset is imported again.</summary>
-        public override uint GetVersion() { return 1; }
+        public override uint GetVersion() { return 2; }
 
         void OnPreprocessModel()
         {
@@ -39,8 +42,8 @@ namespace Angkot3D.Editor
             }
             if (!assetPath.StartsWith(Textures, StringComparison.Ordinal)) return;
             string file = assetPath.Substring(Textures.Length);
-            importer.maxTextureSize = file.StartsWith("Signs", StringComparison.Ordinal) ? 4096 : 1024;
-            importer.anisoLevel = 4;
+            importer.maxTextureSize = file.StartsWith("Signs", StringComparison.Ordinal) ? 4096 : Fine.Any(n => file.StartsWith(n, StringComparison.Ordinal)) ? 2048 : 1024;
+            importer.anisoLevel = 8;
             if (file.EndsWith("_N.jpg", StringComparison.Ordinal)) importer.textureType = TextureImporterType.NormalMap;
             else if (file.EndsWith("_M.png", StringComparison.Ordinal)) importer.sRGBTexture = false;
             else if (file == "Leaves.png")

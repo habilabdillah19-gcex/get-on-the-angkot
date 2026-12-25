@@ -11,7 +11,8 @@ namespace Angkot3D
         static readonly Dictionary<DriverAction, Icon> ActionIcons = new Dictionary<DriverAction, Icon>
         {
             { DriverAction.Door, Icon.Door }, { DriverAction.Engine, Icon.Engine }, { DriverAction.Reverse, Icon.Reverse }, { DriverAction.Inspect, Icon.Inspect },
-            { DriverAction.Refuel, Icon.Fuel }, { DriverAction.Repair, Icon.Wrench }, { DriverAction.Rescue, Icon.Fuel }, { DriverAction.FinishRit, Icon.Flag }
+            { DriverAction.Refuel, Icon.Fuel }, { DriverAction.Repair, Icon.Wrench }, { DriverAction.Rescue, Icon.Fuel }, { DriverAction.FinishRit, Icon.Flag },
+            { DriverAction.DriveOn, Icon.Go }, { DriverAction.PayDamage, Icon.Pay }, { DriverAction.RefusePay, Icon.Refuse }, { DriverAction.Sorry, Icon.Sorry }
         };
 
         Shift shift;
@@ -27,7 +28,7 @@ namespace Angkot3D
         readonly Image[] barFills = new Image[HudState.BarCount];
         readonly HudBar[] bars = new HudBar[HudState.BarCount];
         Text station;
-        Image progress, traveller;
+        Image progress, traveller, face;
         float slow, eventLeft;
         ShiftEvent shown;
         CameraRig rig;
@@ -47,8 +48,8 @@ namespace Angkot3D
             stopDots.Clear();
             map = null;
             root = UiKit.Fill("Hud", parent);
-            UiKit.EdgeShade("Top shade", root, 420f, true, 0.62f);
-            UiKit.EdgeShade("Bottom shade", root, 330f, false, 0.32f);
+            UiKit.EdgeShade("Top shade", root, l.Sideways ? 260f : 420f, true, 0.62f);
+            UiKit.EdgeShade("Bottom shade", root, l.Sideways ? 170f : 330f, false, 0.32f);
 
             Label(new DpRect(17, 9, 40, 20), 18, UiKit.Citrus, true).text = "03";
             Label(new DpRect(46, 14, 240, 14), 10, UiKit.Ivory, true).text = "BARANANGSIANG → BUBULAK";
@@ -74,6 +75,9 @@ namespace Angkot3D
                 UiKit.Bar("Bar", root, r, new Color(UiKit.Ivory.r, UiKit.Ivory.g, UiKit.Ivory.b, 0.28f));
                 barFills[i] = UiKit.Bar("Level", root, r, UiKit.Citrus);
             }
+            DpRect calm = BarRect(1);
+            face = UiKit.Picture("Mood", root, UiKit.IconSprite(Icon.Calm), UiKit.Ivory);
+            UiKit.Place(face.rectTransform, new DpRect(calm.X + 46f, calm.Y - 13.5f, 12, 12));
             station = Label(new DpRect(17, 184, 290, 11), 9, UiKit.Amber);
 
             Round(Control.Pause, Icon.Pause, "");
@@ -86,8 +90,8 @@ namespace Angkot3D
             Round(Control.Horn, Icon.Horn, "KLAKSON");
             Round(Control.Mirror, Icon.Mirror, "CEK SPION");
             foreach (Control c in new[] { Control.Action1, Control.Action2, Control.Action3 }) Round(c, Icon.Door, "");
-            speed = Label(new DpRect(150, l.Height - 62, 60, 26), 22, UiKit.Ivory, true, TextAnchor.UpperCenter);
-            gear = Label(new DpRect(140, l.Height - 34, 80, 11), 8, UiKit.Ivory, false, TextAnchor.UpperCenter);
+            speed = Label(new DpRect(l.SpeedX - 30f, l.Height - 62, 60, 26), 22, UiKit.Ivory, true, TextAnchor.UpperCenter);
+            gear = Label(new DpRect(l.SpeedX - 40f, l.Height - 34, 80, 11), 8, UiKit.Ivory, false, TextAnchor.UpperCenter);
         }
 
         Text Label(DpRect r, float size, Color color, bool bold = false, TextAnchor align = TextAnchor.UpperLeft) { return UiKit.Label("Text", root, r, size, color, bold, align); }
@@ -180,8 +184,12 @@ namespace Angkot3D
             }
             MapSignal light = shift.Map.SignalAhead(shift.Car.Z, 60f);
             redLight.text = light != null && shift.Lights.Main(light) == Light.Red ? "Hijau dalam " + shift.Lights.RedLeft(light).ToString("0") + " dtk" : "";
+            face.enabled = shift.Passengers.OnBoard > 0;
+            face.sprite = UiKit.IconSprite(Icon.Happy + (int)HudState.Mood(shift, out tone));
+            face.color = UiKit.ToneColor(tone);
             speed.text = HudState.Speed(shift);
-            gear.text = shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "km/jam" : "MESIN MATI";
+            speed.color = UiKit.ToneColor(HudState.SpeedTone(shift));
+            gear.text = shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "batas " + shift.SpeedLimit : "MESIN MATI";
 
             // one line on the road, the whole list is on the map page
             station.text = "";
@@ -210,7 +218,7 @@ namespace Angkot3D
                 controls[c].Visible = on;
                 router.Show(c, on);
                 if (!on) continue;
-                controls[c].Change(ActionIcons[Actions[i]], HudState.Label(Actions[i], shift).ToUpperInvariant());
+                controls[c].Change(Actions[i] == DriverAction.Inspect && shift.CanStepOut ? Icon.Walk : ActionIcons[Actions[i]], HudState.Label(Actions[i], shift).ToUpperInvariant());
             }
             controls[Control.Camera].Change(Icon.Camera, rig.View == CameraView.Driver ? "POV" : "BELAKANG");
         }

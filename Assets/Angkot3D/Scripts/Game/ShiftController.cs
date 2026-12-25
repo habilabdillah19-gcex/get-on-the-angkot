@@ -29,6 +29,7 @@ namespace Angkot3D
         SaveStore store;
         Settings settings;
         MapPicture picture;
+        readonly PhonePose pose = new PhonePose();
         HudLayout layout;
         TouchRouter router;
         Rect usedArea;
@@ -44,7 +45,8 @@ namespace Angkot3D
 
         void Awake()
         {
-            Screen.orientation = ScreenOrientation.Portrait;
+            // gravity along the picture, however the screen is turned
+            Input.compensateSensors = true;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Time.fixedDeltaTime = Shift.FixedStep;
             Time.maximumDeltaTime = 0.1f;
@@ -52,6 +54,7 @@ namespace Angkot3D
             Input.multiTouchEnabled = true;
             store = new SaveStore(SaveFolder);
             settings = Settings.Load();
+            Screen.orientation = ScreenOrientation.Portrait;
             pages.Settings = settings;
             pages.Resume = Resume;
             pages.NewGame = () => { Use(Fresh()); Resume(); };
@@ -105,6 +108,7 @@ namespace Angkot3D
             if (pages.ForPhase()) return;
             player.Follow(Shift.Car);
             router.Reset();
+            cameraRig.Head.Reset();
             running = true;
             hud.Visible = true;
         }
@@ -125,6 +129,7 @@ namespace Angkot3D
         void ApplySettings()
         {
             settings.Save();
+            pose.Choice = settings.pose;
             Application.targetFrameRate = settings.highFrameRate ? 60 : 30;
             cameraRig.ShakeScale = settings.reducedMotion ? 0f : 1f;
             if (layout != null && layout.LeftHanded != settings.leftHanded) Layout();
@@ -139,21 +144,31 @@ namespace Angkot3D
         {
             usedArea = Area;
             usedScreen = Size;
-            float dp = Mathf.Max(0.1f, Mathf.Min(usedArea.width / HudLayout.Width, usedArea.height / HudLayout.MinHeight));
+            float dp = HudLayout.Scale(usedArea.width, usedArea.height);
+            layout = new HudLayout(usedArea.width / dp, usedArea.height / dp, settings.leftHanded);
             canvas.scaleFactor = dp;
             safeArea.anchorMin = safeArea.anchorMax = Vector2.zero;
             safeArea.pivot = Vector2.zero;
             // on a very wide screen the display stays in the middle
-            float width = HudLayout.Width * dp;
+            float width = layout.Across * dp;
             safeArea.anchoredPosition = new Vector2(usedArea.x + (usedArea.width - width) / 2f, usedArea.y) / dp;
-            safeArea.sizeDelta = new Vector2(HudLayout.Width, usedArea.height / dp);
-            layout = new HudLayout(usedArea.height / dp, settings.leftHanded);
+            safeArea.sizeDelta = new Vector2(layout.Across, usedArea.height / dp);
             if (router == null) router = new TouchRouter(layout);
             else router.Use(layout);
             hud.Build(safeArea, layout, router, picture, cameraRig);
             hud.Show(Shift);
             hud.Visible = running;
-            pages.Use(safeArea, layout.Height, () => Shift);
+            pages.Use(safeArea, layout, () => Shift);
+        }
+
+        /// <summary>Upright or sideways: the screen follows the hand of the player, or the choice in the menu.</summary>
+        void FollowPhone()
+        {
+            if (TestScreen.HasValue || !Application.isMobilePlatform) return;
+            Vector3 g = Input.acceleration;
+            if (!pose.Step(g.x, g.y, Time.unscaledDeltaTime)) return;
+            cameraRig.Head.Reset();
+            Screen.orientation = pose.Now == Pose.TurnedLeft ? ScreenOrientation.LandscapeLeft : pose.Now == Pose.TurnedRight ? ScreenOrientation.LandscapeRight : ScreenOrientation.Portrait;
         }
 
         void ReadTouches()
@@ -177,6 +192,26 @@ namespace Angkot3D
             router.Touch(finger, kind, (pixel.x - origin.x) / dp, layout.Height - (pixel.y - origin.y) / dp);
         }
 
+        /// <summary>A sliding finger, the leaning phone when chosen, or Q and E turn the head in the driver's view.</summary>
+        void TurnHead()
+        {
+            HeadTurn head = cameraRig.Head;
+            float right, down;
+            router.TakeLook(out right, out down);
+            bool here = cameraRig.View == CameraView.Driver && !Shift.DriverOut;
+            float keys = (Input.GetKey(KeyCode.E) ? 1f : 0f) - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
+            if (here && keys != 0f) head.Drag(keys * 300f * Time.deltaTime, 0f);
+            else if (here && router.Looking) head.Drag(right, down);
+            else head.LetGo();
+            if (here && settings.tiltLook)
+            {
+                Vector3 g = Input.acceleration;
+                head.Lean(g.x, g.y, g.z);
+            }
+            else head.StopLeaning();
+            if (here && Mathf.Abs(head.Yaw) > HeadTurn.Aside) Shift.LookAside(head.Yaw < 0f ? TurnSignal.Left : TurnSignal.Right);
+        }
+
         /// <summary>Keyboard for the editor and for phones with a keyboard. Adds to the thumbs.</summary>
         static DriverInput WithKeys(DriverInput touch)
         {
@@ -192,8 +227,10 @@ namespace Angkot3D
             if (Area != usedArea || Size != usedScreen)
             {
                 Layout();
-                if (!running && !pages.ForPhase()) pages.Pause();
+                cameraRig.Head.Reset();
+                if (!running) pages.Reopen();
             }
+            FollowPhone();
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (running) Halt(pages.Pause);
@@ -203,6 +240,7 @@ namespace Angkot3D
             people.Sync(Shift);
             if (!running) return;
             ReadTouches();
+            TurnHead();
             Control tapped;
             while (running && router.TryTap(out tapped)) Tap(tapped);
             ShiftEvent e;
@@ -263,6 +301,10 @@ namespace Angkot3D
                 case DriverAction.Repair: Shift.RepairAtWorkshop(); break;
                 case DriverAction.Rescue: Shift.CallRescue(); break;
                 case DriverAction.FinishRit: Shift.FinishRit(); break;
+                case DriverAction.DriveOn: Shift.DriveOn(); break;
+                case DriverAction.PayDamage: Shift.PayDamage(); break;
+                case DriverAction.RefusePay: Shift.RefusePay(); break;
+                case DriverAction.Sorry: Shift.SaySorry(); break;
                 case DriverAction.Refuel: Halt(pages.Fuel); break;
             }
         }

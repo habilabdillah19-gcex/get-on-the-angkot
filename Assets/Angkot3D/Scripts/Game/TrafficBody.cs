@@ -45,8 +45,11 @@ namespace Angkot3D
             // flashes the head lights while shouting
             foreach (Renderer glow in headGlow) glow.enabled = !angry || Mathf.Repeat(car.AngryFor, 0.5f) < 0.25f;
             if (scolder == null) return;
-            scolder.enabled = angry;
-            if (angry) scolder.SetBlendShapeWeight(Part.Shape(scolder, "Shake"), 50f + 50f * Mathf.Sin(car.AngryFor * 11f));
+            // whoever talks to the driver of the angkot also leans out, but keeps the arm still
+            scolder.enabled = angry || car.Talking;
+            if (!scolder.enabled) return;
+            scolder.SetBlendShapeWeight(Part.Shape(scolder, "Shake"), angry ? 50f + 50f * Mathf.Sin(car.AngryFor * 11f) : 0f);
+            scolder.SetBlendShapeWeight(Part.Shape(scolder, "Calm"), angry ? 0f : 100f);
         }
 
         static void Pose(TrafficCar car, out Vector3 position, out Quaternion rotation)

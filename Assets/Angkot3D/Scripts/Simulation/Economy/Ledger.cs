@@ -3,7 +3,9 @@ using System.Collections.Generic;
 
 namespace Angkot3D
 {
-    public enum EntryType { Fare, Fuel, Repair, Setoran, Tow, Rescue, Purchase, FleetIncome }
+    public enum EntryType { Fare, Fuel, Repair, Setoran, Tow, Rescue, Purchase, FleetIncome,
+        /// <summary>Paid to somebody the angkot hit, and received from somebody who hit the angkot.</summary>
+        Settlement, Compensation }
 
     [Serializable]
     public sealed class LedgerEntry
@@ -43,7 +45,7 @@ namespace Angkot3D
         /// <summary>Books an entry. False for a repeated id, a wrong sign, or when there is not enough cash.</summary>
         public bool Post(string id, EntryType type, int amountRp, string time, string reference = "")
         {
-            bool income = type == EntryType.Fare || type == EntryType.FleetIncome;
+            bool income = type == EntryType.Fare || type == EntryType.FleetIncome || type == EntryType.Compensation;
             if (string.IsNullOrEmpty(id) || ids.Contains(id) || income != amountRp > 0 && amountRp != 0) return false;
             if (Cash + amountRp < 0) return false;
             ids.Add(id);

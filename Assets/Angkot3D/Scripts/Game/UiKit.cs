@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Angkot3D
 {
     /// <summary>Order of the cells in Icons.png.</summary>
-    public enum Icon { Steer, Gas, Brake, Horn, Left, Right, Mirror, Camera, Pause, Door, Engine, Reverse, Inspect, Fuel, Wrench, Flag }
+    public enum Icon { Steer, Gas, Brake, Horn, Left, Right, Mirror, Camera, Pause, Door, Engine, Reverse, Inspect, Fuel, Wrench, Flag, Walk, Sorry, Pay, Refuse, Happy, Calm, Scared, Angry, Go }
 
     /// <summary>Palette of the handover and small builders. Sizes are dp; text floats without panel or outline.</summary>
     public static class UiKit

@@ -35,7 +35,7 @@ namespace Angkot3D.Editor
         static readonly Dictionary<string, Vector3> Windows = new Dictionary<string, Vector3>
         {
             { "Car_Taxi", new Vector3(0.64f, 0.70f, 0.05f) }, { "Car_Mpv", new Vector3(0.68f, 0.84f, 0.10f) }, { "Car_Suv", new Vector3(0.70f, 0.94f, 0.10f) },
-            { "Car_Angkot", new Vector3(0.66f, 1.00f, 0.60f) }, { "Car_Angkot_02", new Vector3(0.66f, 1.00f, 0.60f) }, { "Car_Truck", new Vector3(0.80f, 1.32f, 1.75f) }
+            { "Car_Angkot", new Vector3(0.54f, 0.96f, 0.60f) }, { "Car_Angkot_02", new Vector3(0.54f, 0.96f, 0.60f) }, { "Car_Truck", new Vector3(0.80f, 1.32f, 1.75f) }
         };
 
         static readonly Dictionary<string, GameObject> made = new Dictionary<string, GameObject>();
@@ -103,6 +103,7 @@ namespace Angkot3D.Editor
             people.angkot = view;
             people.looks = People.Select(PersonPrefab).ToArray();
             people.officer = PersonPrefab("Officer");
+            people.driver = PersonPrefab("Driver_Foot");
 
             BuildGame(player, view, rig, traffic, people, atmosphere, signals, street);
             EditorSceneManager.SaveScene(scene, GameScene);
