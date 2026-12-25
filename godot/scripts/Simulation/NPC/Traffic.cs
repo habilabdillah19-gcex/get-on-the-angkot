@@ -234,10 +234,19 @@ namespace Angkot3D
 
         bool Kerb(float z)
         {
+            // two lanes have just become one, people still sort themselves out
+            if (z < map.Section(z).minZ + 70f || map.Section(z + 40f).Kind != StreetKind.TwoWay) return false;
             foreach (StopZone s in map.stops) if (Math.Abs(s.z - z) < 40f + s.halfZ) return false;
             foreach (SideStreet s in map.streets) if (s.side < 0 && Math.Abs(s.z - z) < s.width / 2f + 7f) return false;
             foreach (Crossing c in map.crossings) if (Math.Abs(c.z - z) < c.half + 8f) return false;
             foreach (MapSignal s in map.signals) if (z > s.z - 25f && z < s.farZ + 25f) return false;
+            return true;
+        }
+
+        /// <summary>No parked car stands where somebody wants to wait or an angkot wants to pull in.</summary>
+        public bool KerbFree(float z)
+        {
+            foreach (TrafficCar c in cars) if (c.Parked && c.Z > z - 9f && c.Z < z + 18f) return false;
             return true;
         }
 
@@ -332,7 +341,7 @@ namespace Angkot3D
             if (rival)
             {
                 car.Rival = true;
-                car.Free = 2 + rng.Below(6);
+                car.Free = 1 + rng.Below(Level.Seats);
                 car.PassedFor = 1f;
             }
             if (kind != CarKind.Motor)
@@ -635,7 +644,11 @@ namespace Angkot3D
         /// <summary>Motorcycles leave a slow queue through the gap between the lanes and come back when the lane is open.</summary>
         void Filter(TrafficCar car, float dt, bool standing, float leaderSpeed, float gap, VehicleModel player)
         {
-            float side = GapSide(car);
+            // where one lane is left the only gap is along the middle line, at the kerb cars are parked
+            bool narrow = car.Path.way > 0 && map.Section(car.Z).own.Length == 1, soon = car.Path.way > 0 && !narrow && map.Section(car.Z + 60f).own.Length == 1;
+            float side = narrow ? 1f : soon ? 0f : GapSide(car);
+            // comes from a wider street with the gap on the other side
+            if (narrow && car.Filtering && car.LateralTarget < car.Keep) car.LateralTarget = car.Keep;
             bool street = side != 0f && OpenStreet(car, 0f);
             if (car.AsideFor > 0f)
             {

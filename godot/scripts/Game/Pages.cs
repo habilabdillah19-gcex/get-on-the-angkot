@@ -260,6 +260,7 @@ namespace Angkot3D
             {
                 case ShiftPhase.RitDone:
                     Begin("Rit " + s.Rit + " selesai", s.Clock.Text + ", hari ke-" + s.Day);
+                    Contest(s);
                     Result(s);
                     Press(1, "Rit berikutnya", () => Do(() => s.NextRit()), true);
                     Press(0, "Pulang, setor", () => Do(() => s.EndDay()));
@@ -289,6 +290,17 @@ namespace Angkot3D
             act();
             Close();
             if (!ForPhase()) Resume();
+        }
+
+        /// <summary>Who carried more people this trip, and what that opens.</summary>
+        void Contest(Shift s)
+        {
+            Level next = Level.Of(s.Career.level);
+            pen.Display(!s.Won ? "Tetap di level " + s.Level.Number : s.Level.Number == Level.Last ? "Raja trayek 03" : "Naik ke level " + next.Number, side, y, 27f, s.Won ? Pen.Citrus : Pen.Amber);
+            y += 33f;
+            Line(!s.Won ? "Sopir lain membawa penumpang sama banyak atau lebih banyak. Coba berangkat lebih cepat dari halte." : s.Level.Number == Level.Last ? "Tidak ada sopir lain yang membawa penumpang sebanyak Anda." : next.Name + ": " + next.Rivals + " angkot saingan di jalan.", 10f, Pen.Ivory, 32f);
+            Hud.Rivalry(pen, s, new DpRect(side, y + 13f, Wide, 5f));
+            y += 26f;
         }
 
         void Result(Shift s)

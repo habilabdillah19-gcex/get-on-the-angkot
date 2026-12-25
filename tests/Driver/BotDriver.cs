@@ -14,7 +14,7 @@ namespace Angkot3D.Tests
         /// <summary>Also stops between the stops, for people who wave or call out.</summary>
         public bool WantsFuel, Everywhere;
         StopZone roadside;
-        float wait, atStop;
+        float wait, atStop, stuck, back;
         string last;
 
         public BotDriver(Shift shift) { s = shift; }
@@ -37,6 +37,17 @@ namespace Angkot3D.Tests
             if ((s.Phase == ShiftPhase.MustInspect || s.CanStepOut) && s.LastImpactAgo > 2f) s.Inspect();
             if (s.Phase == ShiftPhase.Settling && s.Encounter.Seconds > 2f) s.PayDamage();
             if (s.Phase != ShiftPhase.Driving) return new DriverInput(0f, 0f, 1f);
+
+            // nose against a parked car: a little back, then out again
+            stuck = s.Car.Stopped && !s.DoorOpen && !s.Traffic.KerbFree(s.Car.Z) ? stuck + Shift.FixedStep : 0f;
+            if (stuck > 12f && back <= 0f && s.ToggleReverse()) back = 4.5f;
+            if (back > 0f)
+            {
+                back -= Shift.FixedStep;
+                if (back > 0.8f) return new DriverInput(-0.6f, 0.5f, 0f);
+                if (s.Car.Stopped && s.Car.Reverse) s.ToggleReverse();
+                return new DriverInput(0f, 0f, 1f);
+            }
 
             string goal = Goal();
             StopZone stop = roadside ?? s.Map.Stop(goal);
@@ -71,6 +82,8 @@ namespace Angkot3D.Tests
             // in the lane again: the next move gets its own signal
             else if (!atKerb && !atPumps && s.Signals.State == TurnSignal.Right) s.PressSignal(TurnSignal.Right);
 
+            // waits where there is still room to steer round a parked car
+            if (atKerb && !LaneOpen(lane) && !s.Traffic.KerbFree(car.Z)) target = 0f;
             Pt aim = Aim(stop, fuelStop, toStop, lane);
             float turn = Mathx.Angle((float)Math.Atan2(aim.x - car.X, aim.z - car.Z) - car.Heading);
             float steer = Mathx.Clamp(turn * 2.2f, -1f, 1f);
@@ -98,7 +111,9 @@ namespace Angkot3D.Tests
                 at = z;
                 who = "R" + p.id + p.Inside;
             }
-            if (at <= 0f || s.Map.Stop(next).z < at) return next;
+            // stops short of a parked car, so there is room to pull out again
+            foreach (TrafficCar c in s.Traffic.Cars) if (c.Parked && c.Z > at - 9f && c.Z < at + 18f) at = c.Z - 18f;
+            if (at <= s.Car.Z + 2f || s.Map.Stop(next).z < at) return next;
             roadside = new StopZone { id = who, kind = "Halte", x = -4.25f, z = at, halfX = 1.15f, halfZ = 5.5f };
             return who;
         }
@@ -187,7 +202,7 @@ namespace Angkot3D.Tests
         bool LaneOpen(float lane)
         {
             foreach (TrafficCar c in s.Traffic.Cars)
-                if (c.Path.way > 0 && Math.Abs(c.X - lane) < 1.6f && c.Z > s.Car.Z - 3.5f - c.Speed * 1.5f && c.Z < s.Car.Z + 7f) return false;
+                if (!(c.Speed < 0.2f && c.Z < s.Car.Z - 1f) && c.Path.way > 0 && Math.Abs(c.X - lane) < 1.6f && c.Z > s.Car.Z - 3.5f - c.Speed * 1.5f && c.Z < s.Car.Z + 7f) return false;
             return true;
         }
 
@@ -199,7 +214,7 @@ namespace Angkot3D.Tests
             {
                 Pt d = c.Position - s.Car.Position;
                 float along = d.Dot(f), side = Math.Abs(d.Dot(r));
-                if (along > 0f && along < 40f && side < (c.Width + VehicleModel.Width) / 2f + (c.Kind == CarKind.Motor ? 0.08f : 0.3f)) best = Math.Min(best, along - (c.Length + VehicleModel.Length) / 2f);
+                if (along > 0f && along < 40f && side < (c.Width + VehicleModel.Width) / 2f + (c.Kind == CarKind.Motor || c.Parked ? 0.08f : 0.3f)) best = Math.Min(best, along - (c.Length + VehicleModel.Length) / 2f + (c.Parked ? 2.4f : 0f));
             }
             return best;
         }

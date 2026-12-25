@@ -78,7 +78,7 @@ namespace Angkot3D
             foreach (StopZone stop in shift.Map.stops)
                 if (stop.Boarding || stop.Kind == StopKind.Fuel) pen.Disc(RouteX(shift.Map.Progress(stop.z)), 60.7f, 2f, stop.Kind == StopKind.Fuel ? Pen.Amber : Pen.Ivory);
             pen.Ring(x, 60.7f, 5f, Pen.Ivory, 1.2f);
-            pen.Text(HudState.Place(shift).ToUpperInvariant() + ", RIT " + shift.Rit, 17f, 67f, 8f, Pen.Citrus);
+            pen.Text(HudState.Place(shift).ToUpperInvariant() + ", RIT " + shift.Rit + ", LEVEL " + shift.Level.Number, 17f, 67f, 8f, Pen.Citrus);
 
             Tone tone;
             string goal = HudState.Goal(shift, out tone);
@@ -103,10 +103,25 @@ namespace Angkot3D
                 }
             }
 
+            Rivalry(pen, shift, new DpRect(17f, 187f, 226f, 4f));
+
             // one line on the road, the whole list is on the map page
             if (!shift.Fuel.Low || shift.Phase != ShiftPhase.Driving) return;
             foreach (StationOption o in shift.FuelOptions())
-                if (o.Station.Modeled) pen.Text(Station(o), 17f, 182f, 9f, o.Reachable ? Pen.Citrus : Pen.Amber);
+                if (o.Station.Modeled) pen.Text(Station(o), 17f, 195f, 9f, o.Reachable ? Pen.Citrus : Pen.Amber);
+        }
+
+        /// <summary>One bar shared by everybody who got on along the route: citrus is yours, amber went to the other drivers.</summary>
+        public static void Rivalry(Pen pen, Shift shift, DpRect r)
+        {
+            int all = shift.Taken + shift.RivalTaken;
+            pen.Text("Penumpang Anda " + shift.Taken, r.X, r.Y - 13f, 8f, Pen.Ivory, true);
+            pen.Text("Sopir lain " + shift.RivalTaken, r.X, r.Y - 13f, 8f, Pen.Ivory, true, Align.Right, r.W);
+            pen.Bar(r, Pen.Fade(Pen.Ivory, 0.28f));
+            if (all == 0) return;
+            float mine = r.W * shift.Taken / all;
+            if (shift.RivalTaken > 0) pen.Bar(new DpRect(r.X, r.Y, r.W, r.H), Pen.Amber);
+            if (shift.Taken > 0) pen.Bar(new DpRect(r.X, r.Y, Mathf.Max(r.H, mine), r.H), Pen.Citrus);
         }
 
         public static string Station(StationOption o)

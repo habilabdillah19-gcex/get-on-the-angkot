@@ -23,6 +23,10 @@ namespace Angkot3D
         /// <summary>Average metres between two cars parked half on the pavement in the narrow streets.</summary>
         public readonly float ParkedEvery;
 
+        /// <summary>Most free seats of a rival, and seconds before it looks for passengers again.</summary>
+        public readonly int Seats;
+        public readonly float Rest;
+
         Level(int number)
         {
             Number = Math.Max(1, Math.Min(Last, number));
@@ -33,6 +37,8 @@ namespace Angkot3D
             People = 1.25f - 0.4f * t;
             Courtesy = 0.9f - 0.45f * t;
             Patience = 7.5f - 4f * t;
+            Seats = 2 + (int)Math.Round(3f * t);
+            Rest = 25f - 15f * t;
             ParkedEvery = 380f - 300f * t;
         }
 

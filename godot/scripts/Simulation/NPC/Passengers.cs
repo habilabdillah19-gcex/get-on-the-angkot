@@ -76,6 +76,8 @@ namespace Angkot3D
         /// <summary>Share of the people who wait or want to get off between the stops.</summary>
         const float BetweenStops = 0.3f;
         float nextRoadside;
+        /// <summary>Whether the kerb is free of parked cars there.</summary>
+        public Predicate<float> KerbFree = z => true;
 
         public event Action<Passenger> Boarded = delegate { }, LeftAngry = delegate { };
         /// <summary>Raised once per passenger who has reached the pavement at the destination.</summary>
@@ -193,7 +195,7 @@ namespace Angkot3D
             if (nextRoadside < car.Z) nextRoadside = car.Z + 60f;
             while (nextRoadside < edge)
             {
-                if (Kerb(nextRoadside))
+                if (Kerb(nextRoadside) && KerbFree(nextRoadside))
                     for (int i = rng.Chance(0.3f) ? 2 : 1; i > 0; i--) AddRoadside(nextRoadside - i * 0.9f, NextStops(nextRoadside));
                 nextRoadside += rng.Range(130f, 330f) / Math.Max(0.3f, Appeal * People * (0.6f + 0.4f * demand.Level(false)));
             }

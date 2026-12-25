@@ -134,6 +134,59 @@ def brows(sex):
     return _brows[sex]
 
 
+def moustache(sex):
+    """One band over the upper lip, held by the skin like the brows."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    v, faces, bones, _ = base(sex)
+    skin = [f for g, f in faces if g == 'body']
+    tree = BVHTree.FromPolygons([Vector(p) for p in v], skin)
+    mouth, n, hold = marks(bones)[0], 12, []
+    for i in range(n + 1):
+        t = 2 * i / n - 1
+        for d in (1, -1):
+            z = mouth + .0145 - .009 * abs(t) ** 2.2 + d * .0042 * (1 - .8 * abs(t) ** 3) - .0012 * math.exp(-(t / .12) ** 2)
+            hit, _, f, _ = tree.ray_cast(Vector((.029 * t, -.3, z)), Vector((0, 1, 0)))
+            hold.append((skin[f], poly_3d_calc([Vector(v[k]) for k in skin[f]], hit)))
+    return hold, [[2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2] for i in range(n)]
+
+
+_towel = {}
+
+
+def towel(sex, wear):
+    """A small towel around the neck: rows of three points on the dressed person, each held by one face."""
+    key = sex, str(sorted((k, v) for k, v in wear.items() if k != 'towel'))
+    if key in _towel:
+        return _towel[key]
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    P, fs, _, _ = dressed(sex, {}, {k: v for k, v in wear.items() if k != 'towel'})
+    tree = BVHTree.FromPolygons([Vector(p) for p in P], fs)
+    nz = base(sex)[2]['neck01'][1][2]
+    ny = base(sex)[2]['neck01'][1][1]
+    hold = []
+    axis = Vector((0, ny, nz))
+    rows = []
+    for s in (1, -1):
+        side = []
+        for i in range(9):                       # the ends on the chest
+            z = nz - .26 + .029 * i
+            side.append([(Vector((s * (.072 + .004 * i / 8) + s * u * .026, -.6, z)), Vector((0, 1, 0))) for u in (-1, 0, 1)])
+        for i in range(7):                       # over the shoulder and round the back
+            a = math.radians(-62 + 150 * i / 6)
+            c = Vector((s * math.cos(a), math.sin(a), 0))
+            side.append([(axis + c * .5 + Vector((0, 0, .5 + h)), -(c * .5 + Vector((0, 0, .5)))) for h in (.012, -.018, -.048)])
+        rows += side if s > 0 else side[::-1]
+    for row in rows:
+        for o, d in row:
+            hit, _, f, _ = tree.ray_cast(o, d.normalized())
+            hold.append((fs[f], poly_3d_calc([Vector(P[k]) for k in fs[f]], hit)))
+    m = len(rows)
+    _towel[key] = hold, m
+    return _towel[key]
+
+
 def pose(sex, spec):
     """spec: root (offset), lean, hands {L:(wrist, pole, dir, palm)}, feet {L:(ankle, pole, dir)}, head pitch/yaw, curl, face (see `expression`)."""
     v, faces, bones, W = base(sex)
@@ -260,6 +313,9 @@ def region_of(sex, wear, rest, region, bones):
             return skin if face else wear['hijab']
         if any(q in b for q in ('jaw', 'oris', 'risorius', 'levator', 'tongue')):
             return skin
+        open_ = wear.get('collar') and 'arm' not in b and abs(x) < .062 and z > neckz - .004 - .055 * max(0, 1 - abs(x) / .045) * (y < bones['neck01'][1][1])
+        if open_ and z <= neckz + .035:
+            return skin
         if 'neck' in b or 'head' in b or z > neckz + .035:
             if z > neckz + .02:
                 t = min(1, max(0, (y - front) / (back - front) * 2.2 - .55))
@@ -291,6 +347,8 @@ def dressed(sex, spec, wear, only=None):
         eye = g.startswith('helper') and 'eye' in g and 'lash' not in g
         if g != 'body' and not eye or only and not only([region[i] for i in f]):
             continue
+        if not only and all(('foot' in region[i] or 'toe' in region[i]) and rest[i][2] < bones['foot.L'][1][2] - .012 for i in f):
+            continue                             # inside the shoe
         ks = [K[i] for i in f]
         mat = max(sorted(set(ks)), key=ks.count)
         if eye:                                  # dark iris on the front of the ball
@@ -321,7 +379,7 @@ def dressed(sex, spec, wear, only=None):
             o = edges.pop((b, a), None)
             if o is None:
                 edges[a, b] = m
-            elif o != m and not {o, m} <= {wear['skin'], 'Lips', 'Hair'}:
+            elif o != m and (not {o, m} <= {wear['skin'], 'Lips', 'Hair'} or {o, m} == {wear['skin'], wear.get('hair')} and min(rest[a][2], rest[b][2]) > mouth + .03):
                 outer = max(o, m, key=rank)
                 q = [(b, m), (a, m), (a, o), (b, o)]
                 fs.append([used[x] for x in q])
@@ -365,9 +423,9 @@ def dressed(sex, spec, wear, only=None):
             elif n == wear.get('hijab') and ('neck' in region[i] or 'head' in region[i] or z[2] > bones['neck01'][1][2] - .06):
                 loose, f = .030, f * .5
             elif n == wear['bottom']:
-                loose = .016 + (.012 if low else 0)
+                loose = .021 + (.016 if low else 0)
             else:
-                loose = .024 + .020 * min(1, max(0, (bones['spine03'][1][2] - z[2]) / .22)) * ('arm' not in region[i])     # shirts hang away from the hip
+                loose = .017 + .024 * min(1, max(0, (bones['spine03'][1][2] - z[2]) / .22)) * ('arm' not in region[i])     # shirts hang away from the hip
             out[k] = loose + .009 * f
         elif n == wear.get('hair') and 'head' in region[i]:
             out[k] = .012 + .004 * noise.noise(Vector(rest[i] * 60))
@@ -384,7 +442,120 @@ def dressed(sex, spec, wear, only=None):
         fs = fs + [[len(p) + i for i in q] for q in quads]
         mats = mats + ['Hair'] * len(quads)
         p, uv = np.concatenate([p, strip]), np.concatenate([uv, np.zeros((len(strip), 2))])
+        if wear.get('moustache'):
+            hold, quads = moustache(sex)
+            q = []
+            for f, w in hold:
+                c = v[f]
+                m = np.cross(c[1] - c[0], c[-1] - c[0])
+                q.append(sum(a * b for a, b in zip(w, c)) + m / np.linalg.norm(m) * .0028)
+            fs = fs + [[len(p) + i for i in f] for f in quads]
+            mats = mats + ['Hair'] * len(quads)
+            p, uv = np.concatenate([p, q]), np.concatenate([uv, np.zeros((len(q), 2))])
+        for q, quads, names in worn(sex, wear, rest, region, H, R, bones):
+            fs = fs + [[len(p) + i for i in f] for f in quads]
+            mats = mats + names
+            p, uv = np.concatenate([p, q]), np.concatenate([uv, np.full((len(q), 2), .5)])
+        if wear.get('towel'):
+            hold, m = towel(sex, wear)
+            q = np.array([sum(a * b for a, b in zip(w, p[f])) for f, w in hold]).reshape(m, 3, 3)
+            for _ in range(3):                   # cloth of its own: it bridges the small dents
+                q[1:-1] = q[1:-1] * .4 + (q[:-2] + q[2:]) * .3
+            along = np.gradient(q, axis=0)
+            wide = q[:, 2] - q[:, 0]
+            nn = np.cross(along, wide[:, None])
+            nn /= np.maximum(np.linalg.norm(nn, axis=2), 1e-9)[:, :, None]
+            chest = p[hold[4][0]].mean(0) - H['spine02']
+            if np.dot(nn[1, 1], chest) < 0:
+                nn = -nn
+            ripple = .003 * np.sin(np.arange(m) * 1.7)[:, None, None]
+            upper = q + nn * (.022 + ripple + np.array([-.006, .003, -.006])[None, :, None])
+            # a closed ring for every row: three points above, two below
+            ring = np.concatenate([upper, q[:, 2:3] + nn[:, 2:3] * .001, q[:, 0:1] + nn[:, 0:1] * .001], 1)
+            quads = loft(list(ring))
+            fs = fs + [[len(p) + i for i in f] for f in quads]
+            mats = mats + [wear['towel']] * len(quads)
+            t = np.repeat(np.arange(m) / m * 4, 5)
+            p, uv = np.concatenate([p, ring.reshape(-1, 3)]), np.concatenate([uv, np.stack([t, np.tile(np.arange(5) / 5, m)], 1)])
     return p, fs, mats, uv
+
+
+def loft(rings, close=True):
+    """Quads between rings of the same length, laid out one after the other."""
+    n = len(rings[0])
+    return [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(len(rings) - 1) for j in range(n if close else n - 1)]
+
+
+def outline(points, n):
+    """Distance of the edge of a cloud of points around its middle, for n directions, smoothed."""
+    mid = (points.min(0) + points.max(0)) / 2
+    a = np.arange(n) / n * 2 * math.pi
+    r = np.array([max((points - mid) @ (math.cos(q), math.sin(q))) for q in a])
+    # the support function gives the hull: the corner in direction a is where two neighbouring supports meet
+    step = 2 * math.pi / n
+    d = (np.roll(r, -1) - np.roll(r, 1)) / (2 * math.sin(step))
+    return mid + np.stack([r * np.cos(a) - d * np.sin(a), r * np.sin(a) + d * np.cos(a)], 1)
+
+
+def worn(sex, wear, rest, region, H, R, bones):
+    """Stiff things that follow one bone each: shoes, a collar, the peak of a cap. Yields points, faces, materials."""
+    stick = lambda b, v: (np.array(v) - bones[b][1]) @ R[b].T + H[b]
+    body = np.arange(len(rest)) < 13380
+    for s in 'LR':
+        b = 'foot.' + s
+        ankle = bones[b][1]
+        foot = np.array([rest[i] for i in np.nonzero(body)[0] if region[i].endswith('.' + s) and ('foot' in region[i] or 'toe' in region[i])])
+        n = 28
+        edge = outline(foot[foot[:, 2] < .05][:, :2], n)
+        mid = (edge.min(0) + edge.max(0)) / 2
+        away = (edge - mid) / np.linalg.norm(edge - mid, axis=1)[:, None]
+        front, back = edge[:, 1].min(), edge[:, 1].max()
+        long = (back - edge[:, 1]) / (back - front)              # 0 at the heel, 1 at the toes
+        ring = lambda grow, z: np.concatenate([edge + away * grow, np.broadcast_to(z, n)[:, None]], 1)
+        # the line on top of the foot, from the toes up to the ankle
+        spine = np.stack([ankle[0] + (mid[0] - ankle[0]) * np.clip(long * 1.5, 0, 1), np.clip(edge[:, 1], front + .030, back - .030)], 1)
+        top = np.interp(long, [0, .12, .38, .62, .86, 1], [.082, .098, .100, .074, .054, .044]) * (1 if sex == 'male' else .94)
+        rings = [ring(.004, .002), ring(.011, .004), ring(.012, .024), ring(.008, .026)]
+        for t, k in ((.30, .02), (.62, .16), (.86, .45), (1, .80)):
+            q = (edge + away * .008 * (1 - t)) * (1 - k) + spine * k
+            rings.append(np.concatenate([q, (.026 + (top - .026) * t)[:, None]], 1))
+        rings.append(np.concatenate([spine, (top + .002)[:, None]], 1))
+        faces = loft(rings)
+        base_ = [list(range(n))[::-1]]
+        yield stick(b, np.concatenate(rings)), faces + base_, [wear.get('sole', 'Rubber')] * (3 * n) + [wear['shoes']] * (len(faces) - 3 * n) + ['Rubber']
+    if wear.get('collar'):
+        z0 = bones['neck01'][1][2]
+        neck = np.array([rest[i] for i in np.nonzero(body)[0] if ('neck' in region[i] or 'spine01' in region[i]) and z0 + .030 < rest[i][2] < z0 + .055 and abs(rest[i][0]) < .09])
+        n = 36
+        edge = outline(neck[:, :2], n)
+        mid = edge.mean(0)
+        away = (edge - mid) / np.linalg.norm(edge - mid, axis=1)[:, None]
+        face = np.clip(-away[:, 1], 0, 1)                         # 1 in the middle of the front
+        up = z0 + .052 - .050 * face ** 2
+        out = lambda grow, drop: np.concatenate([edge + away * np.broadcast_to(grow, n)[:, None], (up - drop)[:, None]], 1)
+        rings = [out(.006, .040), out(.007, .010), out(.012, 0), out(.018, .002), out(.030 + .012 * face, .026 + .030 * face ** 3), out(.024 + .010 * face, .028 + .030 * face ** 3)]
+        # open in front: the two points of the collar
+        order = np.argsort((np.arctan2(away[:, 1], away[:, 0]) - math.radians(-90)) % (2 * math.pi))
+        order = order[1:]
+        rings = [r[order] for r in rings]
+        faces = loft(rings, False)
+        yield stick('neck01', np.concatenate(rings)), faces, [wear['collar']] * len(faces)
+    if wear.get('cap') and wear.get('peak'):
+        skull = np.array([rest[i] for i in np.nonzero(body)[0] if region[i] == 'head'])
+        crown = skull[:, 2].max()
+        brow = skull[abs(skull[:, 2] - (crown - .062)) < .012]
+        edge = outline(brow[:, :2], 48)
+        edge = edge[edge[:, 1] < edge[:, 1].mean() - .028]
+        edge = edge[np.argsort(edge[:, 0])]
+        x = edge[:, 0] / np.abs(edge[:, 0]).max()
+        z = crown - .060
+        rings = []
+        for t in (0, .5, 1):
+            q = edge + (0, -.028) + np.stack([x * .006 * t, -.072 * t * np.sqrt(np.clip(1 - x * x, 0, 1))], 1)
+            rings.append(np.concatenate([q, (z - .010 * t - .014 * x * x)[:, None]], 1))
+        under = [r - (0, 0, .004) for r in rings[::-1]]
+        faces = loft(rings + under, False)
+        yield stick('head', np.concatenate(rings + under)), faces, [wear['cap']] * len(faces)
 
 
 def person(name, sex, wear, poses, tris, only=None, offset=(0, 0, 0)):
@@ -411,8 +582,9 @@ def person(name, sex, wear, poses, tris, only=None, offset=(0, 0, 0)):
             g = o.vertex_groups.new(name='coarse')
             _, _, bones, _ = base(sex)
             chin, front = marks(bones)[0] - .05, P0[P0[:, 2] > marks(bones)[0]][:, 1].min()
+            fine = {i for q in o.data.polygons if names[q.material_index] == wear.get('towel') for i in q.vertices}
             for v in o.data.vertices:
-                g.add([v.index], .06 if v.co.z > chin and v.co.y < front + .055 and abs(v.co.x) < .08 else .30 if v.co.z > chin else 1, 'REPLACE')
+                g.add([v.index], .02, 'REPLACE') if v.index in fine else g.add([v.index], .06 if v.co.z > chin and v.co.y < front + .055 and abs(v.co.x) < .08 else .30 if v.co.z > chin else 1, 'REPLACE')
             d.vertex_group = 'coarse'
         bpy.ops.object.modifier_apply(modifier='d')
     tree = BVHTree.FromPolygons([Vector(p) for p in P0], fs)

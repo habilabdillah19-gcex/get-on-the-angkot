@@ -359,7 +359,10 @@ namespace Angkot3D.Tests
         public void DoorButtonAppearsOnlyWhereItWorks()
         {
             Shift s = Fixture.Empty();
-            Assert.That(HudState.Actions(s), Does.Not.Contain(DriverAction.Door));
+            s.Car.X = -1.55f;
+            Assert.That(HudState.Actions(s), Does.Not.Contain(DriverAction.Door), "not from the second lane");
+            s.Car.X = -4.6f;
+            Assert.That(HudState.Actions(s), Does.Contain(DriverAction.Door), "anywhere at the kerb");
             Fixture.PutAt(s, "KATEDRAL");
             Assert.That(HudState.Actions(s)[0], Is.EqualTo(DriverAction.Door));
             s.Car.Speed = 3f;

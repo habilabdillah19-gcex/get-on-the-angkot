@@ -35,6 +35,7 @@ namespace Angkot3D
             Level = Level.Of(Career.level);
             Traffic.Level = Rivals.Level = Level;
             Passengers.People = Level.People;
+            Passengers.KerbFree = Traffic.KerbFree;
             Taken = RivalTaken = 0;
             Rivals.Took -= Lost;
             Rivals.Took += Lost;

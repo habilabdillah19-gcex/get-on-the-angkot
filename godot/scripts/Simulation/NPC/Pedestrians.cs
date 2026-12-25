@@ -15,6 +15,8 @@ namespace Angkot3D
         /// <summary>Seconds this person still waits at the kerb, at least.</summary>
         public float Wait;
         public bool Started;
+        /// <summary>No vehicle stands in front of this person. Only then it helps when a driver stops for them.</summary>
+        internal bool Free;
         /// <summary>Seconds this person still walks faster because somebody honked.</summary>
         public float HurryFor;
         /// <summary>Touched by the angkot: stays where they are until the driver has helped.</summary>
@@ -36,6 +38,8 @@ namespace Angkot3D
         const float Ahead = 230f, Behind = 60f, EasyBrake = 2.2f, Hidden = 120f;
         /// <summary>A car whose nose is this far over the crossing drives on, and the person waits until it is gone.</summary>
         const float Passed = 0.3f;
+        /// <summary>Below this wait (ten seconds at the kerb with a hand held out) friendly drivers stop everywhere.</summary>
+        const float Patient = -10f;
         readonly RouteMap map;
         readonly float kerb;
         readonly Rng rng;
@@ -104,13 +108,16 @@ namespace Angkot3D
                     p.Wait -= dt;
                     p.Walking = false;
                     p.Hand = p.At.signal.Length == 0 && p.Wait < 0.4f;
+                    p.Free = Free(p, cars);
                     if (p.Wait > 0f || !MayStart(p, lights, player, cars)) continue;
                     p.Started = true;
                 }
                 p.HurryFor -= dt;
-                p.Walking = !Waits(p, player) && !Blocked(p, cars);
+                TrafficCar inWay = Blocker(p, cars);
+                p.Walking = !Waits(p, player) && inWay == null;
+                if (inWay != null && inWay.StandFor > 3f) WalkRound(p, inWay, dt);
+                else if (p.Walking) p.X += p.Side * p.Speed * (p.HurryFor > 0f ? 1.35f : 1f) * dt;
                 p.Hand = p.At.signal.Length == 0 && OnRoad(p);
-                if (p.Walking) p.X += p.Side * p.Speed * (p.HurryFor > 0f ? 1.35f : 1f) * dt;
                 if (p.X * p.Side <= kerb + 0.4f) continue;
                 // walks on along the pavement and is gone when out of the way of everybody
                 p.X = p.Side * (kerb + 0.4f);
@@ -180,25 +187,45 @@ namespace Angkot3D
             foreach (TrafficCar c in cars)
             {
                 if (Math.Abs(c.X) > kerb || Math.Abs(c.Z - p.Z) > 45f) continue;
-                if (Near(p.Z, c.Z, c.Length) || !CanStop((p.Z - c.Z) * c.Path.way - c.Length / 2f, c.Speed, brake)) return false;
+                // in a dense crawl nobody gets a gap over the full width: the first lanes are enough, the slow ones further on see the person coming
+                if (p.Wait < Patient && c.Speed < 7f && Math.Abs(c.X - p.X) > 5.2f) continue;
+                if (Near(p.Z, c.Z, 2f * HalfAlong(c)) || !CanStop((p.Z - c.Z) * c.Path.way - c.Length / 2f, c.Speed, brake)) return false;
             }
+            return true;
+        }
+
+        static bool Free(Pedestrian p, IReadOnlyList<TrafficCar> cars)
+        {
+            foreach (TrafficCar c in cars) if (Math.Abs(c.X - p.X) < 5.2f && Near(p.Z, c.Z, 2f * HalfAlong(c))) return false;
             return true;
         }
 
         static bool Near(float z, float carZ, float length) { return Math.Abs(z - carZ) < length / 2f + 0.9f; }
         static bool CanStop(float gap, float speed, float brake) { return gap < 0f || speed < 0.2f || gap > 3f + speed * 1.1f + speed * speed / (2f * brake); }
 
-        /// <summary>A vehicle is on the crossing in front of the next step: nobody walks into its side.</summary>
-        static bool Blocked(Pedestrian p, IReadOnlyList<TrafficCar> cars)
+        /// <summary>Half the size of a vehicle along the road, also when it stands across it.</summary>
+        static float HalfAlong(TrafficCar c) { return ((float)Math.Abs(Math.Cos(c.Heading)) * c.Length + (float)Math.Abs(Math.Sin(c.Heading)) * c.Width) / 2f; }
+        static float HalfAcross(TrafficCar c) { return ((float)Math.Abs(Math.Sin(c.Heading)) * c.Length + (float)Math.Abs(Math.Cos(c.Heading)) * c.Width) / 2f; }
+
+        /// <summary>The vehicle on the crossing in front of the next step, or null: nobody walks into its side.</summary>
+        static TrafficCar Blocker(Pedestrian p, IReadOnlyList<TrafficCar> cars)
         {
             foreach (TrafficCar c in cars)
             {
-                float ahead = (c.X - p.X) * p.Side;
-                if (ahead < 0f || ahead > c.Width / 2f + 0.8f) continue;
-                float past = (c.Z - p.Z) * c.Path.way + c.Length / 2f;
-                if (past > Passed && past < c.Length + 0.3f) return true;
+                float ahead = (c.X - p.X) * p.Side, half = HalfAcross(c);
+                if (ahead < Math.Min(0f, c.Width / 2f - half) || ahead > half + 0.8f) continue;
+                float past = (c.Z - p.Z) * c.Path.way + HalfAlong(c);
+                if (past > Passed && past < 2f * HalfAlong(c) + 0.3f) return c;
             }
-            return false;
+            return null;
+        }
+
+        /// <summary>A vehicle that has stood on the crossing for a while: people go round its nearer end.</summary>
+        static void WalkRound(Pedestrian p, TrafficCar c, float dt)
+        {
+            float past = (c.Z - p.Z) * c.Path.way + HalfAlong(c), behind = 2f * HalfAlong(c) + 0.3f - past;
+            p.Z += (past - Passed <= behind ? 1f : -1f) * c.Path.way * p.Speed * 0.8f * dt;
+            p.Walking = true;
         }
 
         /// <summary>Stops short of a car that is moving across the next step.</summary>
@@ -219,7 +246,7 @@ namespace Angkot3D
             {
                 if (Math.Abs(p.Z - car.Z) > 45f) continue;
                 // a friendly driver stops for a hand held out at a zebra crossing, when there is room to do so
-                bool asks = !p.Started && p.Hand && p.At.half < 2f && car.Polite;
+                bool asks = !p.Started && p.Hand && (p.At.half < 2f || p.Wait < Patient && p.Free) && car.Polite;
                 if (Math.Abs(p.X) > kerb - 0.5f && !asks) continue;
                 float side, s = car.Line.ProjectNear(new Pt(p.X, p.Z), car.S, 50f, out side) - car.S - car.Length / 2f;
                 if (s < -Passed || s > 34f) continue;

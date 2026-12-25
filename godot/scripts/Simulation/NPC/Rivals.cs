@@ -9,7 +9,7 @@ namespace Angkot3D
     /// </summary>
     public sealed class Rivals
     {
-        const float Climb = 1.3f, Beside = 9f, ShortStop = 2.5f, Rest = 5f;
+        const float Climb = 1.3f, Beside = 9f, ShortStop = 2.5f;
         readonly RouteMap map;
         readonly Rng rng;
         public Level Level = Level.Of(1);
@@ -100,9 +100,9 @@ namespace Angkot3D
                 if (p.state == PassengerState.Taken && p.rival == car.Id) Passengers.WaitOn(p);
             car.PullTo = null;
             car.DwellFor = 0f;
-            car.PassedFor = Rest;
+            car.PassedFor = Level.Rest;
             // people get off as well, so a full angkot has room again further on
-            car.Free = Math.Min(8, car.Free + rng.Below(3));
+            car.Free = Math.Min(Level.Seats, car.Free + rng.Below(2));
         }
     }
 }
