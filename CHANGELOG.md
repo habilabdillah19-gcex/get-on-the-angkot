@@ -1,5 +1,14 @@
 # Perubahan
 
+## 0.10.1 (26 Desember 2026)
+
+- HUD selebar layar: garis trayek dari tepi ke tepi, dan penumpang, kesabaran, bensin, serta kondisi berjajar dalam satu baris. Tekanan jalan, setoran, dan persaingan ada di baris kedua dengan kolom yang sama. Tombol kamera turun sedikit.
+- Perbaikan: garasi menjadi gelap saat angkot diputar sampai menghadap kamera, karena kamera menembus dinding.
+- Perbaikan: kata-kata di garasi melompat sedikit di akhir geserannya.
+- Epilog di terminal akhir tidak lagi terhalang spion.
+- Alat reels di `tools/Showcase` untuk trayek 07: 120 detik, dengan HP mendatar dan suara mesin dari game.
+- 194 tes aturan.
+
 ## 0.10.0 (26 Desember 2026)
 
 - Trayek 07 bisa dipilih di garasi, di bagian Trayek: Terminal Merdeka ke Ciparigi, 8,4 km. Jalan, simpang, bangunan, dan nama tempat diambil dari OpenStreetMap. Angkotnya hijau-putih, dengan nomor dan spanduk 07.

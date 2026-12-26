@@ -1,4 +1,4 @@
-# Matriks uji v0.10.0
+# Matriks uji v0.10.1
 
 Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
 

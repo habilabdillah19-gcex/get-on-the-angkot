@@ -22,11 +22,14 @@ namespace Angkot3D
         int picture = -1, last, every;
         float turnTo;
         string folder;
+        readonly List<string> sounds = new List<string>();
         bool filming;
 
         /// <summary>The top of the window belongs to the status bar and the camera hole of the phone.</summary>
         partial void Notch(ref Rect2 whole)
         {
+            // held sideways the game has the whole screen
+            if (whole.Size.X > whole.Size.Y) return;
             float bar = StatusBar * whole.Size.X / 360f;
             whole = new Rect2(0f, bar, whole.Size.X, whole.Size.Y - bar);
         }
@@ -50,7 +53,7 @@ namespace Angkot3D
             if (wish["reel"] == "garage") pages.Home();
             else
             {
-                director = new Director(s, layout, router);
+                director = new Director(s, layout, router, roadside: wish.ContainsKey("roadside"));
                 float from = Number("t", 0f), said = -99f;
                 while (director.Time < from)
                 {
@@ -104,6 +107,9 @@ namespace Angkot3D
         {
             if (!filming) return;
             picture++;
+            // what the engine sounds like in this picture, for reel.py
+            sounds.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1:0.0} {2:0.000} {3} {4}", picture, note.Rpm, note.Load, running ? 1 : 0, rig.View == CameraView.Driver && !Shift.DriverOut ? 1 : 0));
+            if (picture > last) System.IO.File.WriteAllLines(folder + "/engine.txt", sounds);
             if (picture > last)
             {
                 GD.Print("FILMED " + folder + " at " + Time.GetTicksMsec() + " ms");

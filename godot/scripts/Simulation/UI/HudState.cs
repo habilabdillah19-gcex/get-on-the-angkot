@@ -43,7 +43,7 @@ namespace Angkot3D
             bars[0] = new HudBar("Penumpang", Capacity(s), s.Passengers.OnBoard / (float)s.Rules.capacity, s.Passengers.OnBoard >= s.Rules.capacity ? Tone.Warn : Tone.Good);
             bars[1] = new HudBar("Kesabaran", "", calm / 100f, calm < 50f ? Tone.Bad : calm < 70f ? Tone.Warn : Tone.Good);
             bars[2] = new HudBar("Bensin", Range(s), s.Fuel.Liters / s.Rules.tankCapacityL, s.Fuel.Liters <= s.Rules.reserveLiters ? Tone.Bad : s.Fuel.Low || s.Fuel.Liters < 0.1f * s.Rules.tankCapacityL ? Tone.Warn : Tone.Good);
-            bars[3] = new HudBar("Kondisi angkot", cost > 0 ? Shift.Money(cost) : "", whole / 100f, whole < 60 ? Tone.Bad : whole < 90 ? Tone.Warn : Tone.Good);
+            bars[3] = new HudBar("Kondisi", cost > 0 ? Shift.Money(cost) : "", whole / 100f, whole < 60 ? Tone.Bad : whole < 90 ? Tone.Warn : Tone.Good);
             bars[4] = new HudBar("Tekanan jalan", "", push / 100f, push > 75f ? Tone.Bad : push > 45f ? Tone.Warn : Tone.Good);
             bars[5] = new HudBar("Setoran", "", target > 0f ? s.Ledger.Revenue / target : 1f, Tone.Good);
         }

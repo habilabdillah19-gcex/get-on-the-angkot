@@ -11,7 +11,7 @@ Simulator sopir angkot 3D untuk Android, layar tegak atau mendatar, offline. Pem
 
 *Gambar dari game yang berjalan di Godot pada komputer, bukan rekaman HP.*
 
-**Status v0.10.0:** trayek 07 (Terminal Merdeka ke Ciparigi) bisa dipilih di garasi selain trayek 03; tampilan lebih nyata, deru mesin, asap knalpot, dan wajah yang bergerak, di atas ngetem, hitung mundur 15 menit per tahap, hujan acak di tengah jalan, dan penghargaan di akhir rit, dan level 1 sampai 20 melawan sopir lain. 194 tes aturan lulus. Game ini pernah dijalankan sebentar di emulator Android 11, tetapi **belum diuji di HP**, jadi kelancarannya belum diketahui. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
+**Status v0.10.1:** trayek 07 (Terminal Merdeka ke Ciparigi) bisa dipilih di garasi selain trayek 03; tampilan lebih nyata, deru mesin, asap knalpot, dan wajah yang bergerak, di atas ngetem, hitung mundur 15 menit per tahap, hujan acak di tengah jalan, dan penghargaan di akhir rit, dan level 1 sampai 20 melawan sopir lain. 194 tes aturan lulus. Game ini pernah dijalankan sebentar di emulator Android 11, tetapi **belum diuji di HP**, jadi kelancarannya belum diketahui. Rinciannya di [matriks uji](docs/TEST_MATRIX.md).
 
 Semua harga, tarif, jarak, kapasitas, dan peta adalah parameter simulasi, bukan informasi resmi atau GPS.
 

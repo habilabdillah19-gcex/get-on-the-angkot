@@ -98,6 +98,8 @@ namespace Angkot3D.Tests
         string Goal()
         {
             if (s.DoorOpen) return roadside != null ? roadside.id : s.Zone.id;
+            // a place once chosen stays chosen until the angkot has stood there or gone past
+            if (Everywhere && roadside != null && !served.Contains(roadside.id) && roadside.z > s.Car.Z - 1.2f) return roadside.id;
             roadside = null;
             string next = NextStop();
             if (!Everywhere) return next;

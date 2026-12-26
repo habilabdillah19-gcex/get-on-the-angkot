@@ -54,7 +54,7 @@ namespace Angkot3D
                 Bottom(Control.Action3, right + 78, 106, 52);
                 return;
             }
-            Add(Control.Camera, 304, 108, 48);
+            Add(Control.Camera, 304, 136, 48);
             Bottom(Control.Steer, 12, 18, 116);
             Bottom(Control.SignalLeft, 14, 156, 48);
             Bottom(Control.SignalRight, 78, 156, 48);

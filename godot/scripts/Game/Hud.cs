@@ -48,11 +48,14 @@ namespace Angkot3D
 
         public void Quiet() { newsLeft = 0f; }
 
-        static float RouteX(float share) { return 20f + 270f * Mathf.Clamp(share, 0f, 1f); }
+        /// <summary>The top block runs from margin to margin; sideways the small map has the corner.</summary>
+        const float Margin = 17f, Gap = 13f;
+        float End { get { return (layout.Sideways ? layout[Control.Map].X - 10f : layout.Across - 14f) / Small; } }
+        float RouteX(float share) { return Margin + 3f + (End - Margin - 6f) * Mathf.Clamp(share, 0f, 1f); }
 
         public void Draw(Pen pen, Shift shift, CameraView view)
         {
-            pen.EdgeShade(layout.Sideways ? 190f : 270f, true, 0.50f);
+            pen.EdgeShade(layout.Sideways ? 170f : 230f, true, 0.50f);
             pen.EdgeShade(layout.Sideways ? 120f : 240f, false, 0.24f);
             Countdown(pen, shift);
             // the figures are for a glance, the street is what the player looks at
@@ -86,7 +89,7 @@ namespace Angkot3D
 
             // line of the route with the real stops
             float x = RouteX(shift.RouteProgress);
-            pen.Bar(new DpRect(20f, 65f, 270f, 1.5f), Pen.Fade(Pen.Ivory, 0.45f));
+            pen.Bar(new DpRect(20f, 65f, End - 23f, 1.5f), Pen.Fade(Pen.Ivory, 0.45f));
             if (x > 21f) pen.Bar(new DpRect(20f, 64.5f, x - 20f, 2.5f), Pen.Citrus);
             foreach (StopZone stop in shift.Map.stops)
                 if (stop.Boarding || stop.Kind == StopKind.Fuel) pen.Disc(RouteX(shift.Map.Progress(stop.z)), 65.7f, 2f, stop.Kind == StopKind.Fuel ? Pen.Amber : Pen.Ivory);
@@ -100,10 +103,11 @@ namespace Angkot3D
             pen.Text(fresh ? news.Detail : "Setoran " + HudState.Setoran(shift), 17f, 98f, 9f, Pen.Ivory);
 
             HudState.Bars(shift, bars);
+            // one grid of four over the whole width: the state of the angkot above, the money and the rivals below
+            float column = (End - Margin + Gap) / 4f;
             for (int i = 0; i < bars.Length; i++)
             {
-                // two columns of three
-                var r = new DpRect(17f + i % 2 * 120f, 130f + i / 2 * 19f, 106f, 4f);
+                var r = new DpRect(Margin + i % 4 * column, 130f + i / 4 * 21f, column - Gap, 4f);
                 pen.Text(bars[i].Name, r.X, r.Y - 13f, 8f, Pen.Ivory, true);
                 pen.Text(bars[i].Value, r.X, r.Y - 13f, 8f, Pen.Ivory, true, Align.Right, r.W);
                 pen.Bar(r, Pen.Fade(Pen.Ivory, 0.28f));
@@ -112,16 +116,16 @@ namespace Angkot3D
                 if (i == 1 && shift.Passengers.OnBoard > 0)
                 {
                     Feeling mood = HudState.Mood(shift, out tone);
-                    pen.Picture(Icon.Happy + (int)mood, r.X + 52f, r.Y - 7.5f, 12f, Pen.Of(tone));
+                    pen.Picture(Icon.Happy + (int)mood, r.X + 53f, r.Y - 7.5f, 12f, Pen.Of(tone));
                 }
             }
 
-            Rivalry(pen, shift, new DpRect(17f, 187f, 226f, 4f));
+            Rivalry(pen, shift, new DpRect(Margin + 2f * column, 151f, 2f * column - Gap, 4f));
 
             // one line on the road, the whole list is on the map page
             if (!shift.Fuel.Low || shift.Phase != ShiftPhase.Driving) return;
             foreach (StationOption o in shift.FuelOptions())
-                if (o.Station.Modeled) pen.Text(Station(o), 17f, 195f, 9f, o.Reachable ? Pen.Citrus : Pen.Amber);
+                if (o.Station.Modeled) pen.Text(Station(o), 17f, 159f, 9f, o.Reachable ? Pen.Citrus : Pen.Amber);
         }
 
         /// <summary>One bar shared by everybody who got on along the route: citrus is yours, amber went to the other drivers.</summary>

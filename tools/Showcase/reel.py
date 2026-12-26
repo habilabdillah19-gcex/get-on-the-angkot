@@ -4,10 +4,11 @@
   python3 tools/Showcase/reel.py takes_dir fonts_dir out.jpg second [second ...]     stills to check
 The pictures come from film.py: display, pages and buttons are those of the game, nothing is drawn over them but the status bar.
 fonts_dir holds Inter.ttf and JetBrainsMono.ttf (variable fonts, SIL OFL) for the window."""
-import re, subprocess, sys
+import re, subprocess, sys, wave
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
@@ -59,20 +60,24 @@ def code(file):
     return im.resize((im.width // s, im.height // s), Image.LANCZOS), lines
 
 
-@lru_cache(1)
-def window():
+# the phone held sideways: the panel is pulled wide over the editor
+WIDE = (40, 700, 1000, 461)
+
+
+@lru_cache(2)
+def window(wide=False):
     s = 2
     im = Image.new('RGB', (1080 * s, 1920 * s), PANEL)
     d = ImageDraw.Draw(im)
     q = lambda *a: tuple(round(v * s) for v in a)
     t = lambda word, x, y, size, weight, c, a='lm': d.text((x * s, y * s), word, font=face('Inter', size * s, weight), fill=c, anchor=a)
-    x0, y0, w, h = SCREEN
+    x0, y0, w, h = WIDE if wide else SCREEN
     x0, y0, x1, y1 = x0 - 13, y0 - 13, x0 + w + 12, y0 + h + 12
     d.rectangle(q(0, 0, 1080, 73), fill=TAB)
     d.rectangle(q(0, 73, 1080, 125), fill=(37, 38, 42))
     d.line(q(0, 125, 1080, 125), fill=(24, 25, 28), width=s)
     d.rounded_rectangle(q(26, 18, 63, 55), 9 * s, fill=rgb(CITRUS))
-    t('03', 44.5, 37, 21, 850, rgb(GRAPHITE), 'mm')
+    t('07', 44.5, 37, 21, 850, rgb(GRAPHITE), 'mm')
     t('Angkot', 76, 37, 24, 680, WHITE)
     t('main', 172, 37, 22, 450, DIM)
     d.rounded_rectangle(q(430, 15, 727, 60), 9 * s, fill=(58, 60, 65))
@@ -91,18 +96,23 @@ def window():
     d.rounded_rectangle(q(990, 27, 1011, 48), 4 * s, fill=(210, 96, 86))
     t('Running Devices', 50, 99, 22, 500, WHITE)
     d.rectangle(q(42, 120, 235, 124), fill=BLUE)
-    d.rectangle(q(CX, 126, 1080, FOOT), fill=EDITOR)
-    d.rectangle(q(CX, 120, 1080, 124), fill=BLUE)
+    if not wide:
+        d.rectangle(q(CX, 126, 1080, FOOT), fill=EDITOR)
+        d.rectangle(q(CX, 120, 1080, 124), fill=BLUE)
+    r = 58 if wide else 94
     # the phone: shadow, metal edge, side keys, black rim
     m = Image.new('L', im.size)
-    ImageDraw.Draw(m).rounded_rectangle(q(x0, y0 + 20, x1, y1 + 32), 94 * s, fill=130)
+    ImageDraw.Draw(m).rounded_rectangle(q(x0, y0 + 20, x1, y1 + 32), r * s, fill=130)
     m = m.resize((270, 480)).filter(ImageFilter.GaussianBlur(6)).resize(im.size, Image.BICUBIC)
-    ImageDraw.Draw(m).rectangle(q(CX, 0, 1080, 1920), fill=0)
+    if not wide: ImageDraw.Draw(m).rectangle(q(CX, 0, 1080, 1920), fill=0)
     im.paste((12, 12, 14), (0, 0), m)
     edge = (128, 130, 168)
-    for a, b in ((537, 728), (791, 903)): d.rounded_rectangle(q(x1 - 3, a, x1 + 7, b), 3 * s, fill=edge)
-    d.rounded_rectangle(q(x0, y0, x1, y1), 94 * s, fill=edge)
-    d.rounded_rectangle(q(x0 + 4, y0 + 4, x1 - 4, y1 - 4), 90 * s, fill=(6, 6, 8))
+    for a, b in ((400, 522), (562, 634)):
+        if wide: d.rounded_rectangle(q(a, y0 - 5, b, y0 + 3), 3 * s, fill=edge)
+    for a, b in ((537, 728), (791, 903)):
+        if not wide: d.rounded_rectangle(q(x1 - 3, a, x1 + 7, b), 3 * s, fill=edge)
+    d.rounded_rectangle(q(x0, y0, x1, y1), r * s, fill=edge)
+    d.rounded_rectangle(q(x0 + 4, y0 + 4, x1 - 4, y1 - 4), (r - 4) * s, fill=(6, 6, 8))
     d.rectangle(q(0, FOOT, 1080, 1920), fill=TAB)
     for word, x in (('app  \u203a  angkot', 26), ('Direkam di Godot, bukan di HP', 250), ('UTF-8', 846), ('4 spasi', 925), ('main', 1010)): t(word, x, 1893, 20, 450, DIM)
     return im.resize((1080, 1920), Image.LANCZOS)
@@ -130,6 +140,53 @@ def glass():
     return o.resize((w, h), Image.LANCZOS), corners.resize((w, h), Image.LANCZOS)
 
 
+@lru_cache(1)
+def wide_glass():
+    """The phone sideways: a game has the whole screen, only the camera hole and the gesture bar are left."""
+    s, (_, _, w, h) = 3, WIDE
+    corners = Image.new('L', (w * s, h * s))
+    ImageDraw.Draw(corners).rounded_rectangle((0, 0, w * s - 1, h * s - 1), 50 * s, fill=255)
+    o = Image.new('RGBA', (w * s, h * s), (255, 255, 255, 0))
+    d = ImageDraw.Draw(o)
+    d.ellipse((10 * s, (h // 2 - 10) * s, 30 * s, (h // 2 + 10) * s), fill=(2, 2, 3, 255))
+    d.rounded_rectangle((w // 2 * s - 64 * s, (h - 9) * s, w // 2 * s + 64 * s, (h - 6) * s), 2 * s, fill=(255, 255, 255, 225))
+    return o.resize((w, h), Image.LANCZOS), corners.resize((w, h), Image.LANCZOS)
+
+
+# ------------------------------------------------------------ sound
+
+def engine(takes, out):
+    """The sound of the engine as EngineSound.cs mixes it, from what film.py noted for every picture. The game has no other sounds."""
+    rate, per = 32000, 32000 // plan.FPS
+    def loop(name):
+        with wave.open(str(SCRIPTS.parent / 'art/sounds' / ('Engine_%s.wav' % name))) as w: return np.frombuffer(w.readframes(w.getnframes()), '<i2') / 32768
+    loops = [loop(n) for n in ('Idle', 'Coast', 'Pull')]
+    rows = []
+    for cut in plan.CUTS:
+        first, count = plan.span(cut)
+        noted = [[float(v) for v in l.split()[1:]] for l in open(takes / cut[0] / 'engine.txt')]
+        part = np.array(noted[first:first + count])
+        # a short breath between two cuts, so the note does not click
+        part[0, 2], part[-1, 2] = part[0, 2] * .2, part[-1, 2] * .2
+        rows.append(part)
+    a = np.concatenate(rows)
+    at = np.arange(len(a) * per) / per
+    rpm, load, loud, inside = (np.interp(at, np.arange(len(a)), a[:, i]) for i in range(4))
+    up, alive = np.clip((rpm - 1000) / 900, 0, 1), np.clip(rpm / 600, 0, 1) * loud
+    mix = np.zeros(len(at))
+    for sound, volume, pitch in zip(loops, (alive * (1 - up) * .42, alive * up * (1 - .75 * load) * .36, alive * np.maximum(up, load * .6) * load * .62), (rpm / 850, rpm / 2000, rpm / 2400)):
+        mix += np.interp(np.cumsum(np.clip(pitch, .3, 2.5)) % len(sound), np.arange(len(sound) + 1), np.append(sound, sound[0])) * volume
+    # the walls of the cabin: a low pass, open when the camera is outside
+    def low(x, hz):
+        f = np.fft.rfftfreq(len(x), 1 / rate)
+        return np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (f / hz) ** 4), len(x))
+    mix = low(mix, 1500) * inside + low(mix, 7000) * (1 - inside)
+    mix *= .5 / max(1e-6, np.abs(mix).max())
+    with wave.open(str(out), 'wb') as w:
+        w.setparams((1, 2, rate, 0, 'NONE', ''))
+        w.writeframes((mix * 32767).astype('<i2').tobytes())
+
+
 # ------------------------------------------------------------ frames
 
 def frame(takes, n):
@@ -137,6 +194,12 @@ def frame(takes, n):
         first, count = plan.span(cut)
         if n < count: break
         n -= count
+    if plan.TAKES[cut[0]].get('wide'):
+        im = window(True).copy()
+        screen = Image.open(takes / cut[0] / ('%04d.png' % (first + n))).convert('RGB').resize(WIDE[2:], Image.LANCZOS)
+        screen.paste(wide_glass()[0], (0, 0), wide_glass()[0])
+        im.paste(screen, WIDE[:2], wide_glass()[1])
+        return im
     im = window().copy()
     file, words = cut[3]
     picture, lines = code(file)
@@ -168,13 +231,16 @@ def main():
         for i, s in enumerate(seconds): sheet.paste(frame(TAKES, int(s * plan.FPS)).resize((540, 960), Image.LANCZOS), (540 * i, 0))
         sheet.save(out)
         return
-    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1080x1920', '-r', str(plan.FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
+    engine(Path(source[0]), out + '.wav')
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1080x1920', '-r', str(plan.FPS), '-i', '-', '-i', out + '.wav', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
                            '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     with ProcessPoolExecutor(3, initializer=start, initargs=source) as pool:
         for a in range(0, plan.TOTAL, 24):     # one second at a time, so finished frames do not pile up
             for picture in pool.map(draw, range(a, min(plan.TOTAL, a + 24))): ff.stdin.write(picture)
     ff.stdin.close()
-    sys.exit(ff.wait())
+    done = ff.wait()
+    Path(out + '.wav').unlink()
+    sys.exit(done)
 
 
 if __name__ == '__main__': main()

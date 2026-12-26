@@ -4,16 +4,17 @@ using System.Linq;
 using Angkot3D;
 using Angkot3D.Tests;
 
-/// <summary>Plays the trip without pictures and lists what happens when: dotnet run -- seed level out.txt</summary>
+/// <summary>Plays the trip without pictures and lists what happens when: dotnet run -- seed level out.txt route [roadside]</summary>
 static class Scout
 {
     static void Main(string[] a)
     {
         uint seed = uint.Parse(a[0]);
         int level = int.Parse(a[1]);
-        Shift s = Director.Begin(Fixture.Rules(), Fixture.Map(), Fixture.Stations(), Fixture.Holidays(), seed, level);
+        string route = a[3];
+        Shift s = Director.Begin(Fixture.Rules(), Fixture.Map(route), Fixture.Stations(route), Fixture.Holidays(), seed, level);
         var layout = new HudLayout(750f);
-        var d = new Director(s, layout, new TouchRouter(layout));
+        var d = new Director(s, layout, new TouchRouter(layout), roadside: a.Length > 4);
         string rain = s.Trip.rainFrom == null ? "dry" : string.Join(" ", s.Trip.rainFrom.Select((f, i) => f.ToString("0") + "-" + s.Trip.rainTo[i].ToString("0")));
         using (var log = new StreamWriter(a[2]))
         {

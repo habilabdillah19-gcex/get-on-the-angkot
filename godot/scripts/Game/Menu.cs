@@ -118,7 +118,8 @@ namespace Angkot3D
             for (int i = first; i < Words.Length && x < (sideways ? 330f : 360f); i++)
             {
                 float near = Mathf.Clamp(1f - Mathf.Abs(i - slid), 0f, 1f), size = Mathf.Lerp(21f, 40f, near);
-                if (i == first && gone > 0.01f) x -= gone * (pen.Measure(Words[i], 40f) + 16f);
+                // as wide as it is drawn, so that the next word comes to rest exactly at the edge
+                if (i == first) x -= gone * (pen.Measure(Words[i], size) + 16f);
                 Color c = Pen.Fade(Pen.Ivory, Mathf.Lerp(0.42f, 1f, near) * (i == first ? 1f - gone : 1f));
                 float w = pen.Display(Words[i], x, y + (40f - size) * 0.93f, size, c);
                 int k = i;

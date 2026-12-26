@@ -17,8 +17,11 @@ sealed class Director
     readonly BotDriver bot;
     readonly string ngetemAt;
     readonly float scrapeFrom;
+    readonly bool roadside;
     float waiting, called, ordered, forbidden, aiming;
-    bool ngetemDone, forbiddenDone, scraped, horned;
+    bool ngetemDone, forbiddenDone, scraped, passed, aborted;
+    TrafficCar passing;
+    float beside;
 
     public float Time { get; private set; }
     /// <summary>What the script is doing, for the log.</summary>
@@ -32,12 +35,14 @@ sealed class Director
         return Shift.Load(first.Save(), rules, map, stations, days);
     }
 
-    public Director(Shift shift, HudLayout layout, TouchRouter router, string ngetemAt = "OTISTA", float scrapeFrom = 2700f)
+    public Director(Shift shift, HudLayout layout, TouchRouter router, string ngetemAt = null, float scrapeFrom = 0f, bool roadside = false)
     {
         s = shift;
         this.router = router;
-        this.ngetemAt = ngetemAt;
-        this.scrapeFrom = scrapeFrom;
+        this.roadside = roadside;
+        bool north = shift.Map.routeId == "07";
+        this.ngetemAt = ngetemAt ?? (north ? "KOREM" : "OTISTA");
+        this.scrapeFrom = scrapeFrom > 0f ? scrapeFrom : north ? 5700f : 2700f;
         hands = new Thumbs(layout, router);
         bot = new BotDriver(shift) { WantsFuel = true };
     }
@@ -93,7 +98,7 @@ sealed class Director
             Act = "ngetem";
             waiting += dt;
             called -= dt;
-            if (waiting > 6f && called <= 0f && s.CanCallOut)
+            if (waiting > 1f && called <= 0f && s.CanCallOut)
             {
                 int at = Button(DriverAction.Call);
                 if (s.CallOut() && at >= 0) hands.Press(Control.Action1 + at);
@@ -103,7 +108,21 @@ sealed class Director
             ngetemDone = true;
         }
 
-        // stops on Alun-alun, where the sign forbids it, until the officer has spoken
+        // for once stops between the stops, for whoever calls "Kiri, Bang!"
+        bot.Everywhere = roadside && car.Z > 1400f && car.Z < 5400f;
+        if (s.Map.routeId == "07" && s.Encounter == null && !s.DoorOpen)
+        {
+            // too fast over the flyover
+            if (car.Z > 1870f && car.Z < 2290f)
+            {
+                Act = "fast";
+                wish = Go(s.Map.Section(car.Z).own[1], Math.Min(19f, Allowed(Gap() - 3f)));
+                return true;
+            }
+            if (Overtakes(dt, out wish)) return true;
+        }
+
+        // stops where the sign forbids it, until the officer has spoken
         StopZone no = s.Map.Stop("LARANGAN");
         if (!forbiddenDone && car.Z > no.z - 30f && car.Z < no.z + 8f)
         {
@@ -141,6 +160,38 @@ sealed class Director
         // stands still first, then the careful driver gets out
         Act = "talk";
         return !car.Stopped;
+    }
+
+    /// <summary>Where the street has one lane each way: past a slow car over the other side, when nobody comes for a long way.</summary>
+    bool Overtakes(float dt, out DriverInput wish)
+    {
+        VehicleModel car = s.Car;
+        wish = default(DriverInput);
+        if (passed || s.Zone != null && passing == null) return false;
+        float home = s.Map.Section(car.Z).own[0];
+        if (passing == null)
+        {
+            if (car.Z < 6640f || car.Z > 8400f || Math.Abs(car.X - home) > 0.6f || s.Map.stops.Any(z => z.z > car.Z - 5f && z.z < car.Z + 70f)) return false;
+            var ahead = s.Traffic.Cars.Where(c => c.Path.way > 0 && Math.Abs(c.X - car.X) < 1.8f && c.Z > car.Z).OrderBy(c => c.Z).Take(2).ToList();
+            if (ahead.Count == 0 || ahead[0].Kind == CarKind.Motor || ahead[0].Z - car.Z > 12f || ahead[0].Speed < 1f || ahead[0].Speed > 8.5f || ahead.Count > 1 && ahead[1].Z - ahead[0].Z < 8f) return false;
+            if (s.Traffic.Cars.Any(c => c.Path.way < 0 && c.X < 4f && c.Z > car.Z - 5f && c.Z < car.Z + 58f)) return false;
+            if (s.People.OccupiedAhead(car.Z) < 60f) return false;
+            passing = ahead[0];
+            s.PressSignal(TurnSignal.Right);
+        }
+        Act = "overtake";
+        beside += dt;
+        // somebody comes after all: back behind the slow car
+        if (car.X > 0f && s.Traffic.OncomingDistance(car) < 34f || beside > 5f && car.Z < passing.Z + 4f) aborted = true;
+        bool past = aborted || car.Z > passing.Z + 7f;
+        if (past && s.Signals.State != TurnSignal.Left) s.PressSignal(TurnSignal.Left);
+        wish = Go(past ? home : beside < 0.4f ? home : 1.5f, aborted ? Math.Min(passing.Speed - 1f, Allowed(Gap() - 2f)) : 13.4f);
+        if (past && Math.Abs(car.X - home) < 0.5f || beside > 25f)
+        {
+            passed = true;
+            if (s.Signals.State != TurnSignal.Off) s.PressSignal(s.Signals.State);
+        }
+        return true;
     }
 
     static float Allowed(float distance) { return distance <= 0.15f ? 0f : (float)Math.Sqrt(2f * 2f * distance); }

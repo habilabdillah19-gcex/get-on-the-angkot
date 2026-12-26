@@ -19,11 +19,12 @@ lights_and_shadows/directional_shadow/size=512
 def film(job):
     name, frames, out, draft, part = job
     take = plan.TAKES[name]
-    args = ['reel=' + take.get('reel', 'trip'), 't=%g' % take.get('t', 0), 'out=%s' % (out / name), 'frames=' + ','.join('%d-%d' % f for f in frames), 'does=' + ';'.join(take.get('does', []))]
-    if take.get('rear'): args.append('rear')
+    args = ['route=' + take.get('route', '07'), 'seed=%d' % take.get('seed', 11), 'reel=' + take.get('reel', 'trip'), 't=%g' % take.get('t', 0), 'out=%s' % (out / name), 'frames=' + ','.join('%d-%d' % f for f in frames), 'does=' + ';'.join(take.get('does', []))]
+    args += [k for k in ('rear', 'roadside') if take.get(k)]
     if draft: args += ['every=12', 'shadows=0', 'msaa=0', 'mirrors=0']
     elif 'reel' not in take: args.append('shadows=0')     # the shade of the trees is painted on the road as well
     size = '240x520' if draft else '720x1560'
+    if take.get('wide'): size = 'x'.join(size.split('x')[::-1])
     began = time.time()
     with open(out / ('%s_%d.log' % (name, part)), 'w') as log:
         subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1600x1600x24', 'godot', '--audio-driver', 'Dummy', '--path', str(ROOT / 'godot'), '--resolution', size, '--fixed-fps', str(plan.FPS), '--', *args], stdout=log, stderr=log)

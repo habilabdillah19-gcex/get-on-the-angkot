@@ -177,6 +177,7 @@ namespace Angkot3D
             Vector3 at = Below + now.At, eye = Below + new Vector3(now.At.X, 0f, now.At.Z) + Space.Yaw(angle) * Space.At(0f, now.Height, far);
             // never through a wall
             eye.X = Mathf.Clamp(eye.X, -Wide + 0.4f, Wide - 0.4f);
+            eye.Z = Mathf.Clamp(eye.Z, -Deep + 0.5f, Deep - 0.5f);
             float tall = 2f * far * Mathf.Tan(Mathf.DegToRad(camera.Fov / 2f));
             camera.Fov = upright ? 58f : 40f;
             // upright the words are below the angkot, sideways they are to its left
