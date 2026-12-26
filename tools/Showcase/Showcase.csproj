@@ -8,9 +8,9 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Recorder.cs" />
+    <Compile Include="Scout.cs" />
     <Compile Include="Thumbs.cs" />
-    <Compile Include="Story.cs" />
+    <Compile Include="Director.cs" />
     <Compile Include="../../godot/scripts/Simulation/**/*.cs" />
     <Compile Include="../../tests/Driver/**/*.cs" />
     <Compile Include="../../tests/Core/Fixture.cs" />

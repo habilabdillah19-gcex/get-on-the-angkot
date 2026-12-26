@@ -83,13 +83,15 @@ Game hanya memberi teguran, relokasi, inspeksi, dan penurunan reputasi. Tidak ad
 
 ## Pictures and film in Blender
 
-`tools/Showcase` plays a trip with the real rules, two thumbs on the game's own `TouchRouter`, and logs it. Blender renders the logged moment and the display is drawn from the same log. These are renders, not recordings of the app.
+`tools/Showcase` films the running game in Godot on a computer. `Director.cs` plays the trip with the real rules, through the game's own touch controls. The pictures come from the game itself, but not from a phone.
 
-1. `dotnet run -c Release --project tools/Showcase -- runs/trip.json 3 keep=300-400,2618-2636 look=787` plays the whole route and writes only these metres. `look` presses "Cek spion" at that second.
-2. `python3 blender/showcase.py runs pictures trip@787.9` renders one moment.
-3. `python3 tools/Showcase/still.py runs pictures trip@787.9` draws the display over it.
+1. `dotnet run -c Release --project tools/Showcase -- 3 5 trip.txt` plays the trip of seed 3 at level 5 without pictures and lists what happens when.
+2. `plan.py` holds the takes and the cuts.
+3. `cd godot; Reel=1 dotnet build` adds the camera (`Reel.cs`) to the game. A normal build leaves it out.
+4. `python3 tools/Showcase/film.py takes draft` films every 12th picture, without `draft` all of them. A take that was interrupted goes on where it stopped.
+5. `python3 tools/Showcase/reel.py takes fonts reel.mp4` puts the pictures in the window.
 
-`plan.py`, `Story.cs` and `reel.py` made the 60 second reel of v0.3.0. Their cuts belong to the old street of one segment and must be chosen again for this route.
+Build again without `Reel=1` before exporting an APK.
 
 ## Rit: waktu, ngetem, hujan, dan penghargaan
 

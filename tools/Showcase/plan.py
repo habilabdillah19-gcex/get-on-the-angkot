@@ -1,40 +1,63 @@
-"""The 60 second reel, cut by cut. Used by blender/showcase.py (pictures) and reel.py (phone, display, window).
+"""The 90 second reel of v0.8.1, cut by cut. film.py films the takes in the game, reel.py puts them on the phone.
 
-run: which recorded trip. t: second of that trip at the start of the cut; time then runs as in the game, or
-stands still under a page.
-
-The cuts below belong to the trip of v0.3.0 (Story.cs, one segment, 420 s). On the full route of v0.4.0 the times and
-places differ: record a trip, choose new cuts here. blender/showcase.py run@second renders one picture meanwhile.
- code: file and text that the editor on the right shows."""
+A take is one stretch of play. t: second of the trip at its first picture (the trip of Director.cs, seed 3, level 5; Scout.cs
+lists what happens when). does: what the hands do, by picture number. Every cut shows pictures of one take:
+at: second within the take, sec: how long, code: file and text that the editor on the right shows."""
 FPS = 24
-SHOTS = [
-    dict(id='welcome', run='trip', t=0.1, sec=1.75, page='welcome', code=('Game/Pages.cs', 'public void Welcome')),
-    dict(id='start', run='trip', t=0.4, sec=4.0, code=('Simulation/UI/TouchRouter.cs', 'public DriverInput Input')),
-    dict(id='halte', run='trip', t=11.2, sec=3.0, code=('Simulation/Core/Shift.cs', 'public bool ToggleDoor')),
-    dict(id='jpo', run='trip', t=21.25, sec=5.5, code=('Simulation/Routes/RouteMap.cs', 'class Landmark')),
-    dict(id='satpol', run='trip', t=33.0, sec=6.5, code=('Simulation/NPC/Patrol.cs', 'public void Step')),
-    dict(id='map', run='trip', t=47.5, sec=1.5, page='map', code=('Game/Pages.cs', 'public void Map')),
-    dict(id='pass', run='trip', t=75.6, sec=9.0, code=('Simulation/Core/Shift.cs', 'void WatchOtherSide')),
-    dict(id='scold', run='late', t=89.0, sec=4.0, code=('Simulation/NPC/Traffic.cs', 'void Scold(')),
-    dict(id='spbu', run='trip', t=92.0, sec=5.0, code=('Simulation/Economy/FuelTank.cs', 'public')),
-    dict(id='pump', run='trip', t=98.3, sec=1.5, page='pump', code=('Game/Pages.cs', 'public void Fuel')),
-    dict(id='crash', run='trip', t=113.7, sec=3.5, code=('Simulation/Vehicle/VehicleDamage.cs', 'public')),
-    dict(id='jam', run='trip', t=135.0, sec=4.0, code=('Simulation/NPC/Traffic.cs', 'void Filter(')),
-    dict(id='turn', run='trip', t=155.0, sec=4.75, code=('Game/AngkotView.cs', 'void LateUpdate')),
-    dict(id='end', run='trip', t=173.0, sec=1.5, code=('Simulation/UI/HudState.cs', 'public static List<DriverAction> Actions')),
-    dict(id='result', run='trip', t=190.6, sec=1.5, page='result', code=('Game/Pages.cs', 'public bool ForPhase')),
-    dict(id='day', run='trip', t=190.6, sec=1.0, page='day', code=('Game/Pages.cs', 'void Result(')),
-    dict(id='rain', run='rain', t=24.0, sec=2.0, rain=True, code=('Game/Atmosphere.cs', 'void')),
+
+
+def swipe(n, x0, x1, y, pictures):
+    return ['%d down %g %g' % (n, x0, y)] + ['%d move %g %g' % (n + i, x0 + (x1 - x0) * i / pictures, y) for i in range(1, pictures + 1)] + ['%d up %g %g' % (n + pictures + 1, x1, y)]
+
+
+def tap(n, x, y): return ['%d down %g %g' % (n, x, y), '%d up %g %g' % (n + 3, x, y)]
+
+
+TAKES = {
+    # the garage and, after the touch on the number plate, the scene in Terminal Baranangsiang
+    'garage': dict(reel='garage', does=swipe(24, 150, 205, 250, 26) + tap(66, 150, 455) + tap(96, 90, 455) + tap(138, 180, 690)),
+    'start': dict(t=0.3),
+    'ngetem': dict(t=203.0),
+    'pull': dict(t=247.6, does=['36 mirror']),
+    'istana': dict(t=580.5, does=['16 look 52', '92 look 0']),
+    'cross': dict(t=591.0, does=['50 horn']),
+    'rear': dict(t=603.0, does=['12 camera']),
+    'satpol': dict(t=686.6),
+    'rain': dict(t=788.6),
+    'market': dict(t=1060.0),
+    'scrape': dict(t=1291.4),
+    'fuel': dict(rear=True, t=1459.0),
+    'end': dict(t=2069.6, does=tap(462, 180, 690)),
+}
+CUTS = [
+    ('garage', 0.25, 6.0, ('Game/Garage.cs', 'public void Refresh')),
+    ('garage', 6.3, 2.3, ('Game/RitScene.cs', 'static readonly Cut[] Leaving')),
+    ('garage', 9.8, 1.6, ('Game/RitScene.cs', 'static readonly Cut[] Leaving')),
+    ('garage', 12.2, 2.2, ('Simulation/Core/Level.cs', 'class Level')),
+    ('start', 0.0, 4.2, ('Simulation/UI/TouchRouter.cs', 'public DriverInput Input')),
+    ('ngetem', 0.8, 3.2, ('Simulation/Core/ShiftTrip.cs', 'float NgetemFor')),
+    ('ngetem', 11.2, 3.2, ('Simulation/Core/ShiftTrip.cs', 'void StandBy')),
+    ('ngetem', 25.8, 3.8, ('Simulation/Core/ShiftTrip.cs', 'float WaitingMood')),
+    ('ngetem', 36.9, 3.4, ('Simulation/Core/ShiftTrip.cs', 'public bool CallOut')),
+    ('pull', 0.6, 4.8, ('Game/CameraRig.cs', 'public void Refresh')),
+    ('istana', 0.0, 4.8, ('Simulation/Vehicle/HeadTurn.cs', 'public')),
+    ('cross', 0.4, 4.4, ('Simulation/NPC/Pedestrians.cs', 'public')),
+    ('rear', 0.0, 5.0, ('Simulation/NPC/Traffic.cs', 'void Filter(')),
+    ('satpol', 1.2, 4.8, ('Simulation/NPC/Patrol.cs', 'public void Step')),
+    ('rain', 0.8, 4.8, ('Simulation/Core/ShiftTrip.cs', 'void FollowRain')),
+    ('market', 1.0, 3.4, ('Simulation/Routes/RouteMap.cs', 'class Section')),
+    ('scrape', 0.8, 7.6, ('Simulation/Core/ShiftEncounter.cs', 'bool Scraped')),
+    ('fuel', 0.4, 3.6, ('Simulation/Economy/FuelTank.cs', 'public')),
+    ('end', 0.6, 1.4, ('Simulation/UI/HudState.cs', 'public static List<DriverAction> Actions')),
+    ('end', 3.7, 2.6, ('Game/RitScene.cs', 'static readonly Cut[] Arriving')),
+    ('end', 6.9, 2.2, ('Game/RitScene.cs', 'static readonly Cut[] Arriving')),
+    ('end', 10.8, 10.7, ('Game/AwardPage.cs', 'void DrawAward')),
 ]
 
 
-def frames(shot):
-    """How many pictures the cut needs; pages lie over one frozen picture, as in the game."""
-    return 1 if shot.get('page') else round(shot['sec'] * FPS)
+def span(cut):
+    """First picture of the cut in its take, and how many."""
+    return round(cut[1] * FPS), round(cut[2] * FPS)
 
 
-def moment(shot, i):
-    return shot['t'] + (0 if shot.get('page') else i / FPS)
-
-
-assert sum(round(s['sec'] * FPS) for s in SHOTS) == 60 * FPS, sum(s['sec'] for s in SHOTS)
+TOTAL = sum(span(c)[1] for c in CUTS)

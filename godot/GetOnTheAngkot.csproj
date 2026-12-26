@@ -7,4 +7,8 @@
     <Optimize>true</Optimize>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+  <!-- only for filming the reel on a computer: Reel=1 dotnet build godot -->
+  <ItemGroup Condition="'$(Reel)' == '1'">
+    <Compile Include="../tools/Showcase/Reel.cs;../tools/Showcase/Director.cs;../tools/Showcase/Thumbs.cs;../tests/Driver/BotDriver.cs" />
+  </ItemGroup>
 </Project>

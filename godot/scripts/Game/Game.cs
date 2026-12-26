@@ -108,6 +108,7 @@ namespace Angkot3D
         /// <summary>For checks of the picture on a computer, see Preview.cs. Not part of the app.</summary>
         partial void Prepared();
         partial void Drawn();
+        partial void Notch(ref Rect2 whole);
 
         public static Shift Fresh(uint seed = 0, Weather? weather = null)
         {
@@ -183,6 +184,7 @@ namespace Angkot3D
         Rect2 Area()
         {
             var whole = new Rect2(Vector2.Zero, GetViewport().GetVisibleRect().Size);
+            Notch(ref whole);
             if (!OS.HasFeature("mobile")) return whole;
             Rect2I safe = DisplayServer.GetDisplaySafeArea();
             Rect2 part = whole.Intersection(new Rect2(safe.Position, safe.Size));

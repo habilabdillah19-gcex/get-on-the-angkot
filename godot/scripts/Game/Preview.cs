@@ -27,6 +27,7 @@ namespace Angkot3D
                 string[] pair = a.Split('=', 2);
                 wish[pair[0]] = pair.Length > 1 ? pair[1] : "";
             }
+            if (wish.ContainsKey("reel")) Film();
             if (!wish.ContainsKey("shot") && !wish.ContainsKey("stats")) return;
             wish.TryGetValue("shot", out string file);
             wish["base"] = file ?? "";
@@ -98,8 +99,13 @@ namespace Angkot3D
 
         static void Traffic(Shift s, int steps) { for (int i = 0; i < steps; i++) s.Step(Shift.FixedStep, new DriverInput(0f, 0f, 1f)); }
 
+        /// <summary>The camera of the reel, see tools/Showcase/Reel.cs.</summary>
+        partial void Film();
+        partial void Filmed();
+
         partial void Drawn()
         {
+            Filmed();
             if (shotIn < 0f) return;
             if (wish.TryGetValue("taps", out string list) && list.Length > 0)
             {
