@@ -260,7 +260,7 @@ namespace Angkot3D
             Section here = map.Section(z);
             int own = lane.Path.way > 0 ? here.own.Length : here.back.Length;
             // where two lanes have become one, both of their streams share it
-            return Math.Max(18.5f / density, 14f) * (own == 1 ? 1.75f : here.id == "otista" && lane.Path.id != "north_left" && lane.Path.id != "north_right" ? 2f : 1f);
+            return Math.Max(18.5f / density, 14f) * (own == 1 ? 1.75f : own == 3 ? lane.Path.share : 1f);
         }
 
         /// <summary>Keeps the stretch round the angkot busy: at first all of it, later only at its two ends, out of sight.</summary>
@@ -658,8 +658,8 @@ namespace Angkot3D
             float shift = player.X + (VehicleModel.Width + car.Width) / 2f + 0.2f - (car.X - car.Lateral);
             bool passes = PlayerServes && player.Stopped && ahead > -reach - 0.5f && ahead < 24f && shift > car.Keep && shift <= 0.6f && Math.Cos(player.Heading) > 0.98;
             if (passes) car.LateralTarget = shift;
-            // whoever is already beside the angkot goes on past it before going back, also when the door shuts meanwhile
-            else if (Math.Abs(ahead) < reach + 0.5f && car.LateralTarget > car.Keep && car.LateralTarget <= 0.6f) return true;
+            // whoever is beside the angkot, or too close behind it to stop, goes on past it before going back, also when the door shuts meanwhile
+            else if (ahead > -reach - 0.5f && ahead < reach + 0.5f + car.Speed * (car.Reaction + 0.5f) + car.Speed * car.Speed / (2f * ComfortBrake) && car.LateralTarget > car.Keep && car.LateralTarget <= 0.6f) return true;
             else if (car.LateralTarget > car.Keep && car.LateralTarget <= 0.6f) car.LateralTarget = car.Keep;
             else return false;
             car.Lateral = Mathx.Toward(car.Lateral, car.LateralTarget, 0.5f * dt);

@@ -795,6 +795,7 @@ namespace Angkot3D
             var people = new List<Passenger>(Passengers.All);
             return new SaveData
             {
+                route = Map.routeId,
                 time = Clock.Now.ToString("s", CultureInfo.InvariantCulture), rit = Rit, day = Day, reputation = Reputation, openingCash = Ledger.OpeningCash,
                 condition = Damage.Condition, repairEstimate = Damage.RepairEstimate, collisions = Damage.Collisions, damageZones = Damage.Zones,
                 nextPassenger = Passengers.NextId, passengersServed = PassengersServed, taken = Taken, rivalTaken = RivalTaken, random = rng.State, x = Car.X, z = Car.Z, heading = Car.Heading,
@@ -808,6 +809,7 @@ namespace Angkot3D
         public static Shift Load(SaveData s, GameRules rules, RouteMap map, FuelStationTable stations, HolidayTable holidays)
         {
             if (s.schemaVersion != SaveData.CurrentVersion) throw new InvalidOperationException("Save format " + s.schemaVersion + " is not supported");
+            if (s.route != map.routeId) throw new InvalidOperationException("The save is on route " + s.route + ", not " + map.routeId);
             DateTime now = DateTime.ParseExact(s.time, "s", CultureInfo.InvariantCulture);
             var shift = new Shift(rules, map, stations, holidays, now, new Rng(s.random), s.rain ? Weather.Rain : Weather.Clear, s.career)
             {

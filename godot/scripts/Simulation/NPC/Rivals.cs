@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Angkot3D
 {
     /// <summary>
-    /// The other angkot drivers of route 03 who look for passengers. A rival pulls in where somebody waits, takes the
+    /// The other angkot drivers of the same route who look for passengers. A rival pulls in where somebody waits, takes the
     /// people who are quick enough, and drives on. Whoever already walks to the player's door is not taken away.
     /// </summary>
     public sealed class Rivals

@@ -9,9 +9,10 @@ namespace Angkot3D.Tests
     public sealed class TripTests
     {
         [TestCase(1u)] [TestCase(2u)] [TestCase(3u)] [TestCase(4u)] [TestCase(5u)] [TestCase(6u)] [TestCase(7u)] [TestCase(8u)]
-        public void T17_CompleteTripFromBaranangsiangToBubulak(uint seed)
+        [TestCase(1u, "07")] [TestCase(2u, "07")] [TestCase(3u, "07")] [TestCase(4u, "07")] [TestCase(5u, "07")] [TestCase(6u, "07")]
+        public void T17_CompleteTripFromTheFirstTerminalToTheLast(uint seed, string route = "03")
         {
-            Shift s = Fixture.Shift(seed);
+            Shift s = Fixture.Shift(seed, null, Weather.Clear, route);
             var visited = new HashSet<string>();
             var log = new List<string>();
             new BotDriver(s) { WantsFuel = true }.Drive(3600f, () =>

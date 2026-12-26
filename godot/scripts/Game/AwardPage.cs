@@ -55,7 +55,7 @@ namespace Angkot3D
             Rays(cx, cy, calm ? 8f : party * 7f, Reach(party, 0f, 0.5f), glory);
             if (glory >= 0.4f) Confetti(calm ? 3.2f : party - Slam, glory, across);
 
-            pen.Text("Rit " + s.Rit + ", Baranangsiang ke Bubulak", 0f, sideways ? 14f : height * 0.055f, 11f, Pen.Ivory, true, Align.Center, half);
+            pen.Text("Rit " + s.Rit + ", " + s.Map.direction, 0f, sideways ? 14f : height * 0.055f, 11f, Pen.Ivory, true, Align.Center, half);
             float hit = Reach(party, Slam, 0.3f);
             if (hit > 0f)
             {

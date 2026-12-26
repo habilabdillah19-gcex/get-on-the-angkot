@@ -1,0 +1,8 @@
+{
+  "source": "Letak dan sisi jalan dari data OpenStreetMap (ODbL). Jam buka dan antrean tidak diketahui, antrean adalah parameter simulasi. referenceKm dihitung dari awal rute.",
+  "stations": [
+    { "id": "DADALI", "name": "SPBU Dadali", "number": "", "address": "Jl. Dadali, sisi kiri jalan", "referenceKm": 4.9, "stopId": "", "queueSeconds": 0 },
+    { "id": "KS_TUBUN", "name": "SPBU KS Tubun", "number": "34-16109", "address": "Jl. K.S. Tubun, sisi kanan jalan", "referenceKm": 5.7, "stopId": "", "queueSeconds": 0 },
+    { "id": "KEDUNG_HALANG", "name": "SPBU Kedung Halang", "number": "34-16715", "address": "Jl. Raya Kedung Halang, sisi kiri jalan", "referenceKm": 7.5, "stopId": "SPBU", "queueSeconds": 6 }
+  ]
+}

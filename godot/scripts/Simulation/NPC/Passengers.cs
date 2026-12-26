@@ -285,7 +285,7 @@ namespace Angkot3D
                 if (at.Kind == StopKind.End || !Spawning) continue;
                 float ahead = at.z - car.Z;
                 if (ahead < 0f || ahead > Active) continue;
-                bool station = stop == "TAMAN_TOPI";
+                bool station = Array.IndexOf(map.busy, stop) >= 0;
                 // people already stand at a stop when it comes into view
                 if (seen.Add(stop)) for (int i = rng.Below(demand.Outside < 1f ? 2 : 4); i > 0; i--) AddWaiting(stop, RandomDestination(stop));
                 if (WaitingAt(stop) < QueueLimit && rng.Chance(demand.ArrivalRate(station) * Appeal * People * dt)) AddWaiting(stop, RandomDestination(stop));

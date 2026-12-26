@@ -46,7 +46,7 @@ namespace Angkot3D
 
         public string Name
         {
-            get { return Number <= 5 ? "Jalan lengang" : Number <= 10 ? "Mulai berebut" : Number <= 15 ? "Jam sibuk" : Number < Last ? "Sopir kawakan" : "Raja trayek 03"; }
+            get { return Number <= 5 ? "Jalan lengang" : Number <= 10 ? "Mulai berebut" : Number <= 15 ? "Jam sibuk" : Number < Last ? "Sopir kawakan" : "Raja trayek"; }
         }
     }
 }

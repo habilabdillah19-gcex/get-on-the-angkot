@@ -1,4 +1,5 @@
-"""The scenery of the whole route 03, from Terminal Baranangsiang to Terminal Bubulak.
+"""The scenery of a whole route: 03 from Terminal Baranangsiang to Terminal Bubulak, and with ROUTE=07 in the environment
+07 from Terminal Merdeka to Ciparigi (places_07.py; run 03 first, it makes the building kit and the motorcycles).
 
 Everything is placed from route_map.json, so the picture, the colliders and the minimap agree: z is the distance
 driven, x is metres to the right of the middle line. The route is far too long for one mesh, so it is cut up:
@@ -6,26 +7,45 @@ driven, x is metres to the right of the middle line. The route is far too long f
   Route_Places     public places and landmarks, one object each
   Kapten_Muslihat  station, square, cathedral and offices of that street
   Kit_*            shop houses, houses and larger blocks; props.json stretches one over every real building outline
-The game and the previews read props.json. The look of the buildings is modelled freely; position, width,
+Files of route 07 end in _07. The game and the previews read props.json. The look of the buildings is modelled freely; position, width,
 depth and distance from the street come from the map data."""
-import bisect, random
+import bisect, random, sys
 import build_street as B
 from build_street import decal, flat, floor, shop, workshop, prop, props, plate, street_name, gantry, post_sign, arch_window, hip, soft, H1, KERB
 from common import *
 
-MAP = json.loads((ROOT / 'godot/data/route_map.json').read_text())
+TAG = '' if ROUTE == '03' else '_' + ROUTE
+MAP = json.loads((ROOT / f'godot/data/route_map{TAG}.json').read_text())
 STOP = {s['id']: s for s in MAP['stops']}
 E, WALK = MAP['roadHalfWidth'], 2.55
 EDGE = E + WALK
-FIRST, LAST = -160, 9160
-KM0, KM1, KM = 2331, 2870, 2520                          # this stretch of Kapten Muslihat has its own scenery
+FIRST, LAST = int(MAP['roads'][0]['minZ']), int(MAP['roads'][0]['maxZ'])
+NOWHERE = -9999
+KM0, KM1, KM = (2331, 2870, 2520) if ROUTE == '03' else (NOWHERE, NOWHERE, 0)     # this stretch of Kapten Muslihat has its own scenery
 STEP = 100
 SECTIONS = MAP['sections']
 STREETS = MAP['streets']
 MOUTH = {s: sorted((q['z'] - q['width'] / 2, q['z'] + q['width'] / 2) for q in STREETS if q['side'] == s) for s in (-1, 1)}
 F = MAP['forecourts'][0]
-RAIL = MAP['rail']
+RAIL = MAP.get('rail', dict(minZ=NOWHERE, maxZ=NOWHERE))
+FLY = [(q['minZ'], q['maxZ']) for q in MAP.get('flyovers', [])]
+LOW, RAMP = 5.5, 95                                      # how far the ground lies below a flyover, and how long its ramps are
 JPO = MAP['footbridgeZ']
+
+
+def low(y):
+    """How far the ground beside the road lies below it: beside a flyover the road is up on its deck."""
+    return max([min(1, (y - a) / RAMP, (b - y) / RAMP) * LOW for a, b in FLY if a < y < b] or [0])
+
+
+# what stands where, for each route: arrows that turn, direction boards, slow down signs, parks along the right side, places without a wall or a cable
+ARROWS = {'03': [((376, 392), (-4.15, -1.55), 0), ((2285, 2305), (4.1, 1.4), 1), ((2285, 2305), (-4.1, -1.4), 0)], '07': [((612, 632), (3.5,), 1), ((612, 632), (-3.5, 0), 0), ((5545, 5585), (3.5,), 1), ((5545, 5585), (-3.5, 0), 0)]}[ROUTE]
+BOARDS = {'03': ((352, 'arah_kujang'), (1128, 'arah_surken'), (2276, 'arah_muslihat'), (2562, 'arah_anyar'), (2985, 'arah_veteran'), (4000, 'arah_gb'), (7800, 'arah_laladon'), (8290, 'arah_bubulak')),
+          '07': ((336, 'arah_mawar'), (598, 'arah_merdeka'), (1318, 'arah_martadinata'), (2766, 'arah_pemuda'), (4040, 'arah_dadali'), (5540, 'arah_tubun'), (6010, 'arah_sholeh'), (6556, 'arah_ciparigi'))}[ROUTE]
+SLOW = {'03': (560, 1700, 3300, 4600, 5400, 6500, 7600, 8600), '07': (215, 1000, 1700, 3100, 3860, 4560, 5900, 6700, 7300, 8250)}[ROUTE]
+GREEN = {'03': [(466, 1168), (1182, 1218), (1520, 1905), (2012, 2150), (2192, 2318)], '07': []}[ROUTE]
+OPEN = {'03': [(404, 470)], '07': []}[ROUTE]
+OVER = [(q['minZ'], q['maxZ']) for q in [MAP.get('overpass')] if q]
 
 
 class Chunks:
@@ -60,7 +80,7 @@ def free(side, a, b, margin=0):
     """True when no side street, forecourt, railway or bridge cuts the verge between a and b."""
     if side < 0 and a < F['maxZ'] + margin and b > F['minZ'] - margin or a < RAIL['maxZ'] + 1 + margin and b > RAIL['minZ'] - 1 - margin:
         return False
-    return not any(a < q1 + margin and b > q0 - margin for q0, q1 in MOUTH[side]) and not any(a < r['maxZ'] + margin and b > r['minZ'] - margin for r in MAP['bridges'])
+    return not any(a < q1 + margin and b > q0 - margin for q0, q1 in MOUTH[side] + FLY) and not any(a < r['maxZ'] + margin and b > r['minZ'] - margin for r in MAP['bridges'])
 
 
 def gaps(a, b, taken):
@@ -142,10 +162,10 @@ def ground():
             for y in range(int(q['minZ']) + 60, int(q['maxZ']) - 20, 190):
                 for x in q['own']:
                     arrow(x, y)
-    for y in (376, 392):
-        arrow(-4.15, y), arrow(-1.55, y)
-    for y in (2285, 2305):                               # Juanda goes on to the right
-        arrow(4.1, y, 1), arrow(1.4, y, 1), arrow(-4.1, y), arrow(-1.4, y)
+    for at, lanes, turn in ARROWS:
+        for y in at:
+            for x in lanes:
+                arrow(x, y, turn)
     # stop boxes: the same rectangles the rules use
     look = dict(Halte='Zone green', End='Zone green', Workshop='Zone cyan', Restricted='Zone red', Fuel='Zone cyan')
     for s in MAP['stops']:
@@ -183,11 +203,11 @@ def ground():
             road[min(yy, w['maxZ'] - .1)].face(q if not fl else q[::-1], 'Concrete')
     for s in (-1, 1):
         holes = MOUTH[s] + bridges + ([(F['minZ'], F['maxZ'])] if s < 0 else [])
-        for a, b in gaps(FIRST, LAST, holes + [(KM0 + 2, KM1)]):
+        for a, b in gaps(FIRST, LAST, holes + FLY + [(KM0 + 2, KM1)]):
             for c, d in cuts(a, b):
                 x0, x1 = sorted((s * EDGE, s * 13))
                 floor(road[c], x0, c, x1, d, KERB - .006, 'Concrete' if (c // 300) % 2 else 'Plaza', 10)
-        for a, b in gaps(FIRST, LAST, bridges):
+        for a, b in gaps(FIRST, LAST, bridges + FLY):
             for c, d in cuts(a, b):
                 x0, x1 = sorted((s * (13 if not (KM0 + 2 < c < KM1) else EDGE), s * 130))
                 floor(road[c], x0, c, x1, d, -.03, 'Grass', 60)
@@ -224,7 +244,47 @@ def ground():
                 flat(road[y], s * (E - .2) - .2, y, s * (E - .2) + .2, y + .6, .014, 'Dark steel')
     for r in MAP['bridges']:
         bridge(road[(r['minZ'] + r['maxZ']) / 2], r)
+    for a, b in FLY:
+        flyover(road, a, b)
     return road
+
+
+def flyover(road, a, b):
+    """The road on its deck: concrete barriers with lamps, and on both sides the lower ground with the railway in the middle."""
+    rail = (a + b) / 2 - 31.5                            # 2065, where the line Jakarta - Bogor passes under it
+    for c, d in cuts(a, b):
+        m, n = road[c], max(1, round((d - c) / 10))
+        for i in range(n):
+            p, q = c + (d - c) * i / n, c + (d - c) * (i + 1) / n
+            u, v = low(p), low(q)
+            for s in (-1, 1):
+                rows = [[(s * x, y, -h) for x in (E + .55, 9, 16, 30, 60, 130)] for y, h in ((p, u + .03), (q, v + .03))]
+                m.grid(rows, 'Concrete' if abs((p + q) / 2 - rail) < 9 else 'Grass', smooth=False, flip=s < 0)
+                m.grid([[(s * (E + .55), y, z) for z in (-h - .1, 0)] for y, h in ((p, u), (q, v))], 'Wall worn', smooth=False, flip=s < 0)
+                m.box((s * (E + .33), (p + q) / 2, .45), (.42, q - p, .90), 'Concrete')
+                m.box((s * (E + .33), (p + q) / 2, .94), (.52, q - p, .08), 'Trim stone')
+                m.tube([(s * (E + .33), p, 1.25), (s * (E + .33), q, 1.25)], .035, 'Steel', 6)
+                m.box((s * (E + .33), p, 1.1), (.06, .06, .3), 'Steel')
+    m = road[rail]
+    for s in (-1, 1):                                    # two tracks with their overhead line, and a train that waits
+        for t in (-2.6, 2.6):
+            y = rail + t
+            m.box((s * 68, y, -LOW + .05), (124, 3.2, .18), 'Trim stone')
+            for k in (-.53, .53):
+                m.box((s * 68, y + k, -LOW + .22), (124, .07, .14), 'Steel')
+            m.tube([(s * (E + .7), y, -LOW + 5.1), (s * 130, y, -LOW + 5.1)], .015, 'Black plastic', 4, False)
+        for x in range(14, 130, 28):
+            m.box((s * x, rail + 5.6, -LOW + 3.2), (.22, .22, 6.4), 'Steel')
+            m.box((s * x, rail + 1.5, -LOW + 6.0), (.12, 8.4, .12), 'Steel')
+    for k in range(4):                                   # a commuter train without a name, seen from above
+        x = 22 + 20.4 * k
+        m.box((x, rail + 2.6, -LOW + 2.25), (20, 2.95, 2.9), 'Paint Silver')
+        m.box((x, rail + 2.6, -LOW + 3.82), (19.6, 2.5, .28), 'Paint Grey')
+        for q in (-1, 1):
+            m.box((x, rail + 2.6 + q * 1.49, -LOW + 2.55), (18.4, .03, .85), 'Car glass')
+            m.box((x, rail + 2.6 + q * 1.49, -LOW + 1.35), (20, .03, .30), 'Pump red')
+        for u in (-6, 0, 6):
+            m.box((x + u, rail + 2.6, -LOW + 4.05), (2.6, 1.7, .3), 'Dark steel')
 
 
 def bridge(m, r):
@@ -247,6 +307,8 @@ def bridge(m, r):
         for y in (a, b):
             m.box((x, y, KERB + .8), (.5, .5, 1.6), 'Lawang red' if red else 'Wall white')
             m.box((x, y, KERB + 1.65), (.62, .62, .12), 'Trim stone')
+    if r['id'] == 'cidepit':
+        board(m, -7.0, a - 1.2, 'pl_cidepit', 2.6, 2.5)
     if red or r['id'] in ('otista_1', 'cisadane'):
         id = 'pl_jembatan_merah' if red else 'pl_cisadane' if r['id'] == 'cisadane' else 'pl_ciliwung'
         board(m, -7.0, a - 1.2, id, 2.6, 2.5)
@@ -283,11 +345,12 @@ def furniture(road):
             plate(road[y], -5.85, y, 'zebra')
         else:
             board(road[y], -6.9, y, 'pl_penyeberangan', 2.5, 2.4)
-    for y in (560, 1700, 3300, 4600, 5400, 6500, 7600, 8600):
+    for y in SLOW:
         plate(road[y], -5.85, y, 'pelan')
-    y = RAIL['minZ'] - 100                               # as in the street: a yellow board 100 m before the line
-    board(road[y], -7.0, y - 5, 'pl_rel100', 2.7, 2.6)
-    plate(road[y], -5.85, RAIL['minZ'] - 40, 'kereta')
+    if RAIL['minZ'] > FIRST:                             # as in the street: a yellow board 100 m before the line
+        y = RAIL['minZ'] - 100
+        board(road[y], -7.0, y - 5, 'pl_rel100', 2.7, 2.6)
+        plate(road[y], -5.85, RAIL['minZ'] - 40, 'kereta')
     for q in STREETS:
         id = 'st_' + q['id']
         if id not in SIGNS:
@@ -300,7 +363,7 @@ def furniture(road):
         while not free(-1, y - 1, y + 1):
             y += 3
         street_name(road[y], -5.9, y, 'st_' + q['id'], 2.6)
-    for y, id in ((352, 'arah_kujang'), (1128, 'arah_surken'), (2276, 'arah_muslihat'), (2562, 'arah_anyar'), (2985, 'arah_veteran'), (4000, 'arah_gb'), (7800, 'arah_laladon'), (8290, 'arah_bubulak')):
+    for y, id in BOARDS:
         while not free(-1, y - 1, y + 1):
             y -= 2
         gantry(road[y], y, id)
@@ -321,7 +384,7 @@ def furniture(road):
     for y in range(FIRST + 14, LAST, 27):
         while not free(-1, y - .5, y + .5, .5) or any(a < y < b for a, b in boxes):
             y += 2
-        if KM0 - 5 < y < KM1:
+        if KM0 - 5 < y < KM1 or any(a - 20 < y < b + 14 for a, b in OVER):
             continue
         m, x = road[y], -7.7
         m.lathe((x, y, KERB), (0, 0, 1), [(0, .15), (8.8, .09), (8.8, 0)], 'Concrete', 10)
@@ -333,7 +396,7 @@ def furniture(road):
             m.lathe((x + .32, y, 6.2), (0, 0, 1), [(0, 0), (0, .26), (.75, .26), (.80, 0)], 'Dark steel', 12)
         tops.append(y)
     for a, b in zip(tops, tops[1:]):
-        if b - a < 60:
+        if b - a < 60 and not any(a < c < b for c, _ in OVER):
             for h, k, sag, r in ((8.42, -.73, .55, .012), (8.42, .73, .60, .012), (7.62, 0, .5, .011), (6.7, .08, .80, .026), (6.35, .12, .95, .020)):
                 road[a].tube([(-7.7 + k, a + (b - a) * t, h - sag * 4 * t * (1 - t)) for t in (i / 6 for i in range(7))], r, 'Black plastic', 4, False)
 
@@ -380,7 +443,7 @@ def verge(road, taken):
             prop('Tree', s * rnd.uniform(x0, x1), y, rnd.uniform(0, 360), rnd.uniform(k0, k1))
             y += every * rnd.uniform(.75, 1.25)
     # the botanical garden and the palace park run along the right side for almost two kilometres
-    green = [(466, 1168), (1182, 1218), (1520, 1905), (2012, 2150), (2192, 2318)]
+    green = GREEN
     for a, b in green:
         parts = gaps(a, b, MOUTH[1] + [(r['minZ'], r['maxZ']) for r in MAP['bridges']] + taken[1])
         for c, d in parts:
@@ -396,7 +459,7 @@ def verge(road, taken):
                     road[e].ellipsoid((9.8 + rnd.uniform(-.2, .3), y, .7), (.7, 1.1, .85), 'Hedge', 7, 5)
                     y += 1.9
     for s in (-1, 1):
-        for a, b in gaps(FIRST + 1, LAST - 1, MOUTH[s] + [(r['minZ'], r['maxZ']) for r in MAP['bridges']] + taken[s] + (green if s > 0 else [(F['minZ'], F['maxZ'])]) + [(KM0 - 4, KM1), (404, 470)]):
+        for a, b in gaps(FIRST + 1, LAST - 1, MOUTH[s] + [(r['minZ'], r['maxZ']) for r in MAP['bridges']] + taken[s] + (green if s > 0 else [(F['minZ'], F['maxZ'])]) + [(KM0 - 4, KM1), *OPEN, *FLY]):
             if b - a < 1.6:
                 continue
             kind = rnd.random()
@@ -483,7 +546,7 @@ def kit():
     for i, (w, style, floors, roof) in enumerate(((20, 'plain', 2, 'tile'), (26, 'glass', 3, 'flat'), (24, 'fins', 3, 'flat'), (32, 'mall', 3, 'flat'), (22, 'columns', 2, 'tile'), (38, 'plain', 3, 'flat'))):
         m, _ = building(w, 15, '', rnd.choice(['Wall white', 'Wall cream']), roof, style, floors, rnd)
         add(f'Kit_Block_{i}', w, 15, 'block', m)
-    for name, r in out:
+    for name, r in out if ROUTE == '03' else ():
         export(name, [r])
     clear()
 
@@ -501,7 +564,7 @@ def put(b, w, z, rnd, last, sort):
     q = pick(sort, w, rnd, last)
     last.append(q[0])
     del last[:-4]
-    prop(q[0], side * near, z, 90 * side, 1.0, stretch=round(w / q[1], 3), deep=round(max(.7, min(1.7, (b['maxX'] - b['minX']) / q[2])), 3))
+    prop(q[0], side * near, z, 90 * side, 1.0, stretch=round(w / q[1], 3), deep=round(max(.7, min(1.7, (b['maxX'] - b['minX']) / q[2])), 3), **({'up': -round(low(z), 2)} if low(z) else {}))
 
 
 def outlines():
@@ -902,9 +965,9 @@ PLACES = {
 SPECIAL = {'L1471', 'R7270', 'R8549', 'R3436'}           # the glass mall and the other filling stations
 
 
-def places():
+def named_places(rnd):
+    """The buildings in PLACES with their boards, yards and lamps."""
     from landmarks import building
-    rnd = random.Random(17)
     at = {b['id']: b for b in MAP['buildings']}
     for id, spec in PLACES.items():
         if id not in at:
@@ -944,6 +1007,31 @@ def places():
             B.post_sign(m, side * 7.0, b['minZ'] + 1, sign, 2.6, 2.5)
             FLOODS.append(dict(x=round(side * (near - 1.6), 1), z=round(c, 1), y=3.4, cool=False))
         m.object('Place_' + id)
+    return at
+
+
+def fuel_and_workshop(sign):
+    """The filling station and the workshop that the angkot can use."""
+    old, B.SIGNS['spbu'] = B.SIGNS['spbu'], B.SIGNS[sign]
+    before = set(bpy.data.objects)
+    B.spbu()
+    o = next(o for o in bpy.data.objects if o not in before)
+    o.name = 'Place_Spbu_Loji' if ROUTE == '03' else 'Place_Spbu_Own'
+    o.location.y = STOP['SPBU']['z'] - B.STOP['C']['z']
+    bpy.context.view_layer.update()
+    o.data.transform(o.matrix_basis)
+    o.matrix_basis = Matrix.Identity(4)
+    B.SIGNS['spbu'] = old
+    FLOODS.append(dict(x=-12.3, z=STOP['SPBU']['z'], y=4.6, cool=True))
+    m = Mesh()
+    m.add(workshop(9, 9, random.Random(3)), face(BENGKEL, -1))
+    m.object('Place_Bengkel')
+
+
+def places():
+    from landmarks import building
+    rnd = random.Random(17)
+    at = named_places(rnd)
     glass_mall(at['L1471'])
     tugu()
     lawang()
@@ -971,21 +1059,7 @@ def places():
     filling_station('Spbu_Panaragan', 1, 3440, 3472)
     filling_station('Spbu_Sindangbarang', 1, 7270, 7292)
     filling_station('Spbu_Bubulak', 1, 8549, 8579)
-    # SPBU Sindang Barang Loji, the one the angkot can use
-    old, B.SIGNS['spbu'] = B.SIGNS['spbu'], B.SIGNS['pl_spbu_loji']
-    before = set(bpy.data.objects)
-    B.spbu()
-    o = next(o for o in bpy.data.objects if o not in before)
-    o.name = 'Place_Spbu_Loji'
-    o.location.y = STOP['SPBU']['z'] - B.STOP['C']['z']
-    bpy.context.view_layer.update()
-    o.data.transform(o.matrix_basis)
-    o.matrix_basis = Matrix.Identity(4)
-    B.SIGNS['spbu'] = old
-    FLOODS.append(dict(x=-12.3, z=STOP['SPBU']['z'], y=4.6, cool=True))
-    m = Mesh()                                           # the workshop at its stop
-    m.add(workshop(9, 9, random.Random(3)), face(BENGKEL, -1))
-    m.object('Place_Bengkel')
+    fuel_and_workshop('pl_spbu_loji')
 
 
 def skyline():
@@ -995,13 +1069,15 @@ def skyline():
         y = FIRST
         while y < LAST - 12:
             w = rnd.uniform(9, 17)
-            park = s > 0 and (440 < y < 1180 or 1500 < y < 2331)
+            park = ROUTE == '03' and s > 0 and (440 < y < 1180 or 1500 < y < 2331)
             x, d = rnd.uniform(52, 74), rnd.uniform(8, 13)
             a, b = y, y + w
             y = b + rnd.uniform(0, 9)
-            if park or any(a < q1 + 1 and b > q0 - 1 for q0, q1 in MOUTH[s]) or any(a < r['maxZ'] + 3 and b > r['minZ'] - 3 for r in [*MAP['bridges'], RAIL]) or KM0 - 70 < a < KM1 and s > 0 and x < 66:
+            if park or any(a < q1 + 1 and b > q0 - 1 for q0, q1 in MOUTH[s]) or any(a < r['maxZ'] + 3 and b > r['minZ'] - 3 for r in [*MAP['bridges'], RAIL, *(dict(minZ=(q0 + q1) / 2 - 39, maxZ=(q0 + q1) / 2 - 24) for q0, q1 in FLY)]) or KM0 - 70 < a < KM1 and s > 0 and x < 66:
                 continue
-            block(out[a], s * x, (a + b) / 2, d, w, rnd.choice([3.4, 3.4, 6.6, 6.6, 9.8, 13]), rnd)
+            m, h = Mesh(), rnd.choice([3.4, 3.4, 6.6, 6.6, 9.8, 13])
+            block(m, s * x, (a + b) / 2, d, w, h, rnd)
+            out[a].add(m, Matrix.Translation((0, 0, -low((a + b) / 2))))
     for b in MAP['buildings']:                           # they hide the ends of side streets with traffic
         if b['id'].startswith(('hide_', 'end_')):
             x0, x1, z0, z1 = b['minX'], b['maxX'], b['minZ'], b['maxZ']
@@ -1197,21 +1273,29 @@ def lamps_and_carts(taken):
 
 if __name__ == '__main__':
     clear()
-    motorcycles()
-    kit()
-    kapten_muslihat()
-    places()
+    if ROUTE == '03':
+        motorcycles()
+        kit()
+        kapten_muslihat()
+        places()
+        extra = {1: [(2008, 2052), (F['minZ'], F['minZ']), (3440, 3472), (7270, 7292), (8549, 8579), (96, 158), (1167, 1177)], -1: [(7925, 7951), (8824, 8872), (1431, 1507)]}
+    else:
+        import places_07
+        kit()
+        PLACES.clear(), SPECIAL.clear()
+        PLACES.update(places_07.PLACES), SPECIAL.update(places_07.SPECIAL)
+        extra = places_07.places(sys.modules['__main__'])
     PLACES.update({id: None for id in SPECIAL})
     houses = list(bpy.context.scene.objects)
     for o in houses:
         soft(o, 30)
-    export('Route_Places', houses)
+    export('Route_Places' + TAG, houses)
     clear()
     road = ground()
     furniture(road)
     taken = outlines()
-    taken[1] += [(2008, 2052), (F['minZ'], F['minZ']), (3440, 3472), (7270, 7292), (8549, 8579), (96, 158), (1167, 1177)]
-    taken[-1] += [(BENGKEL['minZ'], BENGKEL['maxZ']), (7925, 7951), (8824, 8872), (1431, 1507), (F['minZ'], F['maxZ'])]
+    taken[1] += extra[1]
+    taken[-1] += [(BENGKEL['minZ'], BENGKEL['maxZ']), *extra[-1], (F['minZ'], F['maxZ'])]
     for id in PLACES:
         q = next((q for q in MAP['buildings'] if q['id'] == id), None)
         if q:
@@ -1220,10 +1304,11 @@ if __name__ == '__main__':
     lamps_and_carts(taken)
     wear(road)
     clutter(road, taken)
-    export('Route_Ground', road.objects() + skyline().objects())
+    export('Route_Ground' + TAG, road.objects() + skyline().objects())
     clear()
-    B.lamp(), B.signal(), B.cart()
-    out = ROOT / 'godot/data/props.json'
+    if ROUTE == '03':
+        B.lamp(), B.signal(), B.cart()
+    out = ROOT / f'godot/data/props{TAG}.json'
     out.write_text(json.dumps(dict(props=props, floods=FLOODS), separators=(',', ':')).replace('},{', '},\n{'))
     from collections import Counter
     print(len(props), 'props', Counter(p['model'].split('_')[0] for p in props), len(FLOODS), 'lamps')

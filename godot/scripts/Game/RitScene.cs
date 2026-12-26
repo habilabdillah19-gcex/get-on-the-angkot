@@ -5,8 +5,8 @@ using Godot;
 namespace Angkot3D
 {
     /// <summary>
-    /// The short scenes round a trip. Before it the driver walks to the angkot in Terminal Baranangsiang, in slow motion,
-    /// gets in and is on the road. After it the angkot stands in Terminal Bubulak and the driver walks away from it.
+    /// The short scenes round a trip. Before it the driver walks to the angkot in the first terminal, in slow motion,
+    /// gets in and is on the road. After it the angkot stands in the last terminal and the driver walks away from it.
     /// The rules stand still meanwhile; only the street outside goes on. A tap ends a scene.
     /// </summary>
     public sealed partial class RitScene : Node3D
@@ -29,6 +29,10 @@ namespace Angkot3D
         }
 
         const float PrologueTime = 9.2f, EpilogueTime = 7.6f, Fade = 0.35f;
+        /// <summary>Where route 03 starts and ends. The terminals of the other route are built the same way at their own place.</summary>
+        const float FirstZ = 100f, LastZ = 8847f;
+        /// <summary>How far the pictures of this scene are moved along the road.</summary>
+        float Along { get { return leaving ? shift.Map.startZ - FirstZ : shift.Map.endZ - LastZ; } }
         /// <summary>Between the two platforms of each terminal, on the side of the road where it really lies.</summary>
         static readonly Pt Start = new Pt(22.3f, 127f), Finish = new Pt(-19.3f, 8845f);
 
@@ -86,13 +90,13 @@ namespace Angkot3D
             done = after;
             time = walked = 0f;
             Active = Visible = true;
-            Pt at = leaving ? Start : Finish;
+            Pt at = (leaving ? Start : Finish) + new Pt(0f, Along);
             angkot.Place = Space.Pose(at.x, 0.06f, at.z, 0f);
             angkot.ArmsAway = true;
             driver.Appear(Walker(0f), 0f);
             places.Clear();
             // people who wait on the platforms, some talk to each other
-            float side = leaving ? 1f : -1f, z = leaving ? 117f : 8856f;
+            float side = leaving ? 1f : -1f, z = (leaving ? 117f : 8856f) + Along;
             foreach (Vector3 p in new[] { new Vector3(17.3f, 0f, 90f), new Vector3(16.9f, 1.3f, 160f), new Vector3(17.4f, 2.3f, 10f), new Vector3(29.2f, 9f, -80f), new Vector3(29.0f, 10.4f, -100f) })
                 places.Add(new KeyValuePair<Vector3, float>(Space.At(side * p.X, 0.37f, z + p.Y), Mathf.DegToRad(side * p.Z)));
             for (int i = 0; i < people.Count; i++) people[i].Appear(places[i].Key, places[i].Value);
@@ -115,8 +119,8 @@ namespace Angkot3D
         /// <summary>Where the driver is after so many metres on foot. The door of the driver is on the right.</summary>
         Vector3 Walker(float metres)
         {
-            if (leaving) return Space.At(Mathf.Lerp(23.9f, 23.45f, Mathf.Clamp(metres / 6f, 0f, 1f)), 0.06f, 120.6f + metres);
-            return Space.At(-18.35f + 0.02f * metres, 0.06f, 8846.4f + metres);
+            if (leaving) return Space.At(Mathf.Lerp(23.9f, 23.45f, Mathf.Clamp(metres / 6f, 0f, 1f)), 0.06f, 120.6f + Along + metres);
+            return Space.At(-18.35f + 0.02f * metres, 0.06f, 8846.4f + Along + metres);
         }
 
         /// <summary>After the angkot has its place for this picture. False when the scene has just ended.</summary>
@@ -148,11 +152,11 @@ namespace Angkot3D
             driver.Stand(Walker(walked), Mathf.DegToRad(faces), slow, false);
             for (int i = 0; i < people.Count; i++) people[i].Stand(places[i].Key, places[i].Value, slow, false);
 
-            Vector3 eye = cut.Eye.Lerp(cut.EyeEnd, t), at = cut.At.Lerp(cut.AtEnd, t);
+            Vector3 eye = cut.Eye.Lerp(cut.EyeEnd, t), at = cut.At.Lerp(cut.AtEnd, t), along = Space.At(0f, 0f, Along);
             bool wide = screen.X > screen.Y;
             camera.Fov = cut.Fov * (wide ? 0.72f : 1f);
             camera.Near = 0.08f;
-            camera.Transform = new Transform3D(Basis.LookingAt(at - eye), eye);
+            camera.Transform = new Transform3D(Basis.LookingAt(at - eye), eye + along);
             return true;
         }
 
@@ -165,8 +169,8 @@ namespace Angkot3D
             float x = 28f, y = layout.Height - (layout.Sideways ? 96f : 150f);
             if (leaving && time < 6.0f || still && leaving)
             {
-                pen.Display("Terminal Baranangsiang", x, y, 34f, Pen.Ivory);
-                pen.Text(shift.Clock.DayName + " " + shift.Clock.Text + ", rit " + shift.Rit + " menuju Bubulak", x, y + 42f, 12f, Pen.Amber, true);
+                pen.Display(shift.Map.start, x, y, 34f, Pen.Ivory);
+                pen.Text(shift.Clock.DayName + " " + shift.Clock.Text + ", rit " + shift.Rit + " menuju " + shift.Map.call, x, y + 42f, 12f, Pen.Amber, true);
             }
             else if (leaving)
             {
@@ -176,7 +180,7 @@ namespace Angkot3D
             }
             else
             {
-                pen.Display("Terminal Bubulak", x, y, 34f, Pen.Ivory);
+                pen.Display(shift.Map.finish, x, y, 34f, Pen.Ivory);
                 pen.Text(shift.Clock.DayName + " " + shift.Clock.Text + ", " + shift.Taken + " penumpang naik di rit ini", x, y + 42f, 12f, Pen.Amber, true);
             }
             pen.Text("Ketuk untuk lewati", x, y + 64f, 9f, Pen.Fade(Pen.Ivory, 0.7f));

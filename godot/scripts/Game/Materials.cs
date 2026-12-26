@@ -38,7 +38,14 @@ namespace Angkot3D
 
         public Materials()
         {
-            foreach (Spec spec in GameData.Read<Table>("art/materials").materials) materials.Add(spec.name, spec.shader.Length > 0 ? Worn(spec) : Make(spec));
+            Spec[] all = GameData.Read<Table>("art/materials").materials;
+            if (GameData.Route == "07")
+            {
+                // the angkots of this route are green over white and say 07
+                Array.Find(all, s => s.name == "Signs").albedo = "Signs_07.png";
+                Array.Find(all, s => s.name == "Angkot blue").color = Array.Find(all, s => s.name == "Angkot white").color;
+            }
+            foreach (Spec spec in all) materials.Add(spec.name, spec.shader.Length > 0 ? Worn(spec) : Make(spec));
         }
 
         public StandardMaterial3D this[string name] { get { return (StandardMaterial3D)Any(name); } }

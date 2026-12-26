@@ -178,19 +178,21 @@ namespace Angkot3D.Tests
             Assert.That(s.Damage.Collisions, Is.Zero);
         }
 
-        [Test]
-        public void ACarBesideTheAngkotHoldsItsLineWhenTheDoorShuts()
+        [TestCase(1f, 4f)] [TestCase(6f, 4.6f)] [TestCase(8f, 6.6f)]
+        public void ACarBesideOrCloseBehindTheAngkotHoldsItsLineWhenTheDoorShuts(float metres, float speed)
         {
             Shift s = AtStop("LOJI", 7, false);
             s.PressSignal(TurnSignal.Left);
             s.Car.Place(-4.15f, s.Car.Z, 0f);
-            TrafficCar beside = s.Traffic.Add("north_left", CarKind.Mpv, s.Traffic.Along("north_left", -2.45f, s.Car.Z - 12f), 4f);
+            TrafficCar beside = s.Traffic.Add("north_left", CarKind.Mpv, s.Traffic.Along("north_left", -2.45f, s.Car.Z - 28f), speed);
             // as the traffic on the street does in a single lane
             beside.Keep = beside.Lateral = beside.LateralTarget = -0.2f;
             s.ToggleDoor();
-            for (int i = 0; i < 1500 && beside.Z < s.Car.Z - 1f; i++) Fixture.Run(s, 0.02f);
-            Assert.That(beside.Z, Is.EqualTo(s.Car.Z - 1f).Within(0.5f), "beside the angkot");
+            for (int i = 0; i < 1500 && beside.Z < s.Car.Z - metres; i++) Fixture.Run(s, 0.02f);
+            Assert.That(beside.Z, Is.EqualTo(s.Car.Z - metres).Within(0.5f));
             s.ToggleDoor();
+            // the angkot pulls out as soon as it can
+            s.PressSignal(TurnSignal.Right);
             Fixture.Run(s, 8f);
             Assert.That(s.Damage.Collisions, Is.Zero);
             Assert.That(beside.Z, Is.GreaterThan(s.Car.Z + 5f), "has driven on");

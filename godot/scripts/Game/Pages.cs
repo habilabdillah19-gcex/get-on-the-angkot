@@ -194,7 +194,7 @@ namespace Angkot3D
         void DrawMap()
         {
             Shift s = source();
-            Begin("Peta trayek 03", "Baranangsiang ke Bubulak, 8,7 km. Data peta © kontributor OpenStreetMap", 0.86f);
+            Begin("Peta trayek " + s.Map.routeId, s.Map.direction + ", " + s.Map.LengthText + ". Data peta © kontributor OpenStreetMap", 0.86f);
             float wide = Wide + (sideways ? 0f : 28f), h = picture.RouteHeight(wide);
             if (sideways && h > height - y - 8f)
             {
@@ -296,9 +296,9 @@ namespace Angkot3D
         void Contest(Shift s)
         {
             Level next = Level.Of(s.Career.level);
-            pen.Display(!s.Won ? "Tetap di level " + s.Level.Number : s.Level.Number == Level.Last ? "Raja trayek 03" : "Naik ke level " + next.Number, side, y, 27f, s.Won ? Pen.Citrus : Pen.Amber);
+            pen.Display(!s.Won ? "Tetap di level " + s.Level.Number : s.Level.Number == Level.Last ? "Raja trayek " + s.Map.routeId : "Naik ke level " + next.Number, side, y, 27f, s.Won ? Pen.Citrus : Pen.Amber);
             y += 33f;
-            Line(!s.Won ? !s.OnTime ? "Terlambat " + HudState.MinSec(-s.TimeLeft) + ". Level hanya naik kalau sampai Bubulak sebelum waktu habis." : "Sopir lain membawa penumpang sama banyak atau lebih banyak. Ngetem sebentar di halte ramai bisa menambah penumpang." : s.Level.Number == Level.Last ? "Tidak ada sopir lain yang membawa penumpang sebanyak Anda." : next.Name + ": " + next.Rivals + " angkot saingan di jalan.", 10f, Pen.Ivory, 32f);
+            Line(!s.Won ? !s.OnTime ? "Terlambat " + HudState.MinSec(-s.TimeLeft) + ". Level hanya naik kalau sampai " + s.Map.call + " sebelum waktu habis." : "Sopir lain membawa penumpang sama banyak atau lebih banyak. Ngetem sebentar di halte ramai bisa menambah penumpang." : s.Level.Number == Level.Last ? "Tidak ada sopir lain yang membawa penumpang sebanyak Anda." : next.Name + ": " + next.Rivals + " angkot saingan di jalan.", 10f, Pen.Ivory, 32f);
             Hud.Rivalry(pen, s, new DpRect(side, y + 13f, Wide, 5f));
             y += 26f;
         }

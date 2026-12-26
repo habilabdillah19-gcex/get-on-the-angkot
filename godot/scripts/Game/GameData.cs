@@ -15,7 +15,8 @@ namespace Angkot3D
             /// <summary>For traffic lights: this pole stands in the side street.</summary>
             public bool cross;
             /// <summary>stretch and deep fit a model of the building kit to the width and depth of a real outline.</summary>
-            public float x, z, yaw, scale = 1f, stretch = 1f, deep = 1f;
+            /// <summary>up is below zero where the ground lies lower than the road, beside a flyover.</summary>
+            public float x, z, up, yaw, scale = 1f, stretch = 1f, deep = 1f;
         }
 
         /// <summary>Lamp in the yard of one of the buildings along the street.</summary>
@@ -38,10 +39,16 @@ namespace Angkot3D
             return rules;
         }
 
-        public static RouteMap Map() { return Read<RouteMap>("data/route_map"); }
-        public static FuelStationTable Stations() { return Read<FuelStationTable>("data/fuel_stations"); }
+        public static readonly string[] Routes = { "03", "07" };
+        /// <summary>The route whose files are read when none is named.</summary>
+        public static string Route = Routes[0];
+
+        static string File(string name, string route) { return "data/" + name + ((route ?? Route) == Routes[0] ? "" : "_" + (route ?? Route)); }
+
+        public static RouteMap Map(string route = null) { return Read<RouteMap>(File("route_map", route)); }
+        public static FuelStationTable Stations(string route = null) { return Read<FuelStationTable>(File("fuel_stations", route)); }
         public static HolidayTable Holidays() { return Read<HolidayTable>("data/calendar"); }
-        public static PropTable Props() { return Read<PropTable>("data/props"); }
+        public static PropTable Props() { return Read<PropTable>(File("props", null)); }
 
         public static T Read<T>(string file) where T : class
         {

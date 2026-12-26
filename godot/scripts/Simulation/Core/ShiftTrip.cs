@@ -7,7 +7,7 @@ namespace Angkot3D
     public sealed partial class Shift
     {
         /// <summary>Stops where the next section of the countdown begins. The whole route in one piece would take 31 to 47 minutes.</summary>
-        static readonly string[] SectionEnds = { "TAMAN_TOPI", "LOJI", "END" };
+        string[] SectionEnds { get { return Map.legs; } }
         public const int RoundOfTrips = 10, RainyTrips = 4;
         const float CallEvery = 5f, CallLasts = 9f;
 
@@ -88,6 +88,36 @@ namespace Angkot3D
             wasRaining = now;
         }
 
+        // ---------------------------------------------------------------- another route
+
+        /// <summary>The angkot can go to another route between two trips or from the road, but not away from an accident or an officer.</summary>
+        public bool CanChangeRoute { get { return Phase == ShiftPhase.Driving || Phase == ShiftPhase.RitDone; } }
+
+        /// <summary>
+        /// The same driver, day, money, angkot and career on another route. A trip on the way ends there without a result,
+        /// and the drive to the other terminal takes as long as the way back after a trip.
+        /// </summary>
+        public Shift OnRoute(RouteMap map, FuelStationTable stations, HolidayTable holidays)
+        {
+            if (!CanChangeRoute) throw new InvalidOperationException("No other route during " + Phase);
+            bool done = Phase == ShiftPhase.RitDone, left = Car.Z > Map.startZ + 1f;
+            SaveData s = Save();
+            s.route = map.routeId;
+            s.x = map.startX;
+            s.z = map.startZ;
+            s.heading = s.roadPressure = s.ngetem = 0f;
+            s.doorOpen = false;
+            s.passengers = new Passenger[0];
+            Shift next = Load(s, Rules, map, stations, holidays);
+            if (done) next.NextRit();
+            else
+            {
+                if (left) next.Clock.Advance(Rules.returnMinutes);
+                next.Begin(3 + next.rng.Below(4));
+            }
+            return next;
+        }
+
         // ---------------------------------------------------------------- countdown
 
         void CountDown(float dt)
@@ -114,7 +144,7 @@ namespace Angkot3D
             if (!CanCallOut || LastCallAgo < CallEvery) return false;
             calledAt = time;
             if (!AtStop) RoadPressure = Mathx.Clamp(RoadPressure + 2f, 0f, 100f);
-            Say("\u201cBubulak, Bubulak! Masih kosong!\u201d", Tone.Info, "Anda memanggil penumpang");
+            Say("\u201c" + Map.call + ", " + Map.call + "! Masih kosong!\u201d", Tone.Info, "Anda memanggil penumpang");
             return true;
         }
 

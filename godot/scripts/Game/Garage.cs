@@ -40,14 +40,14 @@ namespace Angkot3D
         /// <summary>Degrees the player has turned the angkot with a finger.</summary>
         public float Turned { set { turned = value; } get { return turned; } }
 
-        public Garage(Models models, AngkotView angkot)
+        public Garage(Models models, AngkotView angkot, RouteMap map)
         {
             this.angkot = angkot;
             Name = "Garage";
             Position = Below;
             stand = new Transform3D(Basis.Identity, Below);
             now = Views[0];
-            Room(models);
+            Room(models, map);
             // the floor is polished: the same angkot upside down below it, seen through the dark
             Node3D copy = models.New("Angkot");
             copy.Scale = new Vector3(1f, -1f, 1f);
@@ -63,7 +63,7 @@ namespace Angkot3D
             Visible = false;
         }
 
-        void Room(Models models)
+        void Room(Models models, RouteMap map)
         {
             var floor = new StandardMaterial3D { AlbedoColor = new Color(0.055f, 0.06f, 0.066f, 0.93f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.28f, NormalEnabled = true, NormalTexture = GD.Load<Texture2D>("res://art/textures/Plaster_Grey_N.jpg"), NormalScale = 0.25f, Uv1Scale = new Vector3(5f, 7f, 1f) };
             AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(Wide * 2f, Deep * 2f) }, MaterialOverride = floor, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
@@ -88,7 +88,7 @@ namespace Angkot3D
             foreach (float x in new[] { -1.9f, 1.9f }) foreach (float z in new[] { -3.4f, 0f, 3.4f }) Box(tube, x, High - 0.5f, z, 0.1f, 0.06f, 2.6f);
             foreach (float x in new[] { -Wide + 0.13f, Wide - 0.13f }) Box(warm, x, 1.24f, 0f, 0.03f, 0.035f, Deep * 1.7f);
 
-            Things(models);
+            Things(models, map);
             Lamp(new Vector3(-1.9f, High - 0.6f, 1.6f), new Color(0.88f, 0.95f, 1f), 7f, 8.5f, true);
             Lamp(new Vector3(1.9f, High - 0.6f, -1.6f), new Color(0.88f, 0.95f, 1f), 7f, 8.5f, false);
             Lamp(new Vector3(3.4f, 1.5f, -3.4f), new Color(1f, 0.75f, 0.4f), 4.2f, 7f, false);
@@ -104,7 +104,7 @@ namespace Angkot3D
             AddChild(new OmniLight3D { Position = at, LightColor = color, LightEnergy = energy, OmniRange = range, OmniAttenuation = 1.2f, ShadowEnabled = shadow, LightCullMask = ~Under, LightSize = 0.3f });
         }
 
-        void Things(Models models)
+        void Things(Models models, RouteMap map)
         {
             Material red = Plain(new Color(0.42f, 0.035f, 0.03f), 0.35f), steel = Plain(new Color(0.3f, 0.32f, 0.34f), 0.35f, 0.8f), blue = Plain(new Color(0.03f, 0.13f, 0.36f), 0.45f), wood = Plain(new Color(0.24f, 0.13f, 0.06f), 0.8f), rubber = Plain(new Color(0.02f, 0.02f, 0.022f), 0.85f);
             // tool chest, work bench with a vice, oil drums and old tyres along the walls
@@ -118,9 +118,9 @@ namespace Angkot3D
                 AddChild(Solid(new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.3f, Height = 0.9f, RadialSegments = 24, Rings = 1 }, p.X < -5.65f ? red : blue, new Vector3(p.X, 0.45f, p.Y)));
             for (int i = 0; i < 9; i++)
                 AddChild(Solid(new TorusMesh { InnerRadius = 0.17f, OuterRadius = 0.31f, Rings = 28, RingSegments = 14 }, rubber, new Vector3(-5.6f + i / 4 * 0.05f, 0.09f + i % 5 * 0.165f, -2.2f + i / 5 * 0.72f)));
-            Words("03", new Vector3(-Wide + 0.12f, 2.6f, -0.4f), 90f, 3.4f, new Color(0.93f, 0.7f, 0.18f));
-            Words("BARANANGSIANG\nBUBULAK", new Vector3(Wide - 0.12f, 2.7f, -0.6f), -90f, 0.95f, new Color(0.85f, 0.83f, 0.74f));
-            Words("03", new Vector3(0f, 2.1f, -Deep + 0.2f), 0f, 2.6f, new Color(0.93f, 0.7f, 0.18f));
+            Words(map.routeId, new Vector3(-Wide + 0.12f, 2.6f, -0.4f), 90f, 3.4f, new Color(0.93f, 0.7f, 0.18f));
+            Words(map.direction.ToUpperInvariant().Replace(" KE ", "\n"), new Vector3(Wide - 0.12f, 2.7f, -0.6f), -90f, 0.95f, new Color(0.85f, 0.83f, 0.74f));
+            Words(map.routeId, new Vector3(0f, 2.1f, -Deep + 0.2f), 0f, 2.6f, new Color(0.93f, 0.7f, 0.18f));
         }
 
         void Words(string text, Vector3 at, float yaw, float tall, Color color)

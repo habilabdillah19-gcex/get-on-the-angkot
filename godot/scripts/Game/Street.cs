@@ -77,14 +77,14 @@ namespace Angkot3D
         {
             this.map = map;
             Name = "Street";
-            foreach (string name in new[] { "Route_Ground", "Route_Places", "Kapten_Muslihat" }) AddGround(models, name);
+            foreach (string name in map.models) AddGround(models, name);
 
             GameData.PropTable table = GameData.Props();
             var repeated = new Dictionary<(int, string), List<Transform3D>>();
             var kits = new Dictionary<string, List<Piece>>();
             foreach (GameData.Prop p in table.props)
             {
-                var pose = new Transform3D(Space.Yaw(p.yaw) * Basis.FromScale(new Vector3(p.scale * p.stretch, p.scale, p.scale * p.deep)), Space.At(p.x, OnPavement(p.x, p.z) ? Pavement : 0f, p.z));
+                var pose = new Transform3D(Space.Yaw(p.yaw) * Basis.FromScale(new Vector3(p.scale * p.stretch, p.scale, p.scale * p.deep)), Space.At(p.x, OnPavement(p.x, p.z) ? Pavement : p.up, p.z));
                 int k = Mathf.FloorToInt(p.z / Step);
                 if (p.model == "TrafficSignal") AddPole(models, p, pose, At(k));
                 else if (p.model == "Tree" || p.model == "StreetLamp")

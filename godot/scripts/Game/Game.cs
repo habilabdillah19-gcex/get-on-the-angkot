@@ -81,11 +81,14 @@ namespace Angkot3D
             pen.Corner = Vector2.Zero;
             pen.Veil(1f);
             pen.Text("Get On The Angkot", 28f, 64f, 20f, Pen.Ivory, true);
-            pen.Text("Menyiapkan jalan dari Baranangsiang ke Bubulak", 28f, 92f, 10f, Pen.Citrus);
+            pen.Text("Menyiapkan jalan", 28f, 92f, 10f, Pen.Citrus);
         }
 
         void Build()
         {
+            SaveData saved = store.Read();
+            GameData.Route = saved != null && Array.IndexOf(GameData.Routes, saved.route) >= 0 ? saved.route : GameData.Routes[0];
+            Asked();
             RouteMap map = GameData.Map();
             var models = new Models();
             AddChild(street = new Street(models, map));
@@ -96,15 +99,14 @@ namespace Angkot3D
             AddChild(rig = new CameraRig(angkot));
             AddChild(sound = new EngineSound());
             AddChild(exhaust = new Exhaust());
-            AddChild(garage = new Garage(models, angkot));
+            AddChild(garage = new Garage(models, angkot, map));
             AddChild(scene = new RitScene(models, angkot));
 
             var picture = new MapPicture(map);
             hud = new Hud(picture);
-            pages = new Pages(screen.Pen, picture, settings, () => Shift) { Resume = Resume, NewGame = () => Use(Fresh()), SettingsChanged = ApplySettings, Stamped = () => { if (!settings.noVibration) Input.VibrateHandheld(120); }, Project = p => rig.UnprojectPosition(p), Tried = name => { tried = name; triedFor = 1.6f; if (name == "Getaran" && !settings.noVibration) Input.VibrateHandheld(80); } };
+            pages = new Pages(screen.Pen, picture, settings, () => Shift) { Resume = Resume, GoTo = GoTo, NewGame = () => Use(Fresh()), SettingsChanged = ApplySettings, Stamped = () => { if (!settings.noVibration) Input.VibrateHandheld(120); }, Project = p => rig.UnprojectPosition(p), Tried = name => { tried = name; triedFor = 1.6f; if (name == "Getaran" && !settings.noVibration) Input.VibrateHandheld(80); } };
             screen.Paint = Paint;
 
-            SaveData saved = store.Read();
             Shift start = null;
             if (saved != null)
             {
@@ -112,11 +114,14 @@ namespace Angkot3D
                 catch (Exception e) { GD.PushWarning("Save cannot be used: " + e.Message); }
             }
             Use(start ?? Fresh());
-            pages.Home();
+            if (moved) pages.HomeAtRoute();
+            else pages.Home();
+            moved = false;
             Prepared();
         }
 
         /// <summary>For checks of the picture on a computer, see Preview.cs. Not part of the app.</summary>
+        partial void Asked();
         partial void Prepared();
         partial void Drawn();
         partial void Notch(ref Rect2 whole);
@@ -125,6 +130,19 @@ namespace Angkot3D
         {
             if (seed == 0) seed = (uint)DateTime.Now.Ticks | 1u;
             return new Shift(GameData.Rules(), GameData.Map(), GameData.Stations(), GameData.Holidays(), DateTime.Now.Date, seed, weather);
+        }
+
+        /// <summary>The game was just started again for another route.</summary>
+        static bool moved;
+
+        /// <summary>Another route is another street: the angkot is saved there and everything is built again.</summary>
+        void GoTo(string route)
+        {
+            if (!Shift.CanChangeRoute) return;
+            store.Write(Shift.OnRoute(GameData.Map(route), GameData.Stations(route), GameData.Holidays()).Save());
+            running = false;
+            moved = true;
+            GetTree().ReloadCurrentScene();
         }
 
         /// <summary>Puts a shift on stage, new or loaded.</summary>

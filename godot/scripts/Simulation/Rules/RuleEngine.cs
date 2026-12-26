@@ -38,7 +38,7 @@ namespace Angkot3D
             new RuleInfo(Violation.HornSpam, Authority.None, 3, "Klakson berlebihan", "Penumpang dan warga terganggu", ""),
             new RuleInfo(Violation.LaneChangeWithoutSignal, Authority.None, 2, "Pindah lajur tanpa sein", "Pengemudi lain tidak tahu arah Anda", "UU 22/2009 Pasal 112 ayat (2)"),
             new RuleInfo(Violation.WrongSide, Authority.Polisi, 6, "Melawan arus", "Ada kendaraan di depan, kembali ke kiri", "UU 22/2009 Pasal 106 ayat (4)"),
-            new RuleInfo(Violation.OffRoute, Authority.Dishub, 5, "Keluar dari trayek 03", "Terminal Bubulak sudah terlewat", "Perda Kota Bogor 8/2023 Pasal 79"),
+            new RuleInfo(Violation.OffRoute, Authority.Dishub, 5, "Keluar dari trayek", "Tujuan akhir sudah terlewat", "Perda Kota Bogor 8/2023 Pasal 79"),
             new RuleInfo(Violation.Blocking, Authority.None, 2, "Menghalangi lajur", "Kendaraan di belakang tertahan", ""),
             new RuleInfo(Violation.Speeding, Authority.Polisi, 4, "Terlalu kencang", "Batas 50 km/jam, dekat sekolah 30 km/jam", "UU 22/2009 Pasal 106 ayat (4), Permenhub PM 111/2015"),
             new RuleInfo(Violation.HitAndRun, Authority.Polisi, 20, "Anda kabur setelah menabrak", "Pengemudi wajib berhenti dan menolong", "UU 22/2009 Pasal 231 ayat (1)"),

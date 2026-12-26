@@ -58,6 +58,8 @@ namespace Angkot3D
         public string id = "";
         /// <summary>1 along the route, -1 against it.</summary>
         public int way;
+        /// <summary>How many paths run in the same lane where the street has three lanes in one direction.</summary>
+        public int share = 1;
         public Halt[] halts = new Halt[0];
         public Pt[] points = new Pt[0];
     }
@@ -84,13 +86,17 @@ namespace Angkot3D
     }
 
     /// <summary>
-    /// The one map: gameplay, the 3D scene, the minimap and the tests all read route_map.json. The whole route 03 is
+    /// The one map: gameplay, the 3D scene, the minimap and the tests all read route_map.json (03) or route_map_07.json. The whole route is
     /// drawn as a straight road: z is the distance driven in metres, x is metres to the right of the middle. See tools/map.
     /// </summary>
     [Serializable]
     public sealed class RouteMap
     {
         public string version = "", routeId = "", name = "", direction = "", provenance = "";
+        /// <summary>Names of the first and the last place, and what the driver calls out of the window.</summary>
+        public string start = "", finish = "", call = "";
+        /// <summary>Stops where the next section of the countdown begins, stops with more people than others, and the models of the street.</summary>
+        public string[] legs = new string[0], busy = new string[0], models = new string[0];
         public Section[] sections = new Section[0];
         public ShapePoint[] shape = new ShapePoint[0];
         public MapRect[] roads = new MapRect[0], sidewalks = new MapRect[0], buildings = new MapRect[0], parks = new MapRect[0], forecourts = new MapRect[0], walls = new MapRect[0], bridges = new MapRect[0];
@@ -119,6 +125,8 @@ namespace Angkot3D
         public MapSignal Signal(string id) { return Find(signals, s => s.id == id, id); }
         public StopZone First(StopKind kind) { return Find(stops, s => s.Kind == kind, kind.ToString()); }
         public float RouteLength { get { return endZ - startZ; } }
+        /// <summary>Like "8,7 km".</summary>
+        public string LengthText { get { return (RouteLength / 1000f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " km"; } }
 
         public Section Section(float z)
         {

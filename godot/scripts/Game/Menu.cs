@@ -36,6 +36,14 @@ namespace Angkot3D
             Show(DrawGarage);
         }
 
+        /// <summary>The garage right after the angkot came from another route.</summary>
+        public void HomeAtRoute()
+        {
+            Home();
+            Choose((int)Spot.Route);
+            slid = word;
+        }
+
         void Choose(int next)
         {
             word = Mathf.Clamp(next, 0, Words.Length - 1);
@@ -208,27 +216,48 @@ namespace Angkot3D
             Price(s, s.Career.owned ? Upgrade.FleetAngkot : Upgrade.OwnAngkot, "Angkot");
         }
 
+        /// <summary>The route whose line is shown under the word "Trayek", and the maps read for that.</summary>
+        string looked;
+        readonly Dictionary<string, RouteMap> maps = new Dictionary<string, RouteMap>();
+        /// <summary>Takes the angkot to another route.</summary>
+        public Action<string> GoTo = delegate { };
+
         void Route(Shift s)
         {
-            pen.Display("Terminal Baranangsiang", side, y - 2f, 17f, Pen.Ivory, false);
-            pen.Display("Terminal Bubulak", side, y - 2f, 17f, Pen.Ivory, false, Align.Right, 316f);
-            y += 27f;
-            float here = s.RouteProgress;
+            looked ??= s.Map.routeId;
+            bool mine = looked == s.Map.routeId;
+            RouteMap m = s.Map;
+            if (!mine && !maps.TryGetValue(looked, out m)) maps.Add(looked, m = GameData.Map(looked));
+            // the numbers as they are painted on the angkots; the one looked at is large
+            float x = side;
+            foreach (string id in GameData.Routes)
+            {
+                string k = id;
+                bool on = id == m.routeId;
+                float w = pen.Display(id, x, y - (on ? 7f : 1f), on ? 34f : 26f, on ? Pen.Amber : Pen.Fade(Pen.Ivory, 0.5f));
+                pressable.Add(new Button(new DpRect(x - 6f, y - 8f, w + 14f, 44f), () => { looked = k; meter = 0f; }));
+                x += w + 18f;
+            }
+            pen.Display(m.direction, side, y + 4f, 19f, Pen.Ivory, false, Align.Right, 316f);
+            y += 34f;
+            float here = mine ? s.RouteProgress : 0f;
             int stops = 0;
             pen.Slant(side, y, 316f, 3f, Pen.Fade(Pen.Ivory, 0.3f));
             pen.Slant(side, y, Mathf.Max(3f, 316f * here * Space.Smooth(meter)), 3f, Pen.Amber);
-            foreach (StopZone z in s.Map.stops)
+            foreach (StopZone z in m.stops)
             {
                 if (!z.Boarding) continue;
                 stops++;
-                pen.Slant(side + 313f * s.Map.Progress(z.z), y - 4f, 3f, 11f, s.Map.Progress(z.z) < here ? Pen.Amber : Pen.Ivory);
+                pen.Slant(side + 313f * m.Progress(z.z), y - 4f, 3f, 11f, m.Progress(z.z) < here ? Pen.Amber : Pen.Ivory);
             }
-            y += 18f;
-            Say("8,7 km, " + stops + " tempat berhenti. Penumpang juga menunggu di pinggir jalan di antaranya.");
-            var r = new DpRect(side, y + 2f, 130f, 36f);
-            pen.Slant(r.X, r.Y, r.W, r.H, Pen.Fade(Pen.Ivory, 0.92f));
-            pen.Display("Buka peta", r.X + 5f, r.Y + 5f, 21f, Pen.Graphite, true, Align.Center, r.W);
-            pressable.Add(new Button(r, () => Show(DrawMap)));
+            y += 14f;
+            bool under = s.CanChangeRoute && s.Car.Z > s.Map.startZ + 1f && s.Phase == ShiftPhase.Driving;
+            Say(m.LengthText + ", " + stops + " tempat berhenti. " + (mine ? "Penumpang juga menunggu di pinggir jalan." : !s.CanChangeRoute ? "Selesaikan dulu urusan di trayek " + s.Map.routeId + "." : under ? "Rit di trayek " + s.Map.routeId + " berhenti, uang dan level tetap." : "Uang, angkot, dan level tetap."));
+            if (!mine && !s.CanChangeRoute) return;
+            var r = new DpRect(side, y, mine ? 130f : 190f, 34f);
+            pen.Slant(r.X, r.Y, r.W, r.H, Pen.Fade(Pen.Ivory, down && r.Contains(fingerX, fingerY) ? 1f : 0.92f));
+            pen.Display(mine ? "Buka peta" : "Pindah ke trayek " + m.routeId, r.X + 5f, r.Y + 4f, 21f, Pen.Graphite, true, Align.Center, r.W);
+            pressable.Add(new Button(r, () => { if (mine) Show(DrawMap); else GoTo(m.routeId); }));
         }
 
         void Money(Shift s)
@@ -374,7 +403,7 @@ namespace Angkot3D
         void DrawAbout()
         {
             Page("Tentang game", "Versi " + ProjectSettings.GetSetting("application/config/version").AsString(),
-                "Get On The Angkot adalah simulasi menarik angkot trayek 03 di Bogor, dari Terminal Baranangsiang ke Terminal Bubulak sejauh 8,7 km.",
+                "Get On The Angkot adalah simulasi menarik angkot di Bogor: trayek 03 dari Terminal Baranangsiang ke Terminal Bubulak, dan trayek 07 dari Terminal Merdeka ke Ciparigi.",
                 "Urutan jalan, simpang, halte, dan jembatan mengikuti OpenStreetMap. Jalan di game dibuat lurus, tikungan aslinya ada di peta.",
                 "Harga, ganti rugi, dan setoran adalah angka permainan. Orang, toko, dan pelat nomor di dalamnya fiktif.");
         }

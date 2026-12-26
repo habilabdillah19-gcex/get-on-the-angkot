@@ -293,12 +293,17 @@ def panel(im, x, y, w, h, symbol, one, two):
         d.text((cx, y + h * (.77 + .13 * i)), t, font=font(s), fill='#111315', anchor='mm')
 
 
-def signs():
+ANGKOT_07 = {'trayek': '07', 'atap': '07', 'stiker': '07', 'spanduk': 'CIPARIGI - MERDEKA'}      # what the angkot of route 07 says in place of 03
+
+
+def signs(route='03'):
+    """Shop signs, plates and what is written on the angkot. Route 07 has the same picture with its own number."""
     W, H = 4096, 2048
     im = Image.new('RGB', (W, H), '#808080')
     d = ImageDraw.Draw(im)
     rects, x, y, h = {}, 8, 8, 152
     for id, text, small, bg, fg, ar in SIGNS:
+        text = ANGKOT_07.get(id, text) if route == '07' else text
         hh = 70 if id.startswith(('spanduk', 'atap', 'stiker')) else h if ar <= 5 else 118
         if id == 'spanduk':
             x = W                   # the small angkot signs share the last row
@@ -338,7 +343,9 @@ def signs():
     assert x < W and y + 430 < H, (x, y)
     n = np.tile(noise(2048, 24, 3), (1, 2))
     a = np.asarray(im).astype(float) * (.80 + .28 * n[..., None])
-    Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(TEX / 'Signs.png')
+    Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(TEX / ('Signs.png' if route == '03' else f'Signs_{route}.png'))
+    if route != '03':
+        return
     (ROOT / 'blender/signs.json').write_text(json.dumps(rects, indent=1))
     print('signs use', y + 430, 'of', H)
 
@@ -364,17 +371,34 @@ ROUTE_BOARDS = {
     'arah_laladon': [('left', 'Ciomas', 'Jl. Pagelaran'), ('up', 'Terminal Laladon', 'Bubulak')], 'arah_bubulak': [('up', 'Terminal Bubulak', ''), ('left', 'Dramaga', '')],
 }
 
+INSTITUTIONS_07 = {
+    'term_merdeka': 'TERMINAL MERDEKA', 'ciparigi': 'CIPARIGI', 'jalur_ciparigi': '07  MERDEKA - CIPARIGI', 'jalur_merdeka': '07  CIPARIGI - MERDEKA', 'loket': 'POS PETUGAS', 'tunggu': 'RUANG TUNGGU', 'kantin': 'KANTIN', 'keluar': 'KELUAR',
+    'al_fadhl': 'MASJID AL FADHL', 'al_furqan': 'MASJID AL FURQAN', 'puskesmas': 'PUSKESMAS MERDEKA', 'korem': 'KOREM 061 SURYAKANCANA', 'dinsos': 'DINAS SOSIAL', 'kampus': 'KAMPUS BSI', 'as_sofia': 'MASJID AS SOFIA', 'kel_ciwaringin': 'KELURAHAN CIWARINGIN',
+    'bank_kota': 'BPR BANK KOTA BOGOR', 'al_hijri': "MASJID JAMI' AL HIJRI", 'koni': 'GEDUNG KONI', 'pabrik_ban': 'PABRIK BAN', 'al_ikhlas': 'MASJID AL IKHLAS', 'gor': 'GOR PAJAJARAN', 'perpus_or': 'GELANGGANG OLAHRAGA', 'dprd': 'DPRD KOTA BOGOR', 'bpjs': 'KANTOR KETENAGAKERJAAN',
+    'balai_uji': 'BALAI PENGUJIAN MUTU', 'bapenda': 'BAPENDA KOTA BOGOR', 'rs': 'PUSAT MEDIS', 'smpn12': 'SMP NEGERI 12', 'al_munawwar': 'MASJID AL MUNAWWAR', 'smpn5': 'SMP NEGERI 5 BOGOR', 'hotel': 'HOTEL', 'rumah_dinas': 'RUMAH DINAS', 'mall': 'PUSAT BELANJA',
+    'jambu_dua': 'PLAZA JAMBU DUA', 'bank': 'BANK', 'apartemen': 'APARTEMEN', 'at_taqwa': 'MASJID AT-TAQWA', 'sd_kh': 'SDN KEDUNG HALANG 1', 'arrohmah': 'MADRASAH ARROHMAH', 'kel_kh': 'KELURAHAN KEDUNG HALANG', 'gudang': 'GUDANG', 'nurul_yaqin': 'MASJID NURUL YAQIN',
+    'spbu_kh': 'SPBU KEDUNG HALANG', 'spbu_lain': 'SPBU', 'kantor': 'KANTOR', 'cidepit': 'KALI CIDEPIT', 'penyeberangan': 'HATI-HATI MENYEBERANG', 'jpo': 'JPO KEDUNG HALANG', 'air_mancur': 'AIR MANCUR'}
+BOARDS_07 = {
+    'arah_mawar': [('up', 'Pasar Mawar', 'Jl. Mawar'), ('left', 'Gunung Batu', 'Jl. DR. Sumeru')], 'arah_merdeka': [('up', 'Air Mancur', 'Jl. Merdeka'), ('right', 'Stasiun Bogor', 'Jl. Merdeka')],
+    'arah_martadinata': [('up', 'Air Mancur', 'Jl. RE. Martadinata'), ('left', 'Cimanggu', 'Jl. Tentara Pelajar')], 'arah_pemuda': [('up', 'Warung Jambu', 'Jl. Pemuda'), ('right', 'Istana Bogor', 'Jl. Jend. Sudirman')],
+    'arah_dadali': [('up', 'Warung Jambu', 'Jl. Dadali'), ('right', 'Taman Sempur', 'Jl. Merak')], 'arah_tubun': [('up', 'Kedung Halang', 'Jl. K.S. Tubun'), ('right', 'Baranangsiang', 'Jl. Raya Pajajaran')],
+    'arah_sholeh': [('up', 'Kedung Halang', 'Ciparigi'), ('left', 'Cimanggu', 'Jl. Sholeh Iskandar')], 'arah_ciparigi': [('up', 'Ciparigi', 'Jl. Raya Kedung Halang'), ('right', 'Jakarta', 'Jl. Raya Bogor')],
+}
 
-def route_signs():
+
+def route_signs(route='03'):
     """Boards of the whole route: stops, streets and public places as they are in the map data."""
+    first = route == '03'
+    material, tag = 'Signs route' if first else 'Signs route ' + route, '' if first else '_' + route
+    institutions, boards = (INSTITUTIONS, ROUTE_BOARDS) if first else (INSTITUTIONS_07, BOARDS_07)
     W = H = 4096
-    m = json.loads((ROOT / 'godot/data/route_map.json').read_text())
+    m = json.loads((ROOT / f'godot/data/route_map{tag}.json').read_text())
     im = Image.new('RGB', (W, H), '#808080')
     d = ImageDraw.Draw(im)
     rects, at = {}, [8, 8]
     # id, text, small text, background, letters, height in pixels, aspect
-    todo = [('stop_' + s['id'], s['label'].upper().split(', ')[0], 'HALTE TRAYEK 03', '#12507a', '#ffffff', 140, 5) for s in m['stops'] if s['kind'] in ('Halte', 'End')]
-    todo += [(id, t, s, a, b, 140, 5) for id, t, s, a, b in ROUTE_TRADES]
+    todo = [('stop_' + s['id'], s['label'].upper().split(', ')[0], 'HALTE TRAYEK ' + route, '#12507a', '#ffffff', 140, 5) for s in m['stops'] if s['kind'] in ('Halte', 'End')]
+    todo += [(id, t, s, a, b, 140, 5) for id, t, s, a, b in ROUTE_TRADES if first]
     names = {}
     for s in m['streets']:
         if s['label'] and s['width'] > 4.4:
@@ -383,8 +407,8 @@ def route_signs():
                 continue
     todo += [(id, t, '', '#0d5d38', '#ffffff', 94, 6) for t, id in names.items()]
     todo += [('st_' + s['id'], s['name'].upper(), '', '#0d5d38', '#ffffff', 94, 6) for s in m['sections']]
-    look = lambda id: ('#f2c21a', '#111315') if id in ('rel100', 'penyeberangan', 'jalur_bubulak', 'jalur_bs', 'keluar') else ('#0a0c10', '#ffb43c') if id.startswith('bus_') else ('#b3231c', '#ffffff') if id.startswith('spbu') else ('#12507a', '#ffffff') if id in ('ciliwung', 'cisadane', 'jembatan_merah') else ('#7a1410', '#ffd064') if id in ('dhanagun', 'suryakencana', 'dayeuh') else ('#e9e6da', '#23272b') if len(id) % 3 == 0 else ('#143a5c', '#ffffff') if len(id) % 3 == 1 else ('#1f4a33', '#fff6dc')
-    todo += [('pl_' + id, t, '', *look(id), 66 if id in SMALL else 100, 8) for id, t in INSTITUTIONS.items()]
+    look = lambda id: ('#f2c21a', '#111315') if id in ('rel100', 'penyeberangan', 'jalur_bubulak', 'jalur_bs', 'jalur_ciparigi', 'jalur_merdeka', 'keluar') else ('#0a0c10', '#ffb43c') if id.startswith('bus_') else ('#b3231c', '#ffffff') if id.startswith('spbu') else ('#12507a', '#ffffff') if id in ('ciliwung', 'cisadane', 'jembatan_merah', 'cidepit', 'jpo') else ('#7a1410', '#ffd064') if id in ('dhanagun', 'suryakencana', 'dayeuh') else ('#e9e6da', '#23272b') if len(id) % 3 == 0 else ('#143a5c', '#ffffff') if len(id) % 3 == 1 else ('#1f4a33', '#fff6dc')
+    todo += [('pl_' + id, t, '', *look(id), 66 if id in SMALL else 100, 8) for id, t in institutions.items()]
     row = 0
     for id, text, small, bg, fg, h, ar in todo:
         w = int(h * ar)
@@ -399,26 +423,30 @@ def route_signs():
         d.text((x + w / 2, y + h * (.40 if small else .5)), text, font=ImageFont.truetype(FONT['ExtraBold'], int(size)), fill=fg, anchor='mm')
         if small:
             d.text((x + w / 2, y + h * .80), small, font=ImageFont.truetype(FONT['SemiBold'], int(h * .16)), fill=fg, anchor='mm')
-        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [ar, 'Signs route']
+        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [ar, material]
         at[0] += w + 8
     for s in m['streets']:                               # streets that meet the route twice share a board
         t = s['label'].upper().replace(' - ', '-')
         if t in names:
             rects['st_' + s['id']] = rects[names[t]]
     x, y = 8, at[1] + row + 8
-    for id, rows in ROUTE_BOARDS.items():
+    for id, rows in boards.items():
         w, h = 760, 380
         if x + w > W - 8:
             x, y = 8, y + h + 8
         board(im, x, y, w, h, rows)
-        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [2, 'Signs route']
+        rects[id] = [round(v, 5) for v in ((x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H)] + [2, material]
         x += w + 8
     assert y + 388 < H, y
-    n = np.tile(noise(2048, 24, 3), (2, 2))
+    if y + 388 < 2048:                                   # half the picture is enough
+        im, H = im.crop((0, 0, W, 2048)), 2048
+        for r in {id(r): r for r in rects.values()}.values():
+            r[1], r[3] = round(2 * r[1] - 1, 5), round(2 * r[3] - 1, 5)
+    n = np.tile(noise(2048, 24, 3), (H // 2048, 2))
     a = np.asarray(im).astype('float32') * (.82 + .26 * n[..., None]).astype('float32')
-    Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(TEX / 'SignsRoute.png')
-    (ROOT / 'blender/signs_route.json').write_text(json.dumps(rects, indent=1))
-    print(len(rects), 'route signs use', y + 440, 'of', H)
+    Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(TEX / f'SignsRoute{tag}.png')
+    (ROOT / f'blender/signs_route{tag}.json').write_text(json.dumps(rects, indent=1))
+    print(route, len(rects), 'route signs use', y + 440, 'of', H)
 
 
 def small_maps():
@@ -655,6 +683,7 @@ def table():
     add('Trim stone', (.72, .66, .54), .3)
     add('Signs', (1, 1, 1), .45, albedo='Signs.png', emission=.10, night=.75)
     add('Signs route', (1, 1, 1), .45, albedo='SignsRoute.png', emission=.10, night=.75)
+    add('Signs route 07', (1, 1, 1), .45, albedo='SignsRoute_07.png', emission=.10, night=.75)
     add('River', (.085, .075, .040), .90)
     add('Obelisk', (.045, .048, .05), .70)
     add('Lawang red', (.40, .03, .02), .55)
@@ -681,6 +710,7 @@ def table():
     add('Angkot green', (.050, .255, .034), .70, .05, shader='paint', rust=.80, dust=.60)
     add('Angkot green inside', (.075, .30, .045), .50)
     add('Angkot blue', (.018, .150, .400), .70, .05, shader='paint', rust=.95, dust=.75)      # skirt of route 03
+    add('Angkot white', (.80, .80, .76), .70, .05, shader='paint', rust=.95, dust=.85)     # skirt of route 07
     add('Angkot orange', (.62, .15, .02), .74, .05, shader='paint', rust=.95, dust=.75)    # skirt of route 02
     add('Road detail', (1, 1, 1), .35, albedo='Decals.png', alpha=1.0)
     add('Road dirt', (.10, .075, .05), .1, albedo='Dirt.png', alpha=.80)
@@ -748,8 +778,8 @@ if __name__ == '__main__':
     surface('Roof_Old', 'clay_roof_tiles_02')
     surface('Corrugated', 'worn_corrugated_iron', 512)
     Image.open(SRC / 'tex/fabric_leather_02_nor_gl.jpg').resize((512, 512)).save(TEX / 'Leather_N.jpg', quality=90)
-    signs()
-    route_signs()
+    for route in ('03', '07'):
+        signs(route), route_signs(route)
     leaves()
     decals()
     icons()

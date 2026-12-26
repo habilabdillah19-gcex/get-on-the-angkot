@@ -9,6 +9,8 @@ namespace Angkot3D
         public const int CurrentVersion = 2;
 
         public int schemaVersion = CurrentVersion;
+        /// <summary>Saves from before there was a second route are on 03.</summary>
+        public string route = "03";
         public string time = "";
         public int rit, day, reputation, openingCash, condition, repairEstimate, collisions, nextPassenger, passengersServed, taken, rivalTaken;
         public uint random;

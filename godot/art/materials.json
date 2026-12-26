@@ -568,6 +568,19 @@
    "night": 0.75
   },
   {
+   "name": "Signs route 07",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smoothness": 0.45,
+   "metallic": 0.0,
+   "albedo": "SignsRoute_07.png",
+   "emission": 0.1,
+   "night": 0.75
+  },
+  {
    "name": "River",
    "color": [
     0.085,
@@ -823,6 +836,19 @@
    "shader": "paint",
    "rust": 0.95,
    "dust": 0.75
+  },
+  {
+   "name": "Angkot white",
+   "color": [
+    0.8,
+    0.8,
+    0.76
+   ],
+   "smoothness": 0.7,
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.95,
+   "dust": 0.85
   },
   {
    "name": "Angkot orange",

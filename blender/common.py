@@ -3,7 +3,7 @@
 Models are written in the vehicle and map frame: X right, Y forward (+Z in the rules), Z up, metres.
 `export` turns them half a turn, so that the front of a model looks along -Z in Godot.
 Materials come from materials.json, which the game reads too."""
-import bpy, json, math
+import bpy, json, math, os
 from pathlib import Path
 from mathutils import Matrix, Vector
 
@@ -13,6 +13,9 @@ ART = ROOT / 'godot/art'
 TEXTURES, MODELS = ART / 'textures', ART / 'models'
 SPECS = {m['name']: m for m in json.loads((ART / 'materials.json').read_text())['materials']}
 SIGNS = {**json.loads((HERE / 'signs.json').read_text()), **json.loads((HERE / 'signs_route.json').read_text())}
+ROUTE = os.environ.get('ROUTE', '03')        # which route build_route.py makes
+if ROUTE != '03':
+    SIGNS.update(json.loads((HERE / f'signs_route_{ROUTE}.json').read_text()))
 NIGHT = 0.0      # previews set this between 0 (dusk) and 1 (night)
 # metres covered by one repeat of a texture
 TILE = {'Asphalt': 7, 'Zebra': 7, 'Pavers': 2.0, 'Plaza': 3.0, 'Concrete': 2.5, 'Shutter': 2.4, 'Shutter green': 2.4, 'Shutter worn': 2.6, 'Roof tile': 2.6, 'Roof tile old': 3.0,

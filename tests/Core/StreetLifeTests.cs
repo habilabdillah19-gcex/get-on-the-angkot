@@ -44,9 +44,10 @@ namespace Angkot3D.Tests
         const float FarPlane = 320f;
 
         [TestCase(1u, 100f)] [TestCase(2u, 1500f)] [TestCase(3u, 2150f)] [TestCase(4u, 3400f)] [TestCase(5u, 3850f)] [TestCase(6u, 7900f)]
-        public void NobodyVanishesOrAppearsInView(uint seed, float from)
+        [TestCase(1u, 140f, "07")] [TestCase(2u, 900f, "07")] [TestCase(3u, 2500f, "07")] [TestCase(4u, 5250f, "07")] [TestCase(5u, 5760f, "07")] [TestCase(6u, 8000f, "07")]
+        public void NobodyVanishesOrAppearsInView(uint seed, float from, string route = "03")
         {
-            Shift s = Fixture.Shift(seed);
+            Shift s = Fixture.Shift(seed, null, Weather.Clear, route);
             s.Car.Place(s.Map.Section(from).own[0], from, 0f);
             var known = new Dictionary<string, Pt>();
             bool started = false;
@@ -65,7 +66,8 @@ namespace Angkot3D.Tests
                 known = now;
                 started = true;
             });
-            Assert.That(known.Count, Is.GreaterThan(30));
+            // Jl. RE. Martadinata is a quiet one-way street
+            Assert.That(known.Count, Is.GreaterThan(route == "03" ? 30 : 15));
         }
 
         [Test]

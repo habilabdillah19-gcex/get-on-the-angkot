@@ -9,7 +9,7 @@ namespace Angkot3D
     /// <summary>
     /// Pictures of the running game for a check on a computer without a phone:
     ///   godot --path godot --resolution 1080x2340 -- shot=/tmp/a.png z=2700 kmh=30 seconds=3 view=rear
-    /// Also: x=, night=0..1, look=degrees, mirror, weather=rain, page=menu|pause|map|fuel|done (good=passengers, left=seconds, hits=, party=seconds, result), door=people with ngetem=seconds, left=seconds on the countdown, entry=0..12, entries=0,1,2, flat (no street), scene=start|end with at=seconds, quality=0..2, taps=x:y;x:y:hold in dp, input=gas,brake,left,right, seed=, stats, quick (with --fixed-fps 25: draws only the last pictures).
+    /// Also: route=07, x=, night=0..1, look=degrees, mirror, weather=rain, page=menu|pause|map|fuel|done (good=passengers, left=seconds, hits=, party=seconds, result), door=people with ngetem=seconds, left=seconds on the countdown, entry=0..12, entries=0,1,2, flat (no street), scene=start|end with at=seconds, quality=0..2, taps=x:y;x:y:hold in dp, input=gas,brake,left,right, seed=, stats, quick (with --fixed-fps 25: draws only the last pictures).
     /// It is compiled only for the editor build, never into the app.
     /// </summary>
     public sealed partial class Game
@@ -20,13 +20,18 @@ namespace Angkot3D
 
         float Number(string key, float other) { return wish.TryGetValue(key, out string v) ? float.Parse(v, CultureInfo.InvariantCulture) : other; }
 
-        partial void Prepared()
+        partial void Asked()
         {
             foreach (string a in OS.GetCmdlineUserArgs())
             {
                 string[] pair = a.Split('=', 2);
                 wish[pair[0]] = pair.Length > 1 ? pair[1] : "";
             }
+            if (wish.TryGetValue("route", out string route) && !moved) GameData.Route = route;
+        }
+
+        partial void Prepared()
+        {
             if (wish.ContainsKey("reel")) Film();
             if (!wish.ContainsKey("shot") && !wish.ContainsKey("stats")) return;
             wish.TryGetValue("shot", out string file);

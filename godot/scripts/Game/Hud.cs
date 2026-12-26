@@ -78,8 +78,8 @@ namespace Angkot3D
 
         void Top(Pen pen, Shift shift)
         {
-            pen.Text("03", 17f, 5f, 18f, Pen.Citrus, true);
-            pen.Text("KE BUBULAK", 46f, 13f, 8f, Pen.Ivory, true);
+            pen.Text(shift.Map.routeId, 17f, 5f, 18f, Pen.Citrus, true);
+            pen.Text("KE " + shift.Map.call.ToUpperInvariant(), 46f, 13f, 8f, Pen.Ivory, true);
             pen.Text(shift.Clock.Text, 17f, 29f, 14f, Pen.Amber, true);
             MapSignal light = shift.Map.SignalAhead(shift.Car.Z, 60f);
             if (light != null && shift.Lights.Main(light) == Light.Red) pen.Text("Hijau dalam " + shift.Lights.RedLeft(light).ToString("0") + " dtk", 17f, 46f, 9f, Pen.Red);

@@ -1,7 +1,7 @@
-"""Measures the route of angkot 03 from Terminal Baranangsiang to Terminal Bubulak in OpenStreetMap data.
+"""Measures a route in OpenStreetMap data: 03 from Terminal Baranangsiang to Terminal Bubulak, 07 from Terminal Merdeka to Ciparigi.
 
-Reads four Overture Maps downloads (segment, building, place, infrastructure; bbox 106.745 -6.612 106.812 -6.560)
-from the folder given as argument and writes route_03.json: the streets in driving order, the true shape of the
+Reads four Overture Maps downloads (segment, building, place, infrastructure; bbox 106.745 -6.612 106.812 -6.560,
+for 07 106.775 -6.600 106.835 -6.525) from the folder given as argument, then the route number, and writes route_03.json or route_07.json: the streets in driving order, the true shape of the
 route for the map page, side streets, crossings, traffic lights, bus stops, bridges and the buildings along it.
 Everything is given as metres along the route (s) and metres to the right (+) or left (-) of the centre line."""
 import heapq, json, math, sys
@@ -11,7 +11,8 @@ from shapely import wkt
 from shapely.geometry import LineString, Point
 
 SRC = Path(sys.argv[1])
-OUT = Path(__file__).with_name('route_03.json')
+ROUTE = sys.argv[2] if len(sys.argv) > 2 else '03'
+OUT = Path(__file__).with_name(f'route_{ROUTE}.json')
 LA0, LO0 = -6.5962, 106.7912
 KX, KY = 111320 * math.cos(math.radians(LA0)), 110574
 xy = lambda p: ((p[0] - LO0) * KX, (p[1] - LA0) * KY)
@@ -71,8 +72,11 @@ def path(a, b):
     return out[::-1]
 
 
-via = [near(-6.6040, 106.8068, 'Pajajaran'), near(-6.6035, 106.8010, 'Otto'), near(-6.59605, 106.7905, 'Kapten Muslihat'), near(-6.592, 106.772, 'Ishak'),
-       near(-6.583, 106.765, 'Ibrahim Adjie'), near(-6.57, 106.753, 'Ibrahim Adjie'), near(-6.56892, 106.7584)]
+VIA = {'03': lambda: [near(-6.6040, 106.8068, 'Pajajaran'), near(-6.6035, 106.8010, 'Otto'), near(-6.59605, 106.7905, 'Kapten Muslihat'), near(-6.592, 106.772, 'Ishak'),
+       near(-6.583, 106.765, 'Ibrahim Adjie'), near(-6.57, 106.753, 'Ibrahim Adjie'), near(-6.56892, 106.7584)],
+       '07': lambda: [near(-6.5940, 106.7864, 'Perintis'), near(-6.5898, 106.7869, 'Mawar'), near(-6.5860, 106.7877, 'Merdeka'), near(-6.5822, 106.7945, 'RE. Martadinata'),
+                      near(-6.5760, 106.7975, 'Pemuda'), near(-6.5680, 106.8030, 'Dadali'), near(-6.5530, 106.8100, 'Kedung Halang'), near(-6.5453, 106.8058, 'Kedung Halang'), near(-6.5408, 106.8056)]}
+via = VIA[ROUTE]()
 legs = [q for a, b in zip(via, via[1:]) for q in path(a, b)]
 shape, streets, s = [], [], 0
 for q, p, way in legs:

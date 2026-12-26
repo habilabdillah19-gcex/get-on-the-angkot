@@ -13,13 +13,14 @@ namespace Angkot3D.Tests
         public static readonly DateTime Weekday = new DateTime(2026, 12, 22), Saturday = new DateTime(2026, 12, 26), Christmas = new DateTime(2026, 12, 25);
 
         public static GameRules Rules() { return Read<GameRules>("game_rules.json"); }
-        public static RouteMap Map() { return Read<RouteMap>("route_map.json"); }
-        public static FuelStationTable Stations() { return Read<FuelStationTable>("fuel_stations.json"); }
+        public static RouteMap Map(string route = "03") { return Read<RouteMap>("route_map" + Tag(route) + ".json"); }
+        static string Tag(string route) { return route == "03" ? "" : "_" + route; }
+        public static FuelStationTable Stations(string route = "03") { return Read<FuelStationTable>("fuel_stations" + Tag(route) + ".json"); }
         public static HolidayTable Holidays() { return Read<HolidayTable>("calendar.json"); }
 
-        public static Shift Shift(uint seed = 7, DateTime? day = null, Weather weather = Weather.Clear)
+        public static Shift Shift(uint seed = 7, DateTime? day = null, Weather weather = Weather.Clear, string route = "03")
         {
-            return new Shift(Rules(), Map(), Stations(), Holidays(), day ?? Weekday, seed, weather);
+            return new Shift(Rules(), Map(route), Stations(route), Holidays(), day ?? Weekday, seed, weather);
         }
 
         /// <summary>A shift without other road users, so only the tested rule can act.</summary>

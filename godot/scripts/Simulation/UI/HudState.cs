@@ -178,7 +178,7 @@ namespace Angkot3D
                 int leave = s.Passengers.LeavingAt(stop.id), wait = end ? 0 : s.Passengers.WaitingAt(stop.id);
                 if (!end && leave + wait == 0) continue;
                 if (d < 0.1f) return s.CanOpenDoor ? "Buka pintu" : end ? "Berhenti di terminal" : "Berhenti di halte";
-                string what = end ? "Menuju Terminal Bubulak" : leave > 0 ? "Antar " + leave + " ke " + stop.label : "Jemput di " + stop.label;
+                string what = end ? "Menuju " + s.Map.finish : leave > 0 ? "Antar " + leave + " ke " + stop.label : "Jemput di " + stop.label;
                 return what + ", " + Metres(d);
             }
             return "Terminal terlewat, mundur perlahan";

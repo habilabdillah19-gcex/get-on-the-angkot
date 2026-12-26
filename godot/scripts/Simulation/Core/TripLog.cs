@@ -46,11 +46,11 @@ namespace Angkot3D
 
         static readonly int[] From = { 0, 40, 60, 75, 90 }, Bonus = { 0, 0, 10000, 20000, 40000 };
         // "sopir tembak" and "sopir serep" are what drivers call a stand-in without a car of his own
-        static readonly string[] Titles = { "Sopir tembak", "Sopir serep", "Sopir andalan", "Sopir jempolan", "Legenda 03" };
+        static readonly string[] Titles = { "Sopir tembak", "Sopir serep", "Sopir andalan", "Sopir jempolan", "Legenda " };
         static readonly string[] Praises =
         {
             "Baru belajar pegang setir. Rit berikutnya pasti lebih baik.", "Sudah bisa jalan, tinggal rapikan caranya.", "Penumpang mulai hafal angkot ini.",
-            "Satu terminal mengacungkan jempol.", "Dari Baranangsiang sampai Bubulak, semua kenal Anda."
+            "Satu terminal mengacungkan jempol.", "semua kenal Anda."
         };
 
         public Award(Shift s)
@@ -63,8 +63,9 @@ namespace Angkot3D
             Points = (int)Math.Round(points);
             int rank = 0;
             while (rank + 1 < From.Length && Points >= From[rank + 1]) rank++;
-            Title = Titles[rank];
-            Praise = Praises[rank];
+            bool legend = rank == Titles.Length - 1;
+            Title = Titles[rank] + (legend ? s.Map.routeId : "");
+            Praise = legend ? "Dari " + s.Map.direction.Replace(" ke ", " sampai ") + ", " + Praises[rank] : Praises[rank];
             BonusRp = Bonus[rank];
             Medals = new[]
             {
