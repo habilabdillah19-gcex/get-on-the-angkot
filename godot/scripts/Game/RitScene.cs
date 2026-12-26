@@ -43,7 +43,7 @@ namespace Angkot3D
         };
         static readonly Cut[] Arriving =
         {
-            new Cut(0f, 44f, 0.7f, Space.At(-15.6f, 0.75f, 8852.4f), Space.At(-15.9f, 0.95f, 8852.0f), Space.At(-18.9f, 1.1f, 8846f), Space.At(-18.7f, 1.2f, 8846f)),
+            new Cut(0f, 44f, 0.7f, Space.At(-17.5f, 1.15f, 8852.6f), Space.At(-17.6f, 1.25f, 8852.2f), Space.At(-18.9f, 1.1f, 8846f), Space.At(-18.7f, 1.2f, 8846f)),
             new Cut(3.6f, 40f, 0.5f, Space.At(-18.05f, 1.35f, 8844.6f), Space.At(-18.0f, 1.6f, 8843.6f), Space.At(-17.8f, 1.15f, 8853f), Space.At(-17.7f, 1.2f, 8855f)),
         };
 
