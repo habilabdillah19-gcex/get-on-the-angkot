@@ -16,7 +16,7 @@ namespace Angkot3D
         {
             public string name = "", albedo = "", normal = "", roughness = "", shader = "";
             public float[] color = { 1f, 1f, 1f };
-            public float smoothness, metallic, emission, night = -1f, alpha, rust, dust;
+            public float smoothness, metallic, emission, night = -1f, alpha, rust, dust, moss;
             public bool cutout, unlit, additive, nightOnly, wet;
         }
 
@@ -61,6 +61,19 @@ namespace Angkot3D
                 // brighter than 1, so it stays linear
                 m.SetShaderParameter("tint", new Vector4(spec.color[0], spec.color[1], spec.color[2], 1f));
                 m.SetShaderParameter("albedo", Picture(spec.albedo));
+                return m;
+            }
+            if (spec.shader == "grime")
+            {
+                m.SetShaderParameter("tint", new Vector4(spec.color[0], spec.color[1], spec.color[2], 1f));
+                m.SetShaderParameter("wear", Picture("Wear.png"));
+                if (spec.albedo.Length > 0) m.SetShaderParameter("albedo", Picture(spec.albedo));
+                if (spec.normal.Length > 0) m.SetShaderParameter("bumps", Picture(spec.normal));
+                if (spec.roughness.Length > 0) m.SetShaderParameter("rough", Picture(spec.roughness));
+                m.SetShaderParameter("smoothness", spec.roughness.Length > 0 ? 0f : spec.smoothness);
+                m.SetShaderParameter("dirt", spec.dust);
+                m.SetShaderParameter("moss", spec.moss);
+                if (spec.wet) roads.Add(m);
                 return m;
             }
             m.SetShaderParameter("tint", new Color(spec.color[0], spec.color[1], spec.color[2]).LinearToSrgb());

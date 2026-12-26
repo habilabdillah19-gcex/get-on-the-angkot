@@ -94,7 +94,10 @@
    "albedo": "Pavers.jpg",
    "roughness": "Pavers_R.png",
    "normal": "Pavers_N.jpg",
-   "wet": true
+   "wet": true,
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.25
   },
   {
    "name": "Plaza",
@@ -108,7 +111,10 @@
    "albedo": "Plaza.jpg",
    "roughness": "Plaza_R.png",
    "normal": "Plaza_N.jpg",
-   "wet": true
+   "wet": true,
+   "shader": "grime",
+   "dust": 0.55,
+   "moss": 0.15
   },
   {
    "name": "Concrete",
@@ -121,7 +127,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_Grey.jpg",
    "roughness": "Plaster_Grey_R.png",
-   "normal": "Plaster_Grey_N.jpg"
+   "normal": "Plaster_Grey_N.jpg",
+   "shader": "grime",
+   "dust": 0.8,
+   "moss": 0.5
   },
   {
    "name": "Kerb black",
@@ -131,7 +140,10 @@
     0.03
    ],
    "smoothness": 0.3,
-   "metallic": 0.0
+   "metallic": 0.0,
+   "shader": "grime",
+   "dust": 0.8,
+   "moss": 0.2
   },
   {
    "name": "Kerb white",
@@ -141,7 +153,10 @@
     0.62
    ],
    "smoothness": 0.3,
-   "metallic": 0.0
+   "metallic": 0.0,
+   "shader": "grime",
+   "dust": 0.95,
+   "moss": 0.35
   },
   {
    "name": "Grass",
@@ -203,7 +218,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_White.jpg",
    "roughness": "Plaster_White_R.png",
-   "normal": "Plaster_White_N.jpg"
+   "normal": "Plaster_White_N.jpg",
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.5
   },
   {
    "name": "Wall white",
@@ -216,7 +234,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_White.jpg",
    "roughness": "Plaster_White_R.png",
-   "normal": "Plaster_White_N.jpg"
+   "normal": "Plaster_White_N.jpg",
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.5
   },
   {
    "name": "Wall mint",
@@ -229,7 +250,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_White.jpg",
    "roughness": "Plaster_White_R.png",
-   "normal": "Plaster_White_N.jpg"
+   "normal": "Plaster_White_N.jpg",
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.5
   },
   {
    "name": "Wall blue",
@@ -242,7 +266,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_White.jpg",
    "roughness": "Plaster_White_R.png",
-   "normal": "Plaster_White_N.jpg"
+   "normal": "Plaster_White_N.jpg",
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.5
   },
   {
    "name": "Wall yellow",
@@ -255,7 +282,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_Yellow.jpg",
    "roughness": "Plaster_Yellow_R.png",
-   "normal": "Plaster_Yellow_N.jpg"
+   "normal": "Plaster_Yellow_N.jpg",
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.5
   },
   {
    "name": "Wall worn",
@@ -268,7 +298,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_Worn.jpg",
    "roughness": "Plaster_Worn_R.png",
-   "normal": "Plaster_Worn_N.jpg"
+   "normal": "Plaster_Worn_N.jpg",
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.5
   },
   {
    "name": "Wall mossy",
@@ -281,7 +314,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_Mossy.jpg",
    "roughness": "Plaster_Mossy_R.png",
-   "normal": "Plaster_Mossy_N.jpg"
+   "normal": "Plaster_Mossy_N.jpg",
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.2
   },
   {
    "name": "Wall terracotta",
@@ -294,7 +330,10 @@
    "metallic": 0.0,
    "albedo": "Plaster_White.jpg",
    "roughness": "Plaster_White_R.png",
-   "normal": "Plaster_White_N.jpg"
+   "normal": "Plaster_White_N.jpg",
+   "shader": "grime",
+   "dust": 0.75,
+   "moss": 0.5
   },
   {
    "name": "Shutter",
@@ -307,7 +346,10 @@
    "metallic": 0.0,
    "albedo": "Shutter.jpg",
    "roughness": "Shutter_R.png",
-   "normal": "Shutter_N.jpg"
+   "normal": "Shutter_N.jpg",
+   "shader": "grime",
+   "dust": 0.6,
+   "moss": 0.1
   },
   {
    "name": "Shutter green",
@@ -320,7 +362,10 @@
    "metallic": 0.0,
    "albedo": "Shutter.jpg",
    "roughness": "Shutter_R.png",
-   "normal": "Shutter_N.jpg"
+   "normal": "Shutter_N.jpg",
+   "shader": "grime",
+   "dust": 0.6,
+   "moss": 0.1
   },
   {
    "name": "Shutter worn",
@@ -333,7 +378,10 @@
    "metallic": 0.0,
    "albedo": "Shutter_Worn.jpg",
    "roughness": "Shutter_Worn_R.png",
-   "normal": "Shutter_Worn_N.jpg"
+   "normal": "Shutter_Worn_N.jpg",
+   "shader": "grime",
+   "dust": 0.5,
+   "moss": 0.1
   },
   {
    "name": "Roof tile",
@@ -346,7 +394,10 @@
    "metallic": 0.0,
    "albedo": "Roof.jpg",
    "roughness": "Roof_R.png",
-   "normal": "Roof_N.jpg"
+   "normal": "Roof_N.jpg",
+   "shader": "grime",
+   "dust": 0.5,
+   "moss": 0.6
   },
   {
    "name": "Roof tile old",
@@ -359,7 +410,10 @@
    "metallic": 0.0,
    "albedo": "Roof_Old.jpg",
    "roughness": "Roof_Old_R.png",
-   "normal": "Roof_Old_N.jpg"
+   "normal": "Roof_Old_N.jpg",
+   "shader": "grime",
+   "dust": 0.6,
+   "moss": 0.8
   },
   {
    "name": "Corrugated",
@@ -372,7 +426,10 @@
    "metallic": 0.0,
    "albedo": "Corrugated.jpg",
    "roughness": "Corrugated_R.png",
-   "normal": "Corrugated_N.jpg"
+   "normal": "Corrugated_N.jpg",
+   "shader": "grime",
+   "dust": 0.7,
+   "moss": 0.3
   },
   {
    "name": "Awning red",
