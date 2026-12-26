@@ -29,6 +29,9 @@ namespace Angkot3D
         HudLayout layout;
         TouchRouter router;
         readonly PhonePose pose = new PhonePose();
+        readonly EngineNote note = new EngineNote();
+        EngineSound sound;
+        Exhaust exhaust;
         Rect2 usedArea;
         float sinceSave, lastImpact, lookSpeed;
         int waited;
@@ -63,6 +66,12 @@ namespace Angkot3D
             AddChild(layer);
             layer.AddChild(screen = new Screen());
             screen.Paint = PaintLoading;
+            // darker corners, under the display
+            var lens = new CanvasLayer { Layer = -1 };
+            AddChild(lens);
+            var corners = new ColorRect { MouseFilter = Godot.Control.MouseFilterEnum.Ignore, Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/shaders/lens.gdshader") } };
+            lens.AddChild(corners);
+            corners.SetAnchorsPreset(Godot.Control.LayoutPreset.FullRect);
         }
 
         void PaintLoading(Pen pen)
@@ -85,6 +94,8 @@ namespace Angkot3D
             AddChild(people = new PeopleView(models, angkot, map));
             AddChild(atmosphere = new Atmosphere(models.Materials, street));
             AddChild(rig = new CameraRig(angkot));
+            AddChild(sound = new EngineSound());
+            AddChild(exhaust = new Exhaust());
             AddChild(garage = new Garage(models, angkot));
             AddChild(scene = new RitScene(models, angkot));
 
@@ -350,6 +361,9 @@ namespace Angkot3D
                 traffic.Step(Shift.Traffic);
                 angkot.Exterior = false;
             }
+            sound.Refresh(note, running && !settings.noSound ? 1f : 0f, rig.View == CameraView.Driver && !Shift.DriverOut, dt);
+            exhaust.Visible = !pages.AtHome && !scene.Active;
+            if (exhaust.Visible) exhaust.Refresh(angkot.Transform, note, traffic, Shift.Clock.Night, dt);
             if (!scene.Active || !scene.Refresh(rig, GetViewport().GetVisibleRect().Size, dt)) rig.Refresh(dt);
             Drawn();
         }
@@ -397,7 +411,9 @@ namespace Angkot3D
         public override void _PhysicsProcess(double delta)
         {
             if (!running) return;
-            HeadlessPhysics.Step(Shift, Autopilot != null ? Autopilot(Shift) : WithKeys(router.Input));
+            DriverInput input = Autopilot != null ? Autopilot(Shift) : WithKeys(router.Input);
+            HeadlessPhysics.Step(Shift, input);
+            note.Step((float)delta, Shift.Car.Kmh, input.Clean().Gas, Shift.EngineOn);
             angkot.Step();
             traffic.Step(Shift.Traffic);
             street.Show(Shift.Car.Z);

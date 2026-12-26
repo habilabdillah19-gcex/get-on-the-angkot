@@ -19,6 +19,10 @@ namespace Angkot3D
         MeshInstance3D scolder;
         int shake, calm;
         Transform3D from, to;
+        readonly float tail;
+        /// <summary>Old engines smoke: angkots, trucks and motorcycles.</summary>
+        public readonly bool Smokes;
+        public Vector3 Pipe { get { return Transform * new Vector3(0.45f, 0.3f, tail); } }
 
         public TrafficBody(Models models, string model)
         {
@@ -32,6 +36,8 @@ namespace Angkot3D
                 Aabb part = Models.Within(body, m) * m.Mesh.GetAabb();
                 box = box.Size == Vector3.Zero ? part : box.Merge(part);
             }
+            tail = box.End.Z;
+            Smokes = model.StartsWith("Car_Angkot") || model == "Car_Truck" || model.StartsWith("Rider");
             // forward is -Z
             float front = box.Position.Z, back = box.End.Z, middle = (front + back) / 2f;
             models.Quad(this, "Contact shadow", "Contact shadow", new Vector3(0f, 0.022f, middle), box.Size.X * 1.35f, box.Size.Z * 1.18f);
@@ -130,6 +136,24 @@ namespace Angkot3D
         public void Refresh(float share)
         {
             foreach (TrafficBody b in shown.Values) b.Refresh(share);
+        }
+
+        /// <summary>Exhaust pipes of the smoking vehicles closest to a place, nearest first.</summary>
+        public void Pipes(Vector3 from, float reach, int count, List<Vector3> found)
+        {
+            found.Clear();
+            foreach (TrafficBody b in shown.Values)
+            {
+                if (!b.Smokes) continue;
+                Vector3 p = b.Pipe;
+                float d = p.DistanceSquaredTo(from);
+                if (d > reach * reach) continue;
+                int i = found.Count;
+                while (i > 0 && found[i - 1].DistanceSquaredTo(from) > d) i--;
+                if (i >= count) continue;
+                found.Insert(i, p);
+                if (found.Count > count) found.RemoveAt(count);
+            }
         }
 
         void Add(TrafficCar car)

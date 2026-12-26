@@ -736,7 +736,7 @@ def cockpit(root):
             rows.append([p - t * w - nn * .004, p - t * w * .7 + nn * .005, p + t * w * .7 + nn * .005, p + t * w - nn * .004])
         g.grid(rows, 'Steel', close=True, flip=True)
     g.lathe((0, 0, 0), B @ Vector((0, 0, 1)), [(-.05, .050), (-.030, .062), (-.012, .060), (-.004, .045), (-.002, 0)], 'Dash light', 32)
-    g.lathe(P(0, 0, -.002), B @ Vector((0, 0, 1)), [(0, .022), (.002, .020), (.0025, 0)], 'Angkot green', 24)
+    g.lathe(P(0, 0, -.002), B @ Vector((0, 0, 1)), [(0, .022), (.002, .020), (.0025, 0)], 'Angkot green inside', 24)
     o = g.object('ANGKOT_SteeringWheel', root, loc=hub)
     fix_normals(o)
     empty('SteeringAxis', hub + (B @ Vector((0, 0, 1))) * .2, root)

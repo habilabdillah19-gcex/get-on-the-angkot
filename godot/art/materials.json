@@ -12,52 +12,54 @@
    "albedo": "Asphalt.jpg",
    "roughness": "Asphalt_R.png",
    "normal": "Asphalt_N.jpg",
-   "wet": true
+   "wet": true,
+   "shader": "road"
   },
   {
    "name": "Zebra",
    "color": [
-    3.4,
-    3.4,
-    3.3
+    0.6,
+    0.59,
+    0.54
    ],
-   "smoothness": 1,
+   "smoothness": 0.35,
    "metallic": 0.0,
-   "albedo": "Asphalt.jpg",
-   "roughness": "Asphalt_R.png",
-   "normal": "Asphalt_N.jpg",
-   "wet": true
+   "wet": true,
+   "shader": "road"
   },
   {
    "name": "Road paint",
    "color": [
-    0.7,
-    0.7,
-    0.66
+    0.62,
+    0.6,
+    0.54
    ],
    "smoothness": 0.35,
    "metallic": 0.0,
-   "wet": true
+   "wet": true,
+   "shader": "road"
   },
   {
    "name": "Zone green",
    "color": [
-    0.12,
-    0.46,
-    0.2
+    0.1,
+    0.34,
+    0.15
    ],
    "smoothness": 0.35,
-   "metallic": 0.0
+   "metallic": 0.0,
+   "shader": "road"
   },
   {
    "name": "Zone cyan",
    "color": [
     0.05,
-    0.34,
-    0.46
+    0.27,
+    0.36
    ],
    "smoothness": 0.35,
-   "metallic": 0.0
+   "metallic": 0.0,
+   "shader": "road"
   },
   {
    "name": "Zone yellow",
@@ -72,12 +74,13 @@
   {
    "name": "Zone red",
    "color": [
-    0.6,
+    0.48,
     0.05,
-    0.04
+    0.035
    ],
    "smoothness": 0.35,
-   "metallic": 0.0
+   "metallic": 0.0,
+   "shader": "road"
   },
   {
    "name": "Pavers",
@@ -155,9 +158,9 @@
   {
    "name": "Hedge",
    "color": [
-    0.7,
-    1,
-    0.62
+    0.4,
+    0.54,
+    0.31
    ],
    "smoothness": 0.15,
    "metallic": 0.0,
@@ -730,42 +733,51 @@
   {
    "name": "Angkot green",
    "color": [
-    0.13,
-    0.55,
-    0.05
+    0.05,
+    0.255,
+    0.034
    ],
-   "smoothness": 0.8,
-   "metallic": 0.05
+   "smoothness": 0.7,
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.8,
+   "dust": 0.6
   },
   {
    "name": "Angkot green inside",
    "color": [
-    0.12,
-    0.46,
-    0.05
+    0.075,
+    0.3,
+    0.045
    ],
-   "smoothness": 0.62,
+   "smoothness": 0.5,
    "metallic": 0.0
   },
   {
    "name": "Angkot blue",
    "color": [
-    0.02,
-    0.27,
-    0.72
+    0.018,
+    0.15,
+    0.4
    ],
-   "smoothness": 0.78,
-   "metallic": 0.05
+   "smoothness": 0.7,
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.95,
+   "dust": 0.75
   },
   {
    "name": "Angkot orange",
    "color": [
-    0.86,
-    0.17,
-    0.012
+    0.62,
+    0.15,
+    0.02
    ],
-   "smoothness": 0.9,
-   "metallic": 0.05
+   "smoothness": 0.74,
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.95,
+   "dust": 0.75
   },
   {
    "name": "Road detail",
@@ -1174,7 +1186,10 @@
     0.56
    ],
    "smoothness": 0.93,
-   "metallic": 0.35
+   "metallic": 0.35,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint White",
@@ -1184,7 +1199,10 @@
     0.79
    ],
    "smoothness": 0.93,
-   "metallic": 0.05
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint Taxi",
@@ -1194,7 +1212,10 @@
     0.66
    ],
    "smoothness": 0.93,
-   "metallic": 0.05
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint Red",
@@ -1204,7 +1225,10 @@
     0.02
    ],
    "smoothness": 0.93,
-   "metallic": 0.05
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint Yellow",
@@ -1214,7 +1238,10 @@
     0.02
    ],
    "smoothness": 0.9,
-   "metallic": 0.05
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint Black",
@@ -1224,7 +1251,10 @@
     0.016
    ],
    "smoothness": 0.93,
-   "metallic": 0.05
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint Navy",
@@ -1234,7 +1264,10 @@
     0.14
    ],
    "smoothness": 0.93,
-   "metallic": 0.35
+   "metallic": 0.35,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint Grey",
@@ -1244,7 +1277,10 @@
     0.15
    ],
    "smoothness": 0.93,
-   "metallic": 0.35
+   "metallic": 0.35,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint Beige",
@@ -1254,7 +1290,10 @@
     0.34
    ],
    "smoothness": 0.93,
-   "metallic": 0.05
+   "metallic": 0.05,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Paint Maroon",
@@ -1264,7 +1303,10 @@
     0.02
    ],
    "smoothness": 0.93,
-   "metallic": 0.2
+   "metallic": 0.2,
+   "shader": "paint",
+   "rust": 0.1,
+   "dust": 0.55
   },
   {
    "name": "Car glass",
@@ -1424,6 +1466,16 @@
     0.009
    ],
    "smoothness": 0.45,
+   "metallic": 0
+  },
+  {
+   "name": "Teeth",
+   "color": [
+    0.62,
+    0.58,
+    0.5
+   ],
+   "smoothness": 0.6,
    "metallic": 0
   },
   {

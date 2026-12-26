@@ -1,5 +1,18 @@
 # Perubahan
 
+## 0.9.0 (26 Desember 2026)
+
+Tampilan lebih nyata, dinilai di Jl. Pajajaran. Cahaya, cat, dan aspal berlaku di seluruh trayek.
+
+- Angkot dan mobil lain memakai cat yang berkarat, terkelupas, pudar di atap, dan berdebu di bawah.
+- Aspal bertambal dan retak, dengan pasir di tepi dan marka yang aus.
+- Matahari sore dari kiri belakang, bayangan pohon melintang di jalan, udara berdebu keemasan, dan malam yang sedikit lebih terang.
+- Deru mesin mengikuti pedal gas, gigi, dan beban. Bisa dimatikan di Pengaturan. Suaranya dihitung dengan skrip, bukan rekaman.
+- Asap knalpot dari angkot sendiri dan angkot tua di sekitar, lebih tebal saat gas ditekan.
+- Wajah lebih hidup: berkedip, bibir bergerak saat bicara, gigi terlihat, dan setiap orang punya raut sendiri. Marah, takut, dan senang lebih jelas.
+- HUD lebih kecil, kamera belakang lebih tinggi. Daerah sentuh tombol tidak berubah.
+- 169 tes aturan.
+
 ## 0.8.1 (25 Desember 2026)
 
 Perbaikan bug di v0.8.0:

@@ -287,7 +287,7 @@ namespace Angkot3D
         /// <summary>One line per choice, nothing but words: the chosen one is large and underlined.</summary>
         void Choice(string name, int now, Action<int> pick, params string[] names)
         {
-            float step = sideways ? 36f : Mathf.Min(45f, (height * 0.535f - 20f) / 8f), wide = 240f / names.Length, x0 = column + 78f;
+            float step = sideways ? 32f : Mathf.Min(45f, (height * 0.535f - 20f) / 9f), wide = 240f / names.Length, x0 = column + 78f;
             pen.Text(name, column, y + step / 2f - 7f, 10f, Pen.Fade(Pen.Ivory, 0.75f));
             for (int i = 0; i < names.Length; i++)
             {
@@ -331,6 +331,7 @@ namespace Angkot3D
             Choice("Setir", o.steering, i => o.steering = i, "Halus", "Normal", "Peka");
             Choice("Menengok", o.tiltLook ? 1 : 0, i => o.tiltLook = i == 1, "Geser", "Geser, miring");
             Choice("Goyangan", o.reducedMotion ? 0 : 1, i => o.reducedMotion = i == 0, "Mati", "Hidup");
+            Choice("Suara mesin", o.noSound ? 0 : 1, i => o.noSound = i == 0, "Mati", "Hidup");
             Choice("Getaran", o.noVibration ? 0 : 1, i => o.noVibration = i == 0, "Mati", "Hidup");
             string[] names = { "Privasi", "Tentang", "Kredit", "Mulai dari awal" };
             var pages = new Action[] { DrawPrivacy, DrawAbout, DrawCredits, DrawRestart };
@@ -383,7 +384,7 @@ namespace Angkot3D
             Page("Kredit dan lisensi", "",
                 "Peta: © kontributor OpenStreetMap, sebagian lewat Overture Maps, lisensi ODbL.",
                 "Tekstur, langit, dan pohon: Poly Haven, CC0.",
-                "Bentuk dasar tubuh: MakeHuman, CC0.",
+                "Bentuk dasar tubuh dan wajah: MakeHuman, CC0.",
                 "Huruf: Manrope oleh The Manrope Project Authors dan Barlow oleh The Barlow Project Authors, SIL Open Font License 1.1.",
                 "Mesin game: Godot Engine, © Juan Linietsky, Ariel Manzur, dan kontributor Godot, lisensi MIT. Berisi .NET runtime, © .NET Foundation, lisensi MIT.");
             Press(1, "Teks lisensi Godot", () => Show(DrawEngineLicense));

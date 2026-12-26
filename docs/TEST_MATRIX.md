@@ -1,4 +1,4 @@
-# Matriks uji v0.8.1
+# Matriks uji v0.9.0
 
 Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
 
@@ -48,6 +48,6 @@ Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak)
 - Hanya satu arah, Baranangsiang ke Bubulak. Hanya SPBU Sindang Barang Loji yang bisa dimasuki, dua SPBU lain ada di seberang jalan.
 - Satu rit sekitar 31 sampai 47 menit bila semua halte dilayani. Permainan bisa disimpan di tengah jalan.
 - Jalan digambar lurus, jadi tikungan aslinya tidak dimainkan.
-- Belum ada suara.
+- Suara baru mesin angkot saja, dibuat dengan skrip dan belum didengarkan di HP. Klakson, jalan, dan orang belum bersuara.
 - Batas kecepatan, jarak, harga, dan pola keramaian adalah angka keseimbangan game.
 - Trayek, kapasitas, dan aturan perlu dikonfirmasi ke Dishub sebelum rilis publik.

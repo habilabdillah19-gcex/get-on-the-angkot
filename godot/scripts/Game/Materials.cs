@@ -14,9 +14,9 @@ namespace Angkot3D
 
         public sealed class Spec
         {
-            public string name = "", albedo = "", normal = "", roughness = "";
+            public string name = "", albedo = "", normal = "", roughness = "", shader = "";
             public float[] color = { 1f, 1f, 1f };
-            public float smoothness, metallic, emission, night = -1f, alpha;
+            public float smoothness, metallic, emission, night = -1f, alpha, rust, dust;
             public bool cutout, unlit, additive, nightOnly, wet;
         }
 
@@ -30,27 +30,49 @@ namespace Angkot3D
             public bool Pool;
         }
 
-        readonly Dictionary<string, StandardMaterial3D> materials = new Dictionary<string, StandardMaterial3D>();
+        readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         readonly List<Glow> glows = new List<Glow>();
         readonly List<StandardMaterial3D> ground = new List<StandardMaterial3D>();
+        readonly List<ShaderMaterial> roads = new List<ShaderMaterial>();
         readonly HashSet<Mesh> dressed = new HashSet<Mesh>();
 
         public Materials()
         {
-            foreach (Spec spec in GameData.Read<Table>("art/materials").materials) materials.Add(spec.name, Make(spec));
+            foreach (Spec spec in GameData.Read<Table>("art/materials").materials) materials.Add(spec.name, spec.shader.Length > 0 ? Worn(spec) : Make(spec));
         }
 
-        public StandardMaterial3D this[string name]
+        public StandardMaterial3D this[string name] { get { return (StandardMaterial3D)Any(name); } }
+
+        Material Any(string name)
         {
-            get
-            {
-                StandardMaterial3D found;
-                if (!materials.TryGetValue(name, out found)) throw new InvalidOperationException("Material '" + name + "' is not in materials.json");
-                return found;
-            }
+            Material found;
+            if (!materials.TryGetValue(name, out found)) throw new InvalidOperationException("Material '" + name + "' is not in materials.json");
+            return found;
         }
 
         static Texture2D Picture(string file) { return GD.Load<Texture2D>("res://art/textures/" + file); }
+
+        /// <summary>Car paint and asphalt with their age: see the shader of that name.</summary>
+        ShaderMaterial Worn(Spec spec)
+        {
+            var m = new ShaderMaterial { ResourceName = spec.name, Shader = GD.Load<Shader>("res://art/shaders/" + spec.shader + ".gdshader") };
+            m.SetShaderParameter("tint", new Color(spec.color[0], spec.color[1], spec.color[2]).LinearToSrgb());
+            m.SetShaderParameter("wear", Picture("Wear.png"));
+            if (spec.shader == "road")
+            {
+                m.SetShaderParameter("albedo", Picture("Asphalt.jpg"));
+                m.SetShaderParameter("bumps", Picture("Asphalt_N.jpg"));
+                m.SetShaderParameter("rough", Picture("Asphalt_R.png"));
+                m.SetShaderParameter("paint", spec.name == "Asphalt" ? 0f : 1f);
+                roads.Add(m);
+                return m;
+            }
+            m.SetShaderParameter("smoothness", spec.smoothness);
+            m.SetShaderParameter("metal", spec.metallic);
+            m.SetShaderParameter("rust", spec.rust);
+            m.SetShaderParameter("dust", spec.dust);
+            return m;
+        }
 
         StandardMaterial3D Make(Spec spec)
         {
@@ -123,6 +145,7 @@ namespace Angkot3D
 
         public void SetWet(float wet)
         {
+            foreach (ShaderMaterial m in roads) m.SetShaderParameter("wet", wet);
             foreach (StandardMaterial3D m in ground)
             {
                 if (!m.HasMeta("dry")) m.SetMeta("dry", m.Roughness);
@@ -138,7 +161,7 @@ namespace Angkot3D
                 {
                     Material imported = part.Mesh.SurfaceGetMaterial(i);
                     if (imported == null) throw new InvalidOperationException("Empty material slot on " + part.Name);
-                    part.Mesh.SurfaceSetMaterial(i, this[imported.ResourceName]);
+                    part.Mesh.SurfaceSetMaterial(i, Any(imported.ResourceName));
                 }
             foreach (Node child in node.GetChildren()) Dress(child);
         }

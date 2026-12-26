@@ -6,7 +6,7 @@ namespace Angkot3D
     /// <summary>The driving display: floating text on top, round controls below. Reads the shift, changes nothing.</summary>
     public sealed class Hud
     {
-        const float EventTime = 3.4f;
+        const float EventTime = 3.4f, Small = 0.82f, Button = 0.74f;
         static readonly Dictionary<DriverAction, Icon> ActionIcons = new Dictionary<DriverAction, Icon>
         {
             { DriverAction.Door, Icon.Door }, { DriverAction.Engine, Icon.Engine }, { DriverAction.Reverse, Icon.Reverse }, { DriverAction.Inspect, Icon.Inspect },
@@ -52,9 +52,14 @@ namespace Angkot3D
 
         public void Draw(Pen pen, Shift shift, CameraView view)
         {
-            pen.EdgeShade(layout.Sideways ? 260f : 420f, true, 0.62f);
-            pen.EdgeShade(layout.Sideways ? 170f : 330f, false, 0.32f);
+            pen.EdgeShade(layout.Sideways ? 190f : 270f, true, 0.50f);
+            pen.EdgeShade(layout.Sideways ? 120f : 240f, false, 0.24f);
+            Countdown(pen, shift);
+            // the figures are for a glance, the street is what the player looks at
+            float whole = pen.Scale;
+            pen.Scale = whole * Small;
             Top(pen, shift);
+            pen.Scale = whole;
             picture.Window(pen, shift, layout[Control.Map]);
             Controls(pen, shift, view);
             float x = layout.SpeedX;
@@ -65,7 +70,7 @@ namespace Angkot3D
         /// <summary>What is left of this section, large at the top in the middle. In the last half minute it beats once a second.</summary>
         void Countdown(Pen pen, Shift shift)
         {
-            float middle = layout.Across / 2f, left = shift.TimeLeft, beat = left < 30f && left > -3f ? 1f - (left - Mathf.Floor(left)) : 1f, size = 30f + 7f * (1f - Mathf.Min(1f, beat * 3f));
+            float middle = layout.Across / 2f, left = shift.TimeLeft, beat = left < 30f && left > -3f ? 1f - (left - Mathf.Floor(left)) : 1f, size = 25f + 6f * (1f - Mathf.Min(1f, beat * 3f));
             Tone tone = HudState.CountdownTone(shift);
             pen.Display(HudState.Countdown(shift), middle - 60f, 20f - size * 0.62f, size, Pen.Of(tone), true, Align.Center, 120f);
             pen.Text(left < 0f ? "TELAT KE " + shift.SectionGoal.ToUpperInvariant() : "TAHAP " + shift.TripSection + " KE " + shift.SectionGoal.ToUpperInvariant(), middle - 90f, 39f, 7.5f, tone == Tone.Info ? Pen.Ivory : Pen.Of(tone), true, Align.Center, 180f);
@@ -76,7 +81,6 @@ namespace Angkot3D
             pen.Text("03", 17f, 5f, 18f, Pen.Citrus, true);
             pen.Text("KE BUBULAK", 46f, 13f, 8f, Pen.Ivory, true);
             pen.Text(shift.Clock.Text, 17f, 29f, 14f, Pen.Amber, true);
-            Countdown(pen, shift);
             MapSignal light = shift.Map.SignalAhead(shift.Car.Z, 60f);
             if (light != null && shift.Lights.Main(light) == Light.Red) pen.Text("Hijau dalam " + shift.Lights.RedLeft(light).ToString("0") + " dtk", 17f, 46f, 9f, Pen.Red);
 
@@ -165,21 +169,22 @@ namespace Angkot3D
         {
             DpRect r = layout[c];
             // a pedal goes down under the foot
-            float size = r.W * (active && icon != Icon.Steer ? 0.92f : 1f);
+            float size = r.W * 0.82f * (active && icon != Icon.Steer ? 0.92f : 1f);
             // a soft dark copy underneath keeps the picture readable on a bright road
             pen.Picture(icon, r.CenterX, r.CenterY + 0.6f, size * 1.05f, Pen.Fade(Pen.Graphite, 0.42f), degrees);
             pen.Picture(icon, r.CenterX, r.CenterY, size, Pen.Fade(active ? accent : Pen.Ivory, active ? 1f : 0.88f), degrees);
         }
 
-        /// <summary>Round see-through control with a thin ring.</summary>
+        /// <summary>Round see-through control with a thin ring. The finger may land a little outside it.</summary>
         void Round(Pen pen, Control control, Icon icon, string caption, bool active, Color accent)
         {
             DpRect r = layout[control];
             Color c = active ? accent : Pen.Ivory;
-            pen.Disc(r.CenterX, r.CenterY, r.W / 2f, active ? Pen.Fade(c, 0.66f) : Pen.Fade(Pen.Charcoal, 0.22f));
-            pen.Ring(r.CenterX, r.CenterY, r.W / 2f, Pen.Fade(c, active ? 1f : 0.62f), 1f);
-            pen.Picture(icon, r.CenterX, r.CenterY, r.W * 0.5f, active ? Pen.Graphite : c);
-            pen.Text(caption, r.X - 20f, r.Y + r.H + 1f, 8f, Pen.Ivory, false, Align.Center, r.W + 40f);
+            float w = r.W * Button;
+            pen.Disc(r.CenterX, r.CenterY, w / 2f, active ? Pen.Fade(c, 0.66f) : Pen.Fade(Pen.Charcoal, 0.22f));
+            pen.Ring(r.CenterX, r.CenterY, w / 2f, Pen.Fade(c, active ? 1f : 0.5f), 0.8f);
+            pen.Picture(icon, r.CenterX, r.CenterY, w * 0.52f, active ? Pen.Graphite : c);
+            pen.Text(caption, r.X - 20f, r.CenterY + w / 2f + 1f, 6.5f, Pen.Ivory, false, Align.Center, r.W + 40f);
         }
     }
 }

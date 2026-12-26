@@ -36,31 +36,31 @@ namespace Angkot3D
                 BackgroundMode = Godot.Environment.BGMode.Sky,
                 Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size128, ProcessMode = Sky.ProcessModeEnum.Incremental },
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightSkyContribution = 0.22f,
+                AmbientLightSkyContribution = 0.30f,
                 ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
                 TonemapMode = Godot.Environment.ToneMapper.Aces,
                 TonemapWhite = 6f,
                 FogEnabled = true,
                 FogMode = Godot.Environment.FogModeEnum.Depth,
-                FogDepthBegin = 12f,
-                FogDepthCurve = 1.35f,
-                FogSkyAffect = 0.12f,
-                FogAerialPerspective = 0.35f,
+                FogDepthBegin = 8f,
+                FogDepthCurve = 0.85f,
+                FogSkyAffect = 0.30f,
+                FogAerialPerspective = 0.25f,
                 GlowEnabled = true,
                 GlowIntensity = 0.55f,
                 GlowBloom = 0f,
                 GlowHdrThreshold = 1.05f,
                 GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive,
                 AdjustmentEnabled = true,
-                AdjustmentContrast = 1f,
-                AdjustmentSaturation = 1f
+                AdjustmentContrast = 1.10f,
+                AdjustmentSaturation = 0.94f
             };
             AddChild(new WorldEnvironment { Environment = env });
             sun = new DirectionalLight3D
             {
-                ShadowEnabled = true, ShadowOpacity = 0.72f, ShadowBlur = 1.4f, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits, DirectionalShadowMaxDistance = 42f,
-                // in line with the glow of the dusk sky, ahead and to the left
-                Basis = Basis.LookingAt(Space.At(0.64f, -0.30f, -0.73f))
+                ShadowEnabled = true, ShadowOpacity = 0.94f, ShadowBlur = 1.5f, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits, DirectionalShadowMaxDistance = 60f,
+                // low from the left and a little behind: the side the player sees is lit, and shadows lie across the road
+                Basis = Basis.LookingAt(Space.At(0.74f, -0.50f, 0.45f))
             };
             AddChild(sun);
             for (int i = 0; i < lamps.Length; i++)
@@ -85,7 +85,16 @@ namespace Angkot3D
             };
         }
 
-        public bool Shadows { set { sun.ShadowEnabled = value; } }
+        /// <summary>Without shadows the sun would shine through every roof, so most of its light comes from the sky instead.</summary>
+        public bool Shadows
+        {
+            set
+            {
+                if (sun.ShadowEnabled == value) return;
+                sun.ShadowEnabled = value;
+                applied = -1f;
+            }
+        }
 
         /// <summary>In the garage there is no sky, no fog and no street lamp.</summary>
         public bool Indoors
@@ -143,15 +152,21 @@ namespace Angkot3D
             }
             float n = Space.Smooth(night);
             sky.SetShaderParameter("night_share", n);
+            sky.SetShaderParameter("haze", raining ? 0f : 1f - n);
             sky.SetShaderParameter("overcast", raining ? 1f : 0f);
-            env.AmbientLightColor = raining ? Mix(0.56f, 0.59f, 0.63f, 0.25f, 0.28f, 0.36f, n) : Mix(0.64f, 0.64f, 0.66f, 0.27f, 0.28f, 0.37f, n);
-            env.AmbientLightEnergy = Mathf.Lerp(1.25f, 0.85f, n);
-            env.FogLightColor = raining ? Mix(0.40f, 0.41f, 0.43f, 0.09f, 0.10f, 0.14f, n) : Mix(0.62f, 0.48f, 0.42f, 0.10f, 0.095f, 0.16f, n);
-            env.FogDepthEnd = raining ? 220f : 420f;
-            env.FogDensity = 1f;
-            env.TonemapExposure = Mathf.Lerp(1.15f, 1.40f, n);
-            sun.LightColor = Mix(1f, 0.76f, 0.56f, 0.45f, 0.55f, 0.95f, n);
-            sun.LightEnergy = Mathf.Lerp(raining ? 0.18f : 1.15f, raining ? 0.05f : 0.10f, n);
+            env.AmbientLightColor = raining ? Mix(0.56f, 0.59f, 0.63f, 0.25f, 0.28f, 0.36f, n) : Mix(0.60f, 0.62f, 0.70f, 0.27f, 0.28f, 0.37f, n);
+            env.AmbientLightEnergy = Mathf.Lerp(raining ? 1.15f : 0.95f, 1.45f, n);
+            env.FogLightColor = raining ? Mix(0.40f, 0.41f, 0.43f, 0.09f, 0.10f, 0.14f, n) : Mix(0.86f, 0.66f, 0.42f, 0.10f, 0.095f, 0.16f, n);
+            env.FogDepthEnd = Mathf.Lerp(raining ? 220f : 330f, raining ? 220f : 420f, n);
+            env.FogDensity = raining ? 1f : Mathf.Lerp(0.92f, 1f, n);
+            env.TonemapExposure = Mathf.Lerp(raining ? 1.15f : 1.55f, 1.40f, n);
+            sun.LightColor = Mix(1f, 0.80f, 0.54f, 0.45f, 0.55f, 0.95f, n);
+            sun.LightEnergy = Mathf.Lerp(raining ? 0.18f : 3.1f, raining ? 0.05f : 0.10f, n);
+            if (!sun.ShadowEnabled)
+            {
+                sun.LightEnergy *= 0.38f;
+                env.AmbientLightEnergy *= 1.25f;
+            }
             foreach (SpotLight3D l in lamps) l.LightEnergy = Mathf.Lerp(0f, 34f, Mathf.Clamp(night * 1.6f, 0f, 1f));
             materials.SetNight(n);
             angkot.SetNight(n);

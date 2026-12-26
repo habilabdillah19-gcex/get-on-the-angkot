@@ -12,7 +12,7 @@ namespace Angkot3D
     public sealed class Settings
     {
         const string Path = "user://settings.cfg", Part = "angkot";
-        public bool leftHanded, reducedMotion, noVibration, rearCamera, tiltLook;
+        public bool leftHanded, reducedMotion, noVibration, noSound, rearCamera, tiltLook;
         public PoseChoice pose;
         public Quality quality = Quality.Normal;
         public SkyChoice sky;
@@ -30,7 +30,7 @@ namespace Angkot3D
             int Choice(string key, int other) { return Mathf.Clamp(file.GetValue(Part, key, other).AsInt32(), 0, 2); }
             return new Settings
             {
-                leftHanded = Get("leftHanded"), reducedMotion = Get("reducedMotion"), noVibration = Get("noVibration"), rearCamera = Get("rearCamera"), tiltLook = Get("tiltLook"),
+                leftHanded = Get("leftHanded"), reducedMotion = Get("reducedMotion"), noVibration = Get("noVibration"), noSound = Get("noSound"), rearCamera = Get("rearCamera"), tiltLook = Get("tiltLook"),
                 pose = (PoseChoice)Choice("pose", 0), quality = (Quality)Choice("quality", 1), sky = (SkyChoice)Choice("sky", 0), steering = Choice("steering", 1)
             };
         }
@@ -41,6 +41,7 @@ namespace Angkot3D
             file.SetValue(Part, "leftHanded", leftHanded);
             file.SetValue(Part, "reducedMotion", reducedMotion);
             file.SetValue(Part, "noVibration", noVibration);
+            file.SetValue(Part, "noSound", noSound);
             file.SetValue(Part, "quality", (int)quality);
             file.SetValue(Part, "sky", (int)sky);
             file.SetValue(Part, "steering", steering);

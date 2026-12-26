@@ -42,6 +42,8 @@ def base(sex):
     s = (1.70 if sex == 'male' else 1.60) / (hi - lo)
     v = (v - (0, 0, lo)) * s
     v[sorted({i for g, f in faces if g.startswith('helper') and 'eye' in g and 'lash' not in g for i in f}), 1] += .0015     # the ball stays behind the lids
+    teeth = sorted({i for g, f in faces if g == 'helper-upper-teeth' for i in f})
+    v[teeth] = v[teeth] * (.62, 1, 1) - (0, .0080, .0062)      # in front of the lining of the mouth, not through the cheeks
     sk = json.load(open(SRC + '/default.mhskel'))
     J = {k: v[i].mean(0) for k, i in sk['joints'].items()}
     bones = {k: (b['parent'], J[b['head']], J[b['tail']]) for k, b in sk['bones'].items()}
@@ -80,29 +82,40 @@ def marks(bones):
     return bones['oris01'][2][2] + .002, eye[2] + .021, eye[0]
 
 
-def expression(v, bones, W, open=0, smile=0, raised=0, frown=0):
-    """How far every vertex of the face moves. All values 0 to 1, smile also down to -1. The jaw itself turns in `pose`."""
-    out = np.zeros_like(v)
-    if not (open or smile or raised or frown):
-        return out
-    mouth, brow, eye = marks(bones)
-    head = np.zeros(len(v), bool)
-    for b in W:
-        if not any(q in b for q in ('neck', 'spine', 'arm', 'clavicle', 'shoulder', 'breast')):
-            head[[p[0] for p in W[b]]] = True
-    head &= (v[:, 1] < bones['jaw'][1][1] - .03) & (v[:, 2] > mouth - .06)
-    x, z, s = np.abs(v[:, 0]), v[:, 2], np.sign(v[:, 0])
-    near = lambda cx, cz, rx, rz: np.exp(-((x - cx) / rx) ** 2 - ((z - cz) / rz) ** 2) * head
-    corner = near(.029, mouth, .013, .012)
-    out[:, 2] += corner * smile * .011
-    out[:, 0] += corner * s * (max(0, smile) * .006 - open * .004)
-    out[:, 1] += corner * max(0, smile) * .004
-    out[:, 2] += near(.040, mouth + .036, .020, .014) * max(0, smile) * .005          # cheeks
-    band, inner = near(eye, brow, .024, .011), near(.012, brow - .002, .013, .011)
-    out[:, 2] += band * raised * .010 + inner * raised * .005 - inner * frown * .010 + near(.046, brow, .014, .010) * frown * .003
-    out[:, 0] -= inner * s * frown * .004
-    out[:, 2] += near(eye, bones['eye.L'][1][2] + .007, .014, .005) * (raised * .0035 - frown * .002)
-    return out
+def units(sex):
+    """The face muscles of MakeHuman (CC0), in the size and axes of our body."""
+    v, faces, _, _ = base(sex)
+    if sex not in _units:
+        raw, _ = read_obj()
+        target(f'asian-{sex}-young', raw, 1)
+        target(f'universal-{sex}-young-averagemuscle-averageweight', raw, 1)
+        body = sorted({i for g, f in faces if g == 'body' for i in f})
+        s = (1.70 if sex == 'male' else 1.60) / (raw[body, 1].max() - raw[body, 1].min())
+
+        def load(*names):
+            d = np.zeros_like(raw)
+            for n in names:
+                target('face/' + n, d, 1)
+            return np.stack([d[:, 0], -d[:, 2], d[:, 1]], 1) * s
+        both = lambda n: load(n % 'left', n % 'right')
+        _units[sex] = dict(
+            smile=load('mouth-corner-puller'), glum=load('mouth-depression'), open=load('mouth-open'), wide=load('mouth-retraction'), show=load('mouth-parling'),
+            shut=both('eye-%s-closure'), slit=both('eye-%s-slit'), stare=both('eye-%s-opened-up'),
+            down=both('eyebrows-%s-down'), up=both('eyebrows-%s-up'), inner=both('eyebrows-%s-inner-up'), sneer=both('nose-%s-elevation') + load('nose-compression'))
+    return _units[sex]
+
+
+_units = {}
+
+
+def expression(v, sex, open=0, smile=0, raised=0, frown=0, worry=0, blink=0, teeth=0):
+    """How far every vertex of the face moves. All values 0 to 1, smile also down to -1. A little stronger than in life, because a phone is small."""
+    if not (open or smile or raised or frown or worry or blink or teeth):
+        return np.zeros_like(v)
+    u = units(sex)
+    good, bad = max(0, smile), max(0, -smile)
+    return (u['smile'] * good * 1.15 + u['slit'] * (good * .35 + frown * .55) + u['show'] * max(teeth, good * .5) + u['glum'] * bad * 1.1 + u['open'] * open * .9 + u['wide'] * worry * .7
+            + u['shut'] * blink + u['stare'] * raised * 1.1 + u['up'] * raised * 1.2 + u['inner'] * worry * 1.5 + u['down'] * frown * 1.6 + u['sneer'] * frown * .8)
 
 
 _brows = {}
@@ -191,7 +204,7 @@ def pose(sex, spec):
     """spec: root (offset), lean, hands {L:(wrist, pole, dir, palm)}, feet {L:(ankle, pole, dir)}, head pitch/yaw, curl, face (see `expression`)."""
     v, faces, bones, W = base(sex)
     rest = v
-    v = v + expression(v, bones, W, **spec.get('face', {}))
+    v = v + expression(v, sex, **spec.get('face', {}))
     R, H = {}, {}
     order = []
     left = dict(bones)
@@ -219,8 +232,6 @@ def pose(sex, spec):
         r = R[p]
         if b in extra:
             r = r @ extra[b]
-        if b == 'jaw':
-            r = r @ rot('X', 15 * spec.get('face', {}).get('open', 0))
         side = b[-1]
         if b == 'upperarm01.' + side and side in spec.get('hands', {}):
             g = spec['hands'][side]
@@ -338,14 +349,14 @@ def dressed(sex, spec, wear, only=None):
     kind = region_of(sex, wear, rest, region, bones)
     K = [None] * len(v)
     for g, f in faces:
-        if g == 'body' or g.startswith('helper') and 'eye' in g and 'lash' not in g:
+        if g == 'body' or g.startswith('helper') and ('eye' in g and 'lash' not in g or g == 'helper-upper-teeth'):
             for i in f:
                 if K[i] is None:
-                    K[i] = kind(i) if g == 'body' else 'Eyes'
+                    K[i] = kind(i) if g == 'body' else 'Teeth' if 'teeth' in g else 'Eyes'
     used, fs, mats, plain = {}, [], [], []
     for g, f in faces:
         eye = g.startswith('helper') and 'eye' in g and 'lash' not in g
-        if g != 'body' and not eye or only and not only([region[i] for i in f]):
+        if g != 'body' and not eye and not (g == 'helper-upper-teeth' and not only) or only and not only([region[i] for i in f]):
             continue
         if not only and all(('foot' in region[i] or 'toe' in region[i]) and rest[i][2] < bones['foot.L'][1][2] - .012 for i in f):
             continue                             # inside the shoe
@@ -558,11 +569,11 @@ def worn(sex, wear, rest, region, H, R, bones):
         yield stick('head', np.concatenate(rings + under)), faces, [wear['cap']] * len(faces)
 
 
-def person(name, sex, wear, poses, tris, only=None, offset=(0, 0, 0)):
+def person(name, sex, wear, poses, tris, only=None, offset=(0, 0, 0), alive=False):
     """poses: {key: spec}. The first becomes the basis. Decimates once and carries every pose over."""
     from mathutils.bvhtree import BVHTree
     from mathutils.interpolate import poly_3d_calc
-    P0, fs, mats, uv = dressed(sex, {}, wear, only)           # arms away from the body, so nothing merges
+    P0, fs, mats, uv = dressed(sex, dict(face=dict(open=.45, teeth=.4)), wear, only)           # arms away from the body and lips apart, so nothing merges
     me = bpy.data.meshes.new(name)
     me.from_pydata(P0.tolist(), [], fs)
     names = sorted(set(mats))
@@ -582,7 +593,7 @@ def person(name, sex, wear, poses, tris, only=None, offset=(0, 0, 0)):
             g = o.vertex_groups.new(name='coarse')
             _, _, bones, _ = base(sex)
             chin, front = marks(bones)[0] - .05, P0[P0[:, 2] > marks(bones)[0]][:, 1].min()
-            fine = {i for q in o.data.polygons if names[q.material_index] == wear.get('towel') for i in q.vertices}
+            fine = {i for q in o.data.polygons if names[q.material_index] in (wear.get('towel'), 'Teeth') for i in q.vertices}
             for v in o.data.vertices:
                 g.add([v.index], .02, 'REPLACE') if v.index in fine else g.add([v.index], .06 if v.co.z > chin and v.co.y < front + .055 and abs(v.co.x) < .08 else .30 if v.co.z > chin else 1, 'REPLACE')
             d.vertex_group = 'coarse'
@@ -592,7 +603,10 @@ def person(name, sex, wear, poses, tris, only=None, offset=(0, 0, 0)):
     for v in o.data.vertices:
         c, _, i, _ = tree.find_nearest(v.co)
         bind.append((fs[i], poly_3d_calc([Vector(P0[j]) for j in fs[i]], c)))
-    for k, (key, spec) in enumerate(poses.items()):
+    first = next(iter(poses.values()))
+    # faces on their own: added to any pose while the game runs
+    moods = {} if not alive else {'Blink': dict(blink=1), 'Talk': dict(open=.32, teeth=.3), 'Smile': dict(smile=.75), 'Glum': dict(smile=-.6, frown=.45, worry=.3)}
+    for k, (key, spec) in enumerate([*poses.items(), *((n, dict(first, face=f)) for n, f in moods.items())]):
         Q = dressed(sex, spec, wear, only)[0]
         co = [HALF @ (Vector(sum(w * Q[j] for j, w in zip(f, ws))) + Vector(offset)) for f, ws in bind]
         s = o.shape_key_add(name=key)

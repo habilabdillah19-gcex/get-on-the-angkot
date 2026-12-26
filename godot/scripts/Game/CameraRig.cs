@@ -100,8 +100,8 @@ namespace Angkot3D
             Basis behind = Space.Yaw(Mathf.RadToDeg(rearYaw));
             // on the other side of the road the camera falls back and moves left, so the car being passed stays in the picture
             wide = Mathf.Lerp(wide, m.X > 0f && Mathf.Cos(m.Heading) > 0.5f ? 1f : 0f, Space.Ease(1.8f, dt));
-            Vector3 back = car.Origin + behind * Space.At(-1.3f * wide, 2.75f + 0.8f * wide, -6.3f - 3.4f * wide - Mathf.Min(1.2f, m.Kmh * 0.02f)) + behind * rattle * 2f;
-            Basis look = behind * Space.Turn(Mathf.Lerp(9.4f, 5f, turned), round);
+            Vector3 back = car.Origin + behind * Space.At(-1.3f * wide, 3.55f + 0.5f * wide, -7.3f - 2.4f * wide - Mathf.Min(1.2f, m.Kmh * 0.02f)) + behind * rattle * 2f;
+            Basis look = behind * Space.Turn(Mathf.Lerp(14.5f, 6f, turned), round);
 
             // the glide starts outside the rear window: a path through the cabin would show the inside of the roof
             bool within = t <= 0.25f;

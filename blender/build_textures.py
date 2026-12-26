@@ -617,20 +617,20 @@ def table():
     def add(name, color=(1, 1, 1), smooth=.3, metal=0.0, tex=None, normal=None, **k):
         M.append(dict(name=name, color=list(color), smoothness=smooth, metallic=metal, **({'albedo': tex + '.jpg', 'roughness': tex + '_R.png', 'normal': tex + '_N.jpg'} if tex else {}), **({'normal': normal} if normal else {}), **k))
     # ground
-    add('Asphalt', (1, 1, 1), 1, tex='Asphalt', wet=True)
-    add('Zebra', (3.4, 3.4, 3.3), 1, tex='Asphalt', wet=True)
-    add('Road paint', (.70, .70, .66), .35, wet=True)
-    add('Zone green', (.12, .46, .20), .35)
-    add('Zone cyan', (.05, .34, .46), .35)
+    add('Asphalt', (1, 1, 1), 1, tex='Asphalt', wet=True, shader='road')
+    add('Zebra', (.60, .59, .54), .35, wet=True, shader='road')
+    add('Road paint', (.62, .60, .54), .35, wet=True, shader='road')
+    add('Zone green', (.10, .34, .15), .35, shader='road')
+    add('Zone cyan', (.05, .27, .36), .35, shader='road')
     add('Zone yellow', (.62, .42, .05), .3)
-    add('Zone red', (.60, .05, .04), .35)
+    add('Zone red', (.48, .05, .035), .35, shader='road')
     add('Pavers', (1, 1, 1), 1, tex='Pavers', wet=True)
     add('Plaza', (1, 1, 1), 1, tex='Plaza', wet=True)
     add('Concrete', (.62, .62, .60), 1, tex='Plaster_Grey')
     add('Kerb black', (.03, .03, .03), .3)
     add('Kerb white', (.66, .66, .62), .3)
     add('Grass', (.62, .82, .52), .12, albedo='Grass.png', normal='Grass_N.jpg')
-    add('Hedge', (.7, 1, .62), .15, albedo='Hedge.jpg', normal='Grass_N.jpg')
+    add('Hedge', (.40, .54, .31), .15, albedo='Hedge.jpg', normal='Grass_N.jpg')
     add('Bark', (1, 1, 1), .15, albedo='Bark.jpg', normal='Bark_N.jpg')
     add('Leaves', (2.1, 2.2, 1.7), .30, albedo='Leaves.png', cutout=True)
     # buildings
@@ -678,10 +678,10 @@ def table():
     add('Wood', (.30, .15, .07), .3)
     add('Clock face', (.85, .82, .72), .5, emission=.3, night=1.2)
     # angkot
-    add('Angkot green', (.13, .55, .05), .80, .05)
-    add('Angkot green inside', (.12, .46, .05), .62)
-    add('Angkot blue', (.02, .27, .72), .78, .05)      # skirt of route 03
-    add('Angkot orange', (.86, .17, .012), .90, .05)    # skirt of route 02
+    add('Angkot green', (.050, .255, .034), .70, .05, shader='paint', rust=.80, dust=.60)
+    add('Angkot green inside', (.075, .30, .045), .50)
+    add('Angkot blue', (.018, .150, .400), .70, .05, shader='paint', rust=.95, dust=.75)      # skirt of route 03
+    add('Angkot orange', (.62, .15, .02), .74, .05, shader='paint', rust=.95, dust=.75)    # skirt of route 02
     add('Road detail', (1, 1, 1), .35, albedo='Decals.png', alpha=1.0)
     add('Road dirt', (.10, .075, .05), .1, albedo='Dirt.png', alpha=.80)
     add('Angkot cream', (.74, .70, .56), .85)
@@ -721,9 +721,10 @@ def table():
            ('Paint Black', (.012, .013, .016), .93, .05), ('Paint Navy', (.02, .05, .14), .93, .35), ('Paint Grey', (.13, .14, .15), .93, .35), ('Paint Beige', (.52, .45, .34), .93, .05), ('Paint Maroon', (.16, .012, .02), .93, .2),
            ('Car glass', (.015, .02, .022), .97, .1), ('Trim', (.018, .018, .02), .45, 0), ('Rubber', (.018, .018, .018), .18, 0), ('Alloy', (.62, .63, .65), .8, 1), ('Chrome', (.75, .75, .76), .95, 1), ('Lamp glass', (.9, .9, .85), .8, 0),
            ('Plate', (.85, .85, .83), .4, 0), ('Plate black', (.02, .02, .02), .4, 0), ('Seat', (.025, .024, .024), .4, 0), ('Interior', (.06, .055, .05), .3, 0), ('Sign white', (.9, .9, .9), .4, 0), ('Skin 0', (.40, .25, .165), .42, 0), ('Skin 1', (.52, .345, .24), .42, 0),
-           ('Skin 2', (.30, .18, .115), .42, 0), ('Lips', (.30, .125, .10), .5, 0), ('Hair', (.012, .01, .009), .45, 0), ('Eyes', (.7, .7, .68), .8, 0), ('Helmet Black', (.015, .015, .017), .88, 0), ('Helmet White', (.78, .78, .77), .88, 0), ('Helmet Green', (.02, .24, .08), .88, 0), ('Visor', (.02, .02, .025), .97, .3)]
+           ('Skin 2', (.30, .18, .115), .42, 0), ('Lips', (.30, .125, .10), .5, 0), ('Hair', (.012, .01, .009), .45, 0), ('Teeth', (.62, .58, .50), .6, 0), ('Eyes', (.7, .7, .68), .8, 0), ('Helmet Black', (.015, .015, .017), .88, 0), ('Helmet White', (.78, .78, .77), .88, 0), ('Helmet Green', (.02, .24, .08), .88, 0), ('Visor', (.02, .02, .025), .97, .3)]
     for n, c, s, m in old:
-        add(n, c, s, m)
+        # private cars are washed now and then
+        add(n, c, s, m, **(dict(shader='paint', rust=.10, dust=.55) if n.startswith('Paint') else {}))
     for n, c in (('Green', (.03, .22, .07)), ('Black', (.022, .022, .025)), ('Denim', (.055, .085, .16)), ('Khaki', (.30, .25, .17)), ('Olive', (.19, .155, .085)), ('White', (.72, .72, .70)), ('Maroon', (.22, .025, .03)), ('Orange', (.62, .17, .03)), ('Blue', (.04, .12, .34)),
                  ('Grey', (.17, .17, .18)), ('Batik', (.28, .12, .04)), ('Teal', (.02, .20, .20)), ('Pink', (.55, .16, .20)), ('School', (.36, .38, .40))):
         add('Cloth ' + n, c, .18, normal='Fabric_N.jpg')

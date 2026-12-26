@@ -9,7 +9,7 @@ namespace Angkot3D
     /// <summary>
     /// Pictures of the running game for a check on a computer without a phone:
     ///   godot --path godot --resolution 1080x2340 -- shot=/tmp/a.png z=2700 kmh=30 seconds=3 view=rear
-    /// Also: x=, night=0..1, look=degrees, mirror, weather=rain, page=menu|pause|map|fuel|done (good=passengers, left=seconds, hits=, party=seconds, result), door=people with ngetem=seconds, left=seconds on the countdown, entry=0..12, entries=0,1,2, flat (no street), scene=start|end with at=seconds, quality=0..2, taps=x:y;x:y:hold in dp, input=gas,brake,left,right, seed=, stats.
+    /// Also: x=, night=0..1, look=degrees, mirror, weather=rain, page=menu|pause|map|fuel|done (good=passengers, left=seconds, hits=, party=seconds, result), door=people with ngetem=seconds, left=seconds on the countdown, entry=0..12, entries=0,1,2, flat (no street), scene=start|end with at=seconds, quality=0..2, taps=x:y;x:y:hold in dp, input=gas,brake,left,right, seed=, stats, quick (with --fixed-fps 25: draws only the last pictures).
     /// It is compiled only for the editor build, never into the app.
     /// </summary>
     public sealed partial class Game
@@ -121,12 +121,14 @@ namespace Angkot3D
             }
             if (wish.ContainsKey("slow")) GD.Print("picture at " + Time.GetTicksMsec() + " ms");
             shotIn -= (float)GetProcessDeltaTime();
+            // nobody sees the pictures before the last ones
+            if (wish.ContainsKey("quick")) RenderingServer.RenderLoopEnabled = shotIn < 0f;
             lookSpeed = wish.ContainsKey("look") && Mathf.Abs(rig.Head.Yaw - Number("look", 0f)) > 3f ? Math.Sign(Number("look", 0f) - rig.Head.Yaw) : 0f;
             if (wish.ContainsKey("mirror") && shotIn < 0.8f && Shift.MirrorAgo > 3f) Shift.CheckMirrors();
             if (shotIn >= 0f) return;
             // two more pictures, so that everything is on the screen
             shotIn = 0f;
-            if (++still < 3) return;
+            if (++still < Number("still", wish.ContainsKey("quick") ? 7f : 3f)) return;
             shotIn = -1f;
             Finish();
         }

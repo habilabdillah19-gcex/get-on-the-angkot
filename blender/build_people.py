@@ -1,5 +1,6 @@
 """Passengers, pedestrians and the driver. Shape keys: Basis (stand), WalkA..WalkD, Sit, Hail,
-and the ways to sit that show a feeling: SitHappy, SitScared, SitAngry."""
+and the ways to sit that show a feeling: SitHappy, SitScared, SitAngry.
+Blink, Talk, Smile and Glum move only the face and are added to any of them."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
@@ -42,9 +43,9 @@ def poses(sex):
         'Basis': dict(root=(0, 0, low), lean=1, curl=dict(L=34, R=34), feet={'L': foot('L', .02, 0), 'R': foot('R', -.03, 0)}, hands={'L': hand('L', -.01, .83), 'R': hand('R', -.03, .83)}),
         'WalkA': walk('L', 'R'), 'WalkB': passing('L', 'R'), 'WalkC': walk('R', 'L'), 'WalkD': passing('R', 'L'),
         'Sit': sit,
-        'SitHappy': dict(sit, lean=0, nod=-4, face=dict(smile=1, raised=.35)),
-        'SitScared': dict(sit, lean=-5, nod=6, curl=dict(L=30, R=70), hands=dict(L=chest, R=grip), face=dict(open=.9, raised=1, smile=-.5)),
-        'SitAngry': dict(sit, lean=10, nod=-3, curl=dict(L=16, R=10), hands=dict(L=thigh('L'), R=ask), face=dict(open=.35, frown=1, smile=-.8)),
+        'SitHappy': dict(sit, lean=0, nod=-4, face=dict(smile=1, raised=.3, teeth=.8, open=.12)),
+        'SitScared': dict(sit, lean=-5, nod=6, curl=dict(L=30, R=70), hands=dict(L=chest, R=grip), face=dict(open=.75, raised=1, worry=1, smile=-.3)),
+        'SitAngry': dict(sit, lean=10, nod=-3, curl=dict(L=16, R=10), hands=dict(L=thigh('L'), R=ask), face=dict(open=.4, frown=1, smile=-.8, teeth=.6)),
         'Hail': dict(root=(0, 0, low), lean=1, curl=dict(L=8, R=22), feet={'L': foot('L', .02, 0), 'R': foot('R', -.03, 0)}, hands={'L': ((.36 * k, -.30, 1.55 * k), (1, .4, -.5), (.12, -.35, 1), (0, -1, -.25)), 'R': hand('R', -.03, .83)}),
     }
 
@@ -54,7 +55,7 @@ if __name__ == '__main__':
     roots = []
     for i, (name, (sex, wear)) in enumerate(CAST.items()):
         r = empty(name)
-        o = person(name + '_Mesh', sex, wear, poses(sex), 5200)
+        o = person(name + '_Mesh', sex, wear, poses(sex), 6400, alive=True)
         o.parent = r
         if name == 'Officer':
             for back, z in ((0, 1.27), (1, 1.33)):
@@ -72,8 +73,8 @@ if __name__ == '__main__':
     r = empty('Driver_Foot')
     walk = {k: v for k, v in poses(M).items() if not k.startswith('Sit')}
     palms = {s: ((q * .030, -.27, 1.17), (q, .3, -.7), (0, -.25, 1), (-q, 0, 0)) for s, q in (('L', 1), ('R', -1))}
-    walk['Sorry'] = dict(walk['Basis'], lean=9, nod=16, curl=dict(L=5, R=5), hands=palms, face=dict(raised=.7, smile=-.3, frown=.15))
-    o = person('Driver_Foot_Mesh', M, DRIVER, walk, 11000)
+    walk['Sorry'] = dict(walk['Basis'], lean=9, nod=16, curl=dict(L=5, R=5), hands=palms, face=dict(raised=.3, worry=1, smile=-.35))
+    o = person('Driver_Foot_Mesh', M, DRIVER, walk, 11600, alive=True)
     o.parent = r
     export('Driver_Foot', [r])
     # another driver who shouts: seated, leaning to the window on the right with the arm out
@@ -84,7 +85,7 @@ if __name__ == '__main__':
         spec = dict(poses(M)['Sit'], lean=9, yaw=-38)
         spec['hands'] = dict(spec['hands'], R=((-.62, y, z), (-.4, .3, -1), (-.55, tip, .8 + tip * .6), (0, -1, -.2)))
         shout[key] = spec
-    shout['Basis']['face'], shout['Shake']['face'] = dict(open=.4, frown=1, smile=-.6), dict(open=1, frown=1, smile=-.6)
+    shout['Basis']['face'], shout['Shake']['face'] = dict(open=.35, frown=1, smile=-.6, teeth=.6), dict(open=.9, frown=1, smile=-.5, teeth=.8)
     # and who listens: the arm rests on the window
     shout['Calm'] = dict(shout['Basis'], lean=6, face=dict(smile=.35, raised=.2), curl=dict(L=16, R=20), hands=dict(poses(M)['Sit']['hands'], R=((-.56, -.30, .46), (-.5, .5, -.4), (-.35, -1, -.15), (0, -.1, -1))))
     o = person('Scolder_Mesh', M, wear, shout, 4600)
