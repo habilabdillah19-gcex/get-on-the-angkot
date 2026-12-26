@@ -1,10 +1,10 @@
-# Matriks uji v0.9.0
+# Matriks uji v0.10.0
 
 Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `dotnet test tools/CoreTests` | **165 lulus, 0 gagal**: 157 tes aturan dan 8 trayek penuh (T17) |
+| `dotnet test tools/CoreTests` | **194 lulus, 0 gagal**, termasuk trayek penuh 03 dan 07 (T17) |
 | Game berjalan di Godot | Dilihat lewat gambar: menu, kamera sopir, kamera belakang, menengok, cek spion, senja, malam, hujan, tegak dan mendatar |
 | Halaman menu | Garasi (tujuh kata), Pengaturan, jeda, hasil rit, bensin, peta, tentang, dan kredit dilihat tegak (540×1170) atau mendatar (1170×540) |
 | Sentuhan | Dikirim sebagai kejadian sentuh: Mulai narik di garasi, prolog mulai, ketukan melewati prolog, lalu tampilan mengemudi. Geser di garasi dan pembelian belum dicoba dengan sentuhan |
@@ -33,7 +33,7 @@ Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak)
 | T14 | Snapshot demo dan buku kas cocok | Lulus | Halaman Keuangan dilihat |
 | T15 | Simpan dan muat menjaga semua keadaan | Lulus | Pengaturan tersimpan. Simpanan di HP belum dicoba |
 | T16 | 360×640 sampai layar panjang, kontrol minimal 48 dp | Lulus | Dilihat |
-| T17 | APK terpasang dan satu perjalanan di HP | 8 perjalanan otomatis lulus | **Belum diuji di HP** |
+| T17 | APK terpasang dan satu perjalanan di HP | Perjalanan otomatis lulus di trayek 03 dan 07 | **Belum diuji di HP** |
 | T18 | CI, log, dan APK | Workflow `ci.yml` | Hasilnya di tab Actions |
 
 ## Yang perlu dicoba di HP

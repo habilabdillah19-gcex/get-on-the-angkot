@@ -196,17 +196,19 @@ namespace Angkot3D
             Shift s = source();
             Begin("Peta trayek " + s.Map.routeId, s.Map.direction + ", " + s.Map.LengthText + ". Data peta © kontributor OpenStreetMap", 0.86f);
             float wide = Wide + (sideways ? 0f : 28f), h = picture.RouteHeight(wide);
-            if (sideways && h > height - y - 8f)
+            int number = 0, rows = 0;
+            foreach (StopZone stop in s.Map.stops) if (stop.Boarding) rows++;
+            rows = (rows + 1) / 2;
+            // a route that goes north is taller than wide: it leaves room for the names and the button
+            float room = height - y - 8f - (sideways ? 0f : rows * 14f + 13f * s.FuelOptions().Count + 100f);
+            if (h > room)
             {
-                wide *= (height - y - 8f) / h;
+                wide *= room / h;
                 h = picture.RouteHeight(wide);
             }
             picture.Route(pen, s, new DpRect(side + Wide / 2f - wide / 2f, y, wide, h));
             y = sideways ? 22f : y + h + 6f;
             // the same numbers as on the map, in two columns
-            int number = 0, rows = 0;
-            foreach (StopZone stop in s.Map.stops) if (stop.Boarding) rows++;
-            rows = (rows + 1) / 2;
             foreach (StopZone stop in s.Map.stops)
             {
                 if (!stop.Boarding) continue;

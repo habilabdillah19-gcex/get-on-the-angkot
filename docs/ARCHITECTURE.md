@@ -40,6 +40,8 @@
 
 [bogor24update](https://bogor24update.id/tarif-angkot-03-kota-bogor-bubulak-baranangsiang-lengkap-dengan-rutenya/) dan pemberitaan Bogor-Kita tentang sistem satu arah (2016) menyebut Pajajaran, Otista, Juanda, Kapten Muslihat, Jembatan Merah, Gunung Batu, Sindang Barang, Bubulak. Itu yang dipakai. Satu daftar dari 2023 memakai jalan lain lewat Sukasari dan Suryakencana, dari masa jembatan Otista ditutup. Trayek resmi yang berlaku perlu dikonfirmasi ke Dishub.
 
+Setiap trayek punya berkas sendiri. Trayek 03 memakai nama tanpa nomor (`route_map.json`, `props.json`, `Route_Ground.fbx`), trayek 07 memakai akhiran `_07`. Bagian yang sama ada di `tools/map/mapkit.py`. Urutan membuat ulang trayek 07: `tools/map/make_route_map_07.py`, `ROUTE=07 python3 blender/build_route.py`, `make_route_map_07.py` sekali lagi (membaca gerobak dari `props_07.json`), lalu impor Godot. `GameData.Route` memilih berkasnya. Pindah trayek menyimpan angkot lewat `Shift.OnRoute` lalu memuat ulang adegan.
+
 Jalan, tembok tabrakan, halte, lampu, jalur kendaraan, dan peta kecil semuanya dibaca dari `route_map.json`. Semua bukan koordinat GPS.
 
 ## Kepala sopir dan posisi HP

@@ -1,5 +1,15 @@
 # Perubahan
 
+## 0.10.0 (26 Desember 2026)
+
+- Trayek 07 bisa dipilih di garasi, di bagian Trayek: Terminal Merdeka ke Ciparigi, 8,4 km. Jalan, simpang, bangunan, dan nama tempat diambil dari OpenStreetMap. Angkotnya hijau-putih, dengan nomor dan spanduk 07.
+- Uang, angkot, dan level tetap saat pindah trayek. Pindah hanya bisa sebelum rit dimulai. Trayek terakhir ikut tersimpan.
+- Tampilan v0.9.0 berlaku di seluruh trayek 03, dan juga di trayek 07.
+- Perbaikan di kedua trayek: kendaraan yang sedang melewati angkot di halte tidak lagi menyerempet saat pintu ditutup.
+- Peta trayek yang tinggi menyisakan tempat untuk daftar halte dan tombol.
+- Penyederhanaan: jalan layang di Jl. RE. Martadinata digambar rata, dengan tanah di sampingnya lebih rendah. Jalur 07 mengikuti daftar trayek yang tersedia di internet dan perlu dikonfirmasi ke Dishub.
+- 194 tes aturan.
+
 ## 0.9.0 (26 Desember 2026)
 
 Tampilan lebih nyata, dinilai di Jl. Pajajaran. Cahaya, cat, dan aspal berlaku di seluruh trayek.

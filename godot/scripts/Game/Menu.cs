@@ -105,7 +105,7 @@ namespace Angkot3D
             pen.Plate(plate, down && plate.Contains(fingerX, fingerY));
             pen.Display(fresh ? "Mulai narik" : "Lanjut narik", plate.X + 26f, plate.CenterY - 20f, 32f, Pen.Graphite);
             pen.Display("Level " + s.Level.Number, plate.X, plate.CenterY - 19f, 17f, Pen.Graphite, true, Align.Right, plate.W - 26f);
-            pen.Display("Rit " + s.Rit, plate.X, plate.CenterY - 1f, 15f, Pen.Graphite, false, Align.Right, plate.W - 26f);
+            pen.Display("Trayek " + s.Map.routeId + ", rit " + s.Rit, plate.X, plate.CenterY - 1f, 15f, Pen.Graphite, false, Align.Right, plate.W - 26f);
             pressable.Add(new Button(plate, () => Leave(Resume)));
         }
 
