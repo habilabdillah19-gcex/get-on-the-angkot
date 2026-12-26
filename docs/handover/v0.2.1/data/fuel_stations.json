@@ -1,0 +1,34 @@
+{
+  "source": "Direktorat Jenderal Migas, data penyalur BBM TW I 2025; verify current hours, location, access and actual route before production",
+  "sourceUrl": "https://migas.esdm.go.id/cms/uploads/informasi-publik/BU_hilir/minyak_tw12025/penyalur_bbm/f58c7c9cffe87428cce03351d8969464.pdf",
+  "routeId": "03",
+  "stationDistancesAreDemoFixtures": true,
+  "stations": [
+    {
+      "id": "VETERAN",
+      "name": "SPBU Veteran",
+      "officialStationNumber": "3416115",
+      "address": "Jl. Veteran No. 62A, Kebon Kelapa",
+      "demoDistanceKm": 0.4,
+      "localArtFixture": "C",
+      "selectedInDemo": true
+    },
+    {
+      "id": "PAJAJARAN",
+      "name": "SPBU Pajajaran",
+      "officialStationNumber": "3416108",
+      "address": "Jl. Pajajaran, Kota Bogor",
+      "demoDistanceKm": 3.2,
+      "localArtFixture": null
+    },
+    {
+      "id": "SINDANG_BARANG",
+      "name": "SPBU Sindang Barang",
+      "officialStationNumber": "3416110",
+      "address": "Jl. Raya Sindang Barang, Kota Bogor",
+      "demoDistanceKm": 4.8,
+      "localArtFixture": null
+    }
+  ],
+  "note": "These are real station names/addresses from a 2025 registry, not real-time availability; the demo compresses geography, distances and fuel stops."
+}
