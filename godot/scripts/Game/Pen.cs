@@ -84,6 +84,9 @@ namespace Angkot3D
             foreach (float x in new[] { r.X + 12f, r.X + r.W - 12f }) Disc(x, r.CenterY, 2.4f, Fade(Graphite, 0.75f));
         }
 
+        /// <summary>A soft dark edge around text and bars that lie over the bright sky, 0 on the dark pages.</summary>
+        public float Shade;
+
         public void Text(string text, float x, float top, float size, Color color, bool bold = false, Align align = Align.Left, float width = 0f)
         {
             if (string.IsNullOrEmpty(text)) return;
@@ -91,7 +94,17 @@ namespace Angkot3D
             int pixels = Mathf.Max(1, Mathf.RoundToInt(size * Scale));
             Vector2 at = At(x, top);
             if (align != Align.Left) at.X += (width * Scale - font.GetStringSize(text, HorizontalAlignment.Left, -1f, pixels).X) * (align == Align.Center ? 0.5f : 1f);
-            on.DrawString(font, (at + new Vector2(0f, font.GetAscent(pixels))).Round(), text, HorizontalAlignment.Left, -1f, pixels, color);
+            Vector2 line = (at + new Vector2(0f, font.GetAscent(pixels))).Round();
+            // wide and faint, then narrow: together they fade out like a shadow
+            if (Shade > 0f) foreach (float wide in new[] { 3.4f, 2.2f, 1.1f }) on.DrawStringOutline(font, line + new Vector2(0f, 0.4f * Scale), text, HorizontalAlignment.Left, -1f, pixels, Mathf.Max(1, Mathf.RoundToInt(wide * Scale)), Fade(Graphite, Shade * color.A));
+            on.DrawString(font, line, text, HorizontalAlignment.Left, -1f, pixels, color);
+        }
+
+        /// <summary>The empty part of a bar.</summary>
+        public void Track(DpRect r)
+        {
+            if (Shade > 0f) Bar(new DpRect(r.X - 0.8f, r.Y - 0.8f, r.W + 1.6f, r.H + 1.6f), Fade(Graphite, 0.42f));
+            Bar(r, Fade(Ivory, 0.28f));
         }
 
         /// <summary>Text that goes on below when it is too wide. Tells how high it became.</summary>

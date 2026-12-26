@@ -57,6 +57,7 @@ namespace Angkot3D
         {
             pen.EdgeShade(layout.Sideways ? 170f : 230f, true, 0.50f);
             pen.EdgeShade(layout.Sideways ? 120f : 240f, false, 0.24f);
+            pen.Shade = 0.2f;
             Countdown(pen, shift);
             // the figures are for a glance, the street is what the player looks at
             float whole = pen.Scale;
@@ -68,6 +69,7 @@ namespace Angkot3D
             float x = layout.SpeedX;
             pen.Text(HudState.Speed(shift), x - 30f, layout.Height - 62f, 22f, Pen.Of(HudState.SpeedTone(shift)), true, Align.Center, 60f);
             pen.Text(shift.Car.Reverse ? "km/jam, MUNDUR" : shift.EngineOn ? "batas " + shift.SpeedLimit : "MESIN MATI", x - 40f, layout.Height - 34f, 8f, Pen.Ivory, false, Align.Center, 80f);
+            pen.Shade = 0f;
         }
 
         /// <summary>What is left of this section, large at the top in the middle. In the last half minute it beats once a second.</summary>
@@ -110,7 +112,7 @@ namespace Angkot3D
                 var r = new DpRect(Margin + i % 4 * column, 130f + i / 4 * 21f, column - Gap, 4f);
                 pen.Text(bars[i].Name, r.X, r.Y - 13f, 8f, Pen.Ivory, true);
                 pen.Text(bars[i].Value, r.X, r.Y - 13f, 8f, Pen.Ivory, true, Align.Right, r.W);
-                pen.Bar(r, Pen.Fade(Pen.Ivory, 0.28f));
+                pen.Track(r);
                 // never shorter than its own rounded ends
                 if (bars[i].Share > 0f) pen.Bar(new DpRect(r.X, r.Y, Mathf.Max(r.H, r.W * bars[i].Share), r.H), Pen.Of(bars[i].Tone));
                 if (i == 1 && shift.Passengers.OnBoard > 0)
@@ -134,7 +136,7 @@ namespace Angkot3D
             int all = shift.Taken + shift.RivalTaken;
             pen.Text("Anda dapat " + shift.Taken, r.X, r.Y - 13f, 8f, Pen.Ivory, true);
             pen.Text("Sopir lain dapat " + shift.RivalTaken, r.X, r.Y - 13f, 8f, Pen.Ivory, true, Align.Right, r.W);
-            pen.Bar(r, Pen.Fade(Pen.Ivory, 0.28f));
+            pen.Track(r);
             if (all == 0) return;
             float mine = r.W * shift.Taken / all;
             if (shift.RivalTaken > 0) pen.Bar(new DpRect(r.X, r.Y, r.W, r.H), Pen.Amber);

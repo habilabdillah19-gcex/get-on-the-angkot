@@ -2,6 +2,7 @@
 
 ## 0.10.1 (26 Desember 2026)
 
+- Tulisan dan bar HUD diberi bayangan halus supaya terbaca di depan langit terang.
 - HUD selebar layar: garis trayek dari tepi ke tepi, dan penumpang, kesabaran, bensin, serta kondisi berjajar dalam satu baris. Tekanan jalan, setoran, dan persaingan ada di baris kedua dengan kolom yang sama. Tombol kamera turun sedikit.
 - Perbaikan: garasi menjadi gelap saat angkot diputar sampai menghadap kamera, karena kamera menembus dinding.
 - Perbaikan: kata-kata di garasi melompat sedikit di akhir geserannya.
