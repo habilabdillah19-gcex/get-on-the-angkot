@@ -12,7 +12,7 @@ namespace Angkot3D
     /// </summary>
     public sealed partial class Garage : Node3D
     {
-        static readonly Vector3 Below = new Vector3(0f, -400f, 0f);
+        internal static readonly Vector3 Below = new Vector3(0f, -400f, 0f);
         const uint Under = 2;
         const float Wide = 6.4f, Deep = 8.5f, High = 4.3f;
         /// <summary>Where the camera stands: angle from the nose, height, distance, and what it looks at.</summary>

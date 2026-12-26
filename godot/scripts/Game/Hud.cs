@@ -73,7 +73,7 @@ namespace Angkot3D
             float middle = layout.Across / 2f, left = shift.TimeLeft, beat = left < 30f && left > -3f ? 1f - (left - Mathf.Floor(left)) : 1f, size = 25f + 6f * (1f - Mathf.Min(1f, beat * 3f));
             Tone tone = HudState.CountdownTone(shift);
             pen.Display(HudState.Countdown(shift), middle - 60f, 20f - size * 0.62f, size, Pen.Of(tone), true, Align.Center, 120f);
-            pen.Text(left < 0f ? "TELAT KE " + shift.SectionGoal.ToUpperInvariant() : "TAHAP " + shift.TripSection + " KE " + shift.SectionGoal.ToUpperInvariant(), middle - 90f, 39f, 7.5f, tone == Tone.Info ? Pen.Ivory : Pen.Of(tone), true, Align.Center, 180f);
+            pen.Text(left < 0f ? "TELAT KE " + shift.SectionGoal.ToUpperInvariant() : "TAHAP " + shift.TripSection + " KE " + shift.SectionGoal.ToUpperInvariant(), middle - 90f, 38f, 7.5f, tone == Tone.Info ? Pen.Ivory : Pen.Of(tone), true, Align.Center, 180f);
         }
 
         void Top(Pen pen, Shift shift)
@@ -86,12 +86,12 @@ namespace Angkot3D
 
             // line of the route with the real stops
             float x = RouteX(shift.RouteProgress);
-            pen.Bar(new DpRect(20f, 60f, 270f, 1.5f), Pen.Fade(Pen.Ivory, 0.45f));
-            if (x > 21f) pen.Bar(new DpRect(20f, 59.5f, x - 20f, 2.5f), Pen.Citrus);
+            pen.Bar(new DpRect(20f, 65f, 270f, 1.5f), Pen.Fade(Pen.Ivory, 0.45f));
+            if (x > 21f) pen.Bar(new DpRect(20f, 64.5f, x - 20f, 2.5f), Pen.Citrus);
             foreach (StopZone stop in shift.Map.stops)
-                if (stop.Boarding || stop.Kind == StopKind.Fuel) pen.Disc(RouteX(shift.Map.Progress(stop.z)), 60.7f, 2f, stop.Kind == StopKind.Fuel ? Pen.Amber : Pen.Ivory);
-            pen.Ring(x, 60.7f, 5f, Pen.Ivory, 1.2f);
-            pen.Text(HudState.Place(shift).ToUpperInvariant() + ", RIT " + shift.Rit + ", LEVEL " + shift.Level.Number, 17f, 67f, 8f, Pen.Citrus);
+                if (stop.Boarding || stop.Kind == StopKind.Fuel) pen.Disc(RouteX(shift.Map.Progress(stop.z)), 65.7f, 2f, stop.Kind == StopKind.Fuel ? Pen.Amber : Pen.Ivory);
+            pen.Ring(x, 65.7f, 5f, Pen.Ivory, 1.2f);
+            pen.Text(HudState.Place(shift).ToUpperInvariant() + ", RIT " + shift.Rit + ", LEVEL " + shift.Level.Number, 17f, 70.5f, 7.5f, Pen.Citrus);
 
             Tone tone;
             string goal = HudState.Goal(shift, out tone);

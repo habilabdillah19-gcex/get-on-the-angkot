@@ -8,6 +8,8 @@ uniform float metal = 0.05;
 // share of rust, 0 for a new car
 uniform float rust : hint_range(0.0, 1.0) = 0.0;
 uniform float dust : hint_range(0.0, 1.0) = 0.4;
+// height of the floor: the garage lies far below the street
+uniform float ground = 0.0;
 uniform sampler2D wear : filter_linear_mipmap, repeat_enable;
 
 varying vec3 spot;
@@ -18,7 +20,7 @@ varying float upward;
 void vertex() {
 	spot = VERTEX * length(MODEL_MATRIX[0].xyz);
 	side = NORMAL;
-	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - ground;
 	upward = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }
 

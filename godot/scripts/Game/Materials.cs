@@ -33,7 +33,7 @@ namespace Angkot3D
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         readonly List<Glow> glows = new List<Glow>();
         readonly List<StandardMaterial3D> ground = new List<StandardMaterial3D>();
-        readonly List<ShaderMaterial> roads = new List<ShaderMaterial>();
+        readonly List<ShaderMaterial> roads = new List<ShaderMaterial>(), paints = new List<ShaderMaterial>();
         readonly HashSet<Mesh> dressed = new HashSet<Mesh>();
 
         public Materials()
@@ -78,6 +78,7 @@ namespace Angkot3D
             m.SetShaderParameter("metal", spec.metallic);
             m.SetShaderParameter("rust", spec.rust);
             m.SetShaderParameter("dust", spec.dust);
+            paints.Add(m);
             return m;
         }
 
@@ -149,6 +150,9 @@ namespace Angkot3D
                 g.Material.AlbedoColor = c;
             }
         }
+
+        /// <summary>Dirt and rust sit low on a car, so the paint must know where the floor is.</summary>
+        public void SetGround(float y) { foreach (ShaderMaterial m in paints) m.SetShaderParameter("ground", y); }
 
         public void SetWet(float wet)
         {

@@ -105,6 +105,7 @@ namespace Angkot3D
                 indoors = value;
                 applied = -1f;
                 sun.Visible = !value;
+                materials.SetGround(value ? Garage.Below.Y : 0f);
                 rain.Visible = raining && !value;
                 env.FogEnabled = !value;
                 env.BackgroundMode = value ? Godot.Environment.BGMode.Color : Godot.Environment.BGMode.Sky;
