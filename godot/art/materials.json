@@ -189,7 +189,8 @@
    "smoothness": 0.3,
    "metallic": 0.0,
    "albedo": "Leaves.png",
-   "cutout": true
+   "cutout": true,
+   "shader": "leaves"
   },
   {
    "name": "Wall cream",

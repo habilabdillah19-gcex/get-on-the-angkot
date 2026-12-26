@@ -632,7 +632,7 @@ def table():
     add('Grass', (.62, .82, .52), .12, albedo='Grass.png', normal='Grass_N.jpg')
     add('Hedge', (.40, .54, .31), .15, albedo='Hedge.jpg', normal='Grass_N.jpg')
     add('Bark', (1, 1, 1), .15, albedo='Bark.jpg', normal='Bark_N.jpg')
-    add('Leaves', (2.1, 2.2, 1.7), .30, albedo='Leaves.png', cutout=True)
+    add('Leaves', (2.1, 2.2, 1.7), .30, albedo='Leaves.png', cutout=True, shader='leaves')
     # buildings
     for n, c, t in (('Wall cream', (1, .93, .76), 'Plaster_White'), ('Wall white', (.92, .94, .92), 'Plaster_White'), ('Wall mint', (.55, .80, .66), 'Plaster_White'), ('Wall blue', (.42, .60, .74), 'Plaster_White'),
                     ('Wall yellow', (1, 1, 1), 'Plaster_Yellow'), ('Wall worn', (1, .95, .88), 'Plaster_Worn'), ('Wall mossy', (1, 1, .95), 'Plaster_Mossy'), ('Wall terracotta', (.78, .36, .22), 'Plaster_White')):

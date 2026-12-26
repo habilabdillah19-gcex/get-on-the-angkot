@@ -56,6 +56,13 @@ namespace Angkot3D
         ShaderMaterial Worn(Spec spec)
         {
             var m = new ShaderMaterial { ResourceName = spec.name, Shader = GD.Load<Shader>("res://art/shaders/" + spec.shader + ".gdshader") };
+            if (spec.shader == "leaves")
+            {
+                // brighter than 1, so it stays linear
+                m.SetShaderParameter("tint", new Vector4(spec.color[0], spec.color[1], spec.color[2], 1f));
+                m.SetShaderParameter("albedo", Picture(spec.albedo));
+                return m;
+            }
             m.SetShaderParameter("tint", new Color(spec.color[0], spec.color[1], spec.color[2]).LinearToSrgb());
             m.SetShaderParameter("wear", Picture("Wear.png"));
             if (spec.shader == "road")
