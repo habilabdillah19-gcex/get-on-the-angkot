@@ -34,7 +34,8 @@ namespace Angkot3D
         Exhaust exhaust;
         Rect2 usedArea;
         float sinceSave, lastImpact, lookSpeed;
-        int waited;
+        int waited, arrived;
+        readonly WarmUp warm = new WarmUp();
         bool running;
 
         public Shift Shift { get; private set; }
@@ -105,7 +106,6 @@ namespace Angkot3D
             var picture = new MapPicture(map);
             hud = new Hud(picture);
             pages = new Pages(screen.Pen, picture, settings, () => Shift) { Resume = Resume, GoTo = GoTo, NewGame = () => Use(Fresh()), SettingsChanged = ApplySettings, Stamped = () => { if (!settings.noVibration) Input.VibrateHandheld(120); }, Project = p => rig.UnprojectPosition(p), Tried = name => { tried = name; triedFor = 1.6f; if (name == "Getaran" && !settings.noVibration) Input.VibrateHandheld(80); } };
-            screen.Paint = Paint;
 
             Shift start = null;
             if (saved != null)
@@ -383,13 +383,17 @@ namespace Angkot3D
             exhaust.Visible = !pages.AtHome && !scene.Active;
             if (exhaust.Visible) exhaust.Refresh(angkot.Transform, note, traffic, Shift.Clock.Night, dt);
             if (!scene.Active || !scene.Refresh(rig, GetViewport().GetVisibleRect().Size, dt)) rig.Refresh(dt);
-            Drawn();
+            if (!warm.Done) warm.Step(dt);
+            // the angkot needs one more picture to arrive in the garage
+            else if (screen.Paint == PaintLoading) { if (++arrived > 1) screen.Paint = Paint; }
+            else Drawn();
         }
 
         /// <summary>The garage instead of the street while its page is open, and the answer of the cockpit to a setting.</summary>
         void Indoors(float dt)
         {
-            bool inside = pages.AtHome;
+            // the street comes first, hidden by the title, so that it is ready when the first trip starts
+            bool inside = pages.AtHome && warm.Done;
             if (inside != garage.Visible)
             {
                 if (inside) garage.Enter();

@@ -1,5 +1,11 @@
 # Perubahan
 
+## 0.10.2 (27 Desember 2026)
+
+- Perbaikan: saat pertama kali mulai narik, jalan dan kendaraan sempat kosong sesaat. Sekarang jalan disiapkan di balik layar pemuatan.
+- Perbaikan: angkot belum tampil pada gambar pertama di garasi.
+- Pengujian baru: sopir uji yang menekan tombol sembarangan, menutup lalu membuka game, dan memeriksa keadaan permainan terus-menerus. 202 tes aturan.
+
 ## 0.10.1 (26 Desember 2026)
 
 - Tulisan dan bar HUD diberi bayangan halus supaya terbaca di depan langit terang.

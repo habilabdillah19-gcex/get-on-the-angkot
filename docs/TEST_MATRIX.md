@@ -1,10 +1,11 @@
-# Matriks uji v0.10.1
+# Matriks uji v0.10.2
 
-Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
+Dijalankan 25 sampai 27 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `dotnet test tools/CoreTests` | **194 lulus, 0 gagal**, termasuk trayek penuh 03 dan 07 (T17) |
+| `dotnet test tools/CoreTests` | **202 lulus, 0 gagal**, termasuk trayek penuh 03 dan 07 (T17) |
+| Sopir uji acak (`RandomPlayTests`) | 30 permainan, masing-masing 2 jam waktu game, di trayek 03 dan 07: menekan tombol sembarangan, menutup lalu membuka game. Tidak ada galat atau angkot yang tersangkut |
 | Game berjalan di Godot | Dilihat lewat gambar: menu, kamera sopir, kamera belakang, menengok, cek spion, senja, malam, hujan, tegak dan mendatar |
 | Halaman menu | Garasi (tujuh kata), Pengaturan, jeda, hasil rit, bensin, peta, tentang, dan kredit dilihat tegak (540×1170) atau mendatar (1170×540) |
 | Sentuhan | Dikirim sebagai kejadian sentuh: Mulai narik di garasi, prolog mulai, ketukan melewati prolog, lalu tampilan mengemudi. Geser di garasi dan pembelian belum dicoba dengan sentuhan |
@@ -12,7 +13,7 @@ Dijalankan 25 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak)
 | Prolog dan epilog | Dilihat lewat gambar pada detik 2 dan 5 (prolog) serta 1,5 dan 5,5 (epilog) |
 | Keseimbangan level | Sopir uji memainkan 10 rit penuh pada level 1, 5, 10, 15, dan 20. Semua sampai di Bubulak. Ia menang di level 1 sampai 15. Sisa waktunya sekitar 12 menit di level 1 dan 3 sampai 8 menit di level 10. Di level 15 satu rit tepat waktu dan satu rit telat 42 detik. Di level 20 ia telat sekitar 2 menit dan kalah |
 | APK debug arm64 | Jadi, 210 MB, tanda tangan sah, izin hanya getar, Android 7 ke atas |
-| Emulator Android 11 (x86_64, tanpa akselerasi), v0.8.1 | APK terpasang. Dengan sentuhan: garasi, mulai narik, gas sampai 14 km/jam dengan hitung mundur berjalan, lalu tombol kembali menampilkan jeda. Tanpa crash. Ngetem dan penghargaan belum dicoba di Android. Terlalu lambat untuk mengukur kelancaran |
+| Emulator Android 11 (x86_64, tanpa akselerasi), v0.10.2 | Dengan sentuhan: garasi, gas, rem, setir, jeda, dan HP mendatar. Simpanan dari v0.8.1 terbaca. Tanpa crash. Terlalu lambat untuk mengukur kelancaran |
 | Uji di HP | **Belum dilakukan**. Belum ada angka fps atau RAM |
 
 | ID | Kriteria | Tes aturan | Di Godot |
