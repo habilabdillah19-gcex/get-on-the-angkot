@@ -1,10 +1,10 @@
-# Matriks uji v0.10.2
+# Matriks uji v0.10.3
 
-Dijalankan 25 sampai 27 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
+Dijalankan 25 sampai 29 Desember 2026 di Linux tanpa kartu grafis (Vulkan perangkat lunak), Godot 4.8 .NET.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `dotnet test tools/CoreTests` | **202 lulus, 0 gagal**, termasuk trayek penuh 03 dan 07 (T17) |
+| `dotnet test tools/CoreTests` | **203 lulus, 0 gagal**, termasuk trayek penuh 03 dan 07 (T17) |
 | Sopir uji acak (`RandomPlayTests`) | 30 permainan, masing-masing 2 jam waktu game, di trayek 03 dan 07: menekan tombol sembarangan, menutup lalu membuka game. Tidak ada galat atau angkot yang tersangkut |
 | Game berjalan di Godot | Dilihat lewat gambar: menu, kamera sopir, kamera belakang, menengok, cek spion, senja, malam, hujan, tegak dan mendatar |
 | Halaman menu | Garasi (tujuh kata), Pengaturan, jeda, hasil rit, bensin, peta, tentang, dan kredit dilihat tegak (540×1170) atau mendatar (1170×540) |

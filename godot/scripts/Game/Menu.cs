@@ -83,6 +83,10 @@ namespace Angkot3D
             pen.Picture(Icon.Gear, gear.CenterX, gear.CenterY, 25f, Pen.Ivory);
             pressable.Add(new Button(gear, () => Show(DrawSettings)));
 
+            var turn = new DpRect(gear.X - 52f, gear.Y, 48f, 48f);
+            pen.Picture(Icon.Turn, turn.CenterX, turn.CenterY, 28f, Pen.Ivory);
+            pressable.Add(new Button(turn, TurnScreen));
+
             if (word == 0) Callouts(s);
             y = sideways ? 84f : height * 0.565f;
             Row();
@@ -336,6 +340,13 @@ namespace Angkot3D
             y += step;
         }
         float column;
+
+        /// <summary>For phones that stay upright by themselves: the other way round at one tap, until the settings say otherwise.</summary>
+        void TurnScreen()
+        {
+            Settings.pose = sideways ? PoseChoice.Upright : PoseChoice.Sideways;
+            SettingsChanged();
+        }
 
         /// <summary>The settings float over the dashboard, which answers: the wheel turns, the cabin shakes, the head looks aside.</summary>
         void DrawSettings()

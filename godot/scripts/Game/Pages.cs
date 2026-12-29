@@ -186,6 +186,7 @@ namespace Angkot3D
             Row("Peringatan", s.Law.Warnings + "", s.Law.Warnings > 0 ? Pen.Amber : Pen.Ivory);
             foreach (Violation v in Enum.GetValues(typeof(Violation)))
                 if (s.Law.Count(v) > 0 && RuleEngine.Info(v).Reference.Length > 0) Line(RuleEngine.Info(v).Text + ": " + RuleEngine.Info(v).Reference, 9f, Pen.Ivory, 24f);
+            Press(2, sideways ? "Layar tegak" : "Layar mendatar", TurnScreen);
             Half(1, false, "Pengaturan", () => Show(DrawSettings));
             Half(1, true, "Ke garasi", Home);
             Press(0, "Lanjutkan", () => Leave(Resume), true);

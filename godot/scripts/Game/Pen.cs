@@ -4,7 +4,7 @@ using Godot;
 namespace Angkot3D
 {
     /// <summary>Order of the cells in Icons.png.</summary>
-    public enum Icon { Steer, Gas, Brake, Horn, Left, Right, Mirror, Camera, Pause, Door, Engine, Reverse, Inspect, Fuel, Wrench, Flag, Walk, Sorry, Pay, Refuse, Happy, Calm, Scared, Angry, Go, Home, Garage, Map, Fleet, Career, Gear, Back, Call, Clock, Seat, Check, Rain, Crown }
+    public enum Icon { Steer, Gas, Brake, Horn, Left, Right, Mirror, Camera, Pause, Door, Engine, Reverse, Inspect, Fuel, Wrench, Flag, Walk, Sorry, Pay, Refuse, Happy, Calm, Scared, Angry, Go, Home, Garage, Map, Fleet, Career, Gear, Back, Call, Clock, Seat, Check, Rain, Crown, Turn }
 
     public enum Align { Left, Center, Right }
 

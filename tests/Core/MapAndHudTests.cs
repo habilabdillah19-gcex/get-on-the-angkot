@@ -185,6 +185,39 @@ namespace Angkot3D.Tests
             Assert.That(p.Now, Is.EqualTo(Pose.Upright), "nobody plays upside down");
         }
 
+        /// <summary>Android sends no news of a half turn, so the engine goes on reading gravity along the side before.</summary>
+        [Test]
+        public void AHalfTurnDoesNotMakeTheScreenFlicker()
+        {
+            var p = new PhonePose();
+            float read = 0f;
+            int turns = 0;
+            void Old(float degrees, float seconds)
+            {
+                for (float t = 0f; t < seconds; t += 0.02f)
+                {
+                    double a = (degrees - read) * Math.PI / 180.0;
+                    Pose before = p.Now;
+                    if (!p.Step((float)Math.Sin(a), -(float)Math.Cos(a), 0.02f)) continue;
+                    turns++;
+                    // the engine only hears of a change between upright and sideways
+                    if (before == Pose.Upright || p.Now == Pose.Upright) read = p.Now == Pose.TurnedRight ? 90f : p.Now == Pose.TurnedLeft ? -90f : 0f;
+                }
+            }
+            Old(-90f, 3f);
+            Old(90f, 10f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedRight));
+            Assert.That(turns, Is.EqualTo(2));
+            Old(-90f, 10f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedLeft));
+            Assert.That(turns, Is.EqualTo(3));
+            Old(0f, 3f);
+            Assert.That(p.Now, Is.EqualTo(Pose.Upright));
+            Old(90f, 3f);
+            Assert.That(p.Now, Is.EqualTo(Pose.TurnedRight));
+            Assert.That(turns, Is.EqualTo(5));
+        }
+
         [Test]
         public void ThePlayerCanFixTheScreen()
         {

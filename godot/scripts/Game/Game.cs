@@ -331,7 +331,8 @@ namespace Angkot3D
             if (here && settings.tiltLook)
             {
                 Vector3 g = Gravity();
-                head.Lean(g.X, g.Y, g.Z);
+                float same = pose.Stale ? -1f : 1f;
+                head.Lean(g.X * same, g.Y * same, g.Z);
             }
             else head.StopLeaning();
             if (here && Mathf.Abs(head.Yaw) > HeadTurn.Aside) Shift.LookAside(head.Yaw < 0f ? TurnSignal.Left : TurnSignal.Right);

@@ -1,5 +1,12 @@
 # Perubahan
 
+## 0.10.3 (29 Desember 2026)
+
+- Tombol putar layar di garasi (di kiri roda gigi) dan "Layar mendatar" di halaman jeda, untuk HP yang tidak berputar sendiri.
+- Layar lebih mudah berputar: cukup dimiringkan 50 derajat, dan HP boleh dipegang lebih rebah.
+- Perbaikan: diputar langsung dari satu sisi ke sisi lain, layar bisa bolak-balik sendiri di Android.
+- 203 tes aturan.
+
 ## 0.10.2 (27 Desember 2026)
 
 - Perbaikan: saat pertama kali mulai narik, jalan dan kendaraan sempat kosong sesaat. Sekarang jalan disiapkan di balik layar pemuatan.

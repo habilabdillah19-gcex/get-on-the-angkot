@@ -515,7 +515,7 @@ def small_maps():
 
 ICONS = ['steer', 'gas', 'brake', 'horn', 'left', 'right', 'mirror', 'camera', 'pause', 'door', 'engine', 'reverse', 'inspect', 'fuel', 'wrench', 'flag', 'walk', 'sorry', 'pay', 'refuse', 'happy', 'calm', 'scared', 'angry', 'go',
          'home', 'garage', 'map', 'fleet', 'career', 'gear', 'back',
-         'call', 'clock', 'seat', 'check', 'rain', 'crown']
+         'call', 'clock', 'seat', 'check', 'rain', 'crown', 'turn']
 
 
 def icons():
@@ -616,6 +616,13 @@ def icons():
             line(8, 42, 98, 34, 118), line(8, 68, 98, 60, 118), line(8, 94, 98, 86, 118)
         elif name == 'crown':
             d.polygon(p(10, 36, 38, 60, 64, 18, 90, 60, 118, 36, 106, 92, 22, 92), fill=255), box(22, 98, 106, 112, 4)
+        elif name == 'turn':                             # a phone lying down, and the way to turn it
+            box(35, 47, 93, 81, 8, 7), box(80, 59, 84, 69, 2)
+            for a in (0, 180):
+                d.arc([12 * K, 12 * K, 116 * K, 116 * K], a - 82, a - 22, fill=255, width=9 * K)
+                t, r = math.radians(a - 18), 47.5
+                tip = lambda da, dr: (64 + (r + dr) * math.cos(t + da), 64 + (r + dr) * math.sin(t + da))
+                d.polygon(p(*tip(-0.12, -13), *tip(-0.12, 13), *tip(0.36, 0)), fill=255)
         elif name in ('happy', 'calm', 'scared', 'angry'):
             d.ellipse([10 * K, 10 * K, 118 * K, 118 * K], fill=255)
             dark = lambda x, y, rx, ry: d.ellipse([(x - rx) * K, (y - ry) * K, (x + rx) * K, (y + ry) * K], fill=0)
