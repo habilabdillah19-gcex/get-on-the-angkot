@@ -14,6 +14,7 @@ Dijalankan 25 sampai 29 Desember 2026 di Linux tanpa kartu grafis (Vulkan perang
 | Keseimbangan level | Sopir uji memainkan 10 rit penuh pada level 1, 5, 10, 15, dan 20. Semua sampai di Bubulak. Ia menang di level 1 sampai 15. Sisa waktunya sekitar 12 menit di level 1 dan 3 sampai 8 menit di level 10. Di level 15 satu rit tepat waktu dan satu rit telat 42 detik. Di level 20 ia telat sekitar 2 menit dan kalah |
 | APK debug arm64 | Jadi, 210 MB, tanda tangan sah, izin hanya getar, Android 7 ke atas |
 | Emulator Android 11 (x86_64, tanpa akselerasi), v0.10.2 | Dengan sentuhan: garasi, pindah ke trayek 07, mulai narik, gas, rem, setir, jeda, dan HP mendatar. Simpanan dari v0.8.1 terbaca. Tanpa crash. Terlalu lambat untuk mengukur kelancaran |
+| Emulator Android 11 (sama), v0.10.3 | Kunci rotasi menyala. Tombol putar di garasi, lalu mulai narik, gas, dan jeda dengan layar mendatar. "Layar tegak" dan "Layar mendatar" di halaman jeda. HP dibalik dari satu sisi ke sisi lain: layar berbalik sekali lalu diam. Tanpa crash |
 | Uji di HP | **Belum dilakukan**. Belum ada angka fps atau RAM |
 
 | ID | Kriteria | Tes aturan | Di Godot |
