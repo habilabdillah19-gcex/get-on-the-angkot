@@ -1,0 +1,75 @@
+{
+ "night": 0.92,
+ "view": "rear",
+ "light": "Red",
+ "player": {
+  "x": -1.4,
+  "z": 139,
+  "kmh": 8,
+  "fuel": 0.3,
+  "brake": true,
+  "signal": "right"
+ },
+ "seated": [
+  "Person_5",
+  "Person_1",
+  "Person_2",
+  0,
+  "Person_4",
+  "Person_7",
+  "Person_6",
+  0,
+  "Person_3",
+  "Person_8"
+ ],
+ "cars": [
+  {
+   "model": "Car_Suv",
+   "x": -1.4,
+   "z": 146.4,
+   "yaw": 0
+  },
+  {
+   "model": "Rider_B",
+   "x": -3.4,
+   "z": 147.5,
+   "yaw": 0
+  },
+  {
+   "model": "Car_Taxi",
+   "x": 16,
+   "z": 162.3,
+   "yaw": 90
+  },
+  {
+   "model": "Car_Mpv",
+   "x": 1.5,
+   "z": 141,
+   "yaw": 180
+  }
+ ],
+ "people": [
+  {
+   "model": "Person_1",
+   "x": 1.2,
+   "z": 151.2,
+   "yaw": 90,
+   "walk": 0.1,
+   "y": 0
+  },
+  {
+   "model": "Person_4",
+   "x": -2.8,
+   "z": 151.5,
+   "yaw": 90,
+   "walk": 0.55,
+   "y": 0
+  },
+  {
+   "model": "Person_3",
+   "x": -6.5,
+   "z": 149,
+   "yaw": 20
+  }
+ ]
+}

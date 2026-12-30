@@ -1,0 +1,19 @@
+# ANGKOT v0.2.1 — Trayek 03, Senja–Malam
+Route 03 is Bubulak–Baranangsiang; public transit listing in the Bubulak → Baranangsiang direction includes Jalan Kapten Muslihat. The model is an illustrative local block inspired by the station district, not a verified full route or measured current infrastructure. In-game stops and fuel point are fictional. Public references: https://moovitapp.com/index/id/Tranportasi_Umum-line-3-Jakarta-2044-900334-75217775-0 and https://bogor24update.id/tarif-angkot-03-kota-bogor-bubulak-baranangsiang-lengkap-dengan-rutenya/
+
+## Gameplay collision behavior
+- Driving without signalling, checking mirrors and yielding creates risk; even with the correct signal, players must give way and verify clearance. Do not automatically trigger a collision just because a turn signal is off.
+- NPC traffic uses braking thresholds, visibility, reaction time, following headway and intent signals. Contact is detected by physics collision callbacks; deduplicate the episode.
+- Contact delta-speed determines front/side/rear damage, condition, steering or braking degradation and workshop estimate. No gore. Camera shake and orange/red minimal text, vehicle dents/scratches persist until workshop repair. Stop and inspect; if the vehicle is not drivable, tow/end the trip safely. No reward for collisions, no invented legal fines.
+- Demo contacts (scripted animation, not actual simulator physics): t13.2 side contact after unsafe lateral move; t21.45 rear impact after abrupt stopping. Example condition 100→88→70, repair estimate Rp12,000+Rp18,000=Rp30,000, not yet paid. Cash after fares and fuel is Rp40,000. No assertion real repair price.
+- Starter C# provides physics-event integration method and explicit inspection/repair gate; Unity wiring and tests required. Scene contains deformable body mesh shape keys and separate scratch meshes; drive blend weights from collision zones.
+
+## Art and UI
+- Actual scene lighting transitions from peach/dark blue dusk to night, with warm street lighting, windows, headlamps and taillights. Render is 3D native 1080x1920, stylized rather than photorealistic.
+- Minimal HUD: route 03 and endpoints, route progress strip (schematic), time, cash, capacity, fuel, contextual text, condition/repair, separate road pressure and passenger patience. No background cards or modal panels; unoutlined text without black borders and thin translucent control rings. POV and rear camera, sign left/right, wheel, gas, brake, horn, door.
+- Keep door close/boarding interlocks, actual NPC walk, red/green traffic signal sequence, original Perda legal adaptation, no incorrect claims about real stop legality.
+- Demo timeline 45 seconds with simulated clock accelerated. Native Full HD sampled motion, output 24fps; not a live APK/emulator.
+
+## Fuel strategy and multiple SPBU
+The demo route strip includes three SPBU icons. Select from SPBU Veteran (34.16115), SPBU Pajajaran (34.16108), and SPBU Sindang Barang (34.16110), listed in the official ESDM Q1 2025 distributor registry. Station availability and actual network distances must be independently verified. Local scene C is a stylized refuel fixture representing the selected Veteran station, not a measured reconstruction. Choice distances 0.4/3.2/4.8 km are clearly marked simulation. 
+Fuel burn from traveled distance plus idling and congestion. Estimate range from effective fuel economy (nominal example 7 km/L), alert below 1.4 L, recommend station with reserve 0.5 L; at zero fuel stop engine and permit safe rescue only, no automatic teleport. Station-specific queue, opening, detour, price and passenger-delay effects; choose and pay liters, limit by tank and cash, receipt in ledger. Stop/engine off before refuel. Do not invent actual current prices/operating hours. Reference: https://migas.esdm.go.id/cms/uploads/informasi-publik/BU_hilir/minyak_tw12025/penyalur_bbm/f58c7c9cffe87428cce03351d8969464.pdf

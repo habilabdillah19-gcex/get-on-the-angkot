@@ -1,0 +1,145 @@
+{
+  "version": "0.2.1",
+  "route": {
+    "id": "03",
+    "name": "Bubulak–Baranangsiang",
+    "direction": "Bubulak → Baranangsiang",
+    "type": "real route identity; illustrative local scene, not surveyed route geometry",
+    "stops": [
+      "A",
+      "B",
+      "C"
+    ],
+    "map": "scene_map.json",
+    "reference": [
+      "https://moovitapp.com/index/id/Tranportasi_Umum-line-3-Jakarta-2044-900334-75217775-0",
+      "https://bogor24update.id/tarif-angkot-03-kota-bogor-bubulak-baranangsiang-lengkap-dengan-rutenya/"
+    ]
+  },
+  "capacity": {
+    "passengers": 10,
+    "driverExcluded": true,
+    "source": "game fixture; verify registered capacity per vehicle"
+  },
+  "economy": {
+    "startingCashRp": 60000,
+    "fareRp": 5000,
+    "setoranTargetRp": 80000,
+    "fuelPriceRpPerLiter": 10000,
+    "startingFuelL": 1.7,
+    "tankCapacityL": 35,
+    "refuelDemoL": 3,
+    "nominalKmPerLiter": 7,
+    "reserveLiters": 0.5,
+    "idleLitersPerMinute": 0.02,
+    "engineStopsAtZeroFuel": true,
+    "refuelRequireStoppedEngine": true,
+    "fuelStationIds": [
+      "VETERAN",
+      "SINDANG_BARANG",
+      "PAJAJARAN"
+    ]
+  },
+  "demand": {
+    "weekday_peak": [
+      [
+        6,
+        9
+      ],
+      [
+        16,
+        19
+      ]
+    ],
+    "weekday_midday": [
+      [
+        11,
+        13
+      ]
+    ],
+    "weekend_station_multiplier": 1.5,
+    "holiday_multiplier": 1.2,
+    "rain_multiplier": 1.3
+  },
+  "rules": {
+    "boardingRequiresStop": true,
+    "exitRequiresStop": true,
+    "doorClosedWhileMoving": true,
+    "noOvercapacity": true,
+    "restrictedStopWarning": true,
+    "driverHornCooldownSec": 2,
+    "trafficPressureSeparateFromPassengerPatience": true,
+    "turnSignalLeftRight": true,
+    "redLightStopBeforeLine": true,
+    "greenLightProceedOnlyWhenClear": true,
+    "signalAutoCancelAfterTurn": true,
+    "signalRequiredForLateralManeuver": true,
+    "checkBlindSpotAndClearance": true,
+    "collisionDependsOnPhysicalContact": true,
+    "signalDoesNotGuaranteeSafety": true,
+    "stopAfterCollision": true,
+    "persistentDamageUntilRepair": true,
+    "collisionNotRewarded": true,
+    "pedestrianCollisionSafeFail": true
+  },
+  "progression": [
+    "rented angkot",
+    "owned angkot",
+    "improved vehicle",
+    "fleet"
+  ],
+  "legal": {
+    "perda": "Perda Kota Bogor No. 8 Tahun 2023, Pasal 77 dan 79",
+    "rulesAreGameAdaptation": true,
+    "noInventedFine": true
+  },
+  "demo": {
+    "passengersStart": 9,
+    "passengersBoard": 1,
+    "passengersExit": 2,
+    "fareRevenueRp": 10000,
+    "fuelPurchaseRp": 30000,
+    "finalCashRp": 40000,
+    "finalPassengers": 8,
+    "durationSec": 45,
+    "cameraModes": [
+      "POV",
+      "rearChase",
+      "cabin",
+      "sideExterior"
+    ],
+    "collisionExamples": [
+      {
+        "eventSec": 13.2,
+        "kind": "playerClipsOtherVehicle",
+        "signal": "off",
+        "damagePercent": 12,
+        "repairEstimateRp": 12000
+      },
+      {
+        "eventSec": 21.45,
+        "kind": "otherVehicleRearEndsPlayer",
+        "signal": "off",
+        "damagePercent": 18,
+        "repairEstimateRp": 18000
+      }
+    ],
+    "conditionPercentEnd": 70,
+    "repairEstimateRp": 30000,
+    "repairPaid": false,
+    "hud": "no background cards, direct text, outlined translucent controls, schematic route strip",
+    "nightClock": "19:07",
+    "fuelStationSelected": "VETERAN",
+    "estimatedRangeAtLowFuelKm": 8,
+    "stationDistancesAreSimulated": true
+  },
+  "dayNight": {
+    "demoClockStart": "17:35",
+    "minutesPerRealSecond": 2.05,
+    "nightVisualBlendStartSec": 20,
+    "nightVisualBlendEndSec": 33,
+    "streetlights": true,
+    "vehicleHeadlights": true,
+    "shopLights": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "version": "2026.1",
+  "note": "Hanya hari libur bertanggal tetap. Libur yang tanggalnya berpindah harus ditambahkan dari SKB resmi tiap tahun setelah diperiksa.",
+  "holidays": [
+    { "date": "01-01", "name": "Tahun Baru Masehi" },
+    { "date": "05-01", "name": "Hari Buruh" },
+    { "date": "06-01", "name": "Hari Lahir Pancasila" },
+    { "date": "08-17", "name": "Hari Kemerdekaan" },
+    { "date": "12-25", "name": "Hari Raya Natal" }
+  ]
+}

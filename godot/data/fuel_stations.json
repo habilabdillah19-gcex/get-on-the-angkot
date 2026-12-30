@@ -1,0 +1,8 @@
+{
+  "source": "Letak dan sisi jalan dari data OpenStreetMap (ODbL). Jam buka dan antrean tidak diketahui, antrean adalah parameter simulasi. referenceKm dihitung dari awal rute.",
+  "stations": [
+    { "id": "VETERAN", "name": "SPBU Veteran", "number": "34.16115", "address": "Jl. Veteran, sisi kanan jalan", "referenceKm": 3.3, "stopId": "", "queueSeconds": 0 },
+    { "id": "SINDANG_BARANG_LOJI", "name": "SPBU Sindang Barang Loji", "number": "34.16103", "address": "Jl. Letjen Ibrahim Adjie, sisi kiri jalan", "referenceKm": 5.8, "stopId": "SPBU", "queueSeconds": 6 },
+    { "id": "SINDANG_BARANG", "name": "SPBU Sindang Barang", "number": "", "address": "Jl. Letjen Ibrahim Adjie, sisi kanan jalan", "referenceKm": 7.2, "stopId": "", "queueSeconds": 0 }
+  ]
+}
